@@ -1,0 +1,82 @@
+# CLAUDE.md — Projet 2 VR : jeu d'horreur
+
+Ce fichier donne le contexte du projet à Claude (Claude Code, web ou mobile). Lis-le en entier avant toute action.
+
+## Le projet
+- Cours blended VR/AR (5 ECTS), **Projet 2** (~50 h), évaluation portfolio 100 % : **logiciel + rapport scientifique**, notés ensemble.
+- Livrables : projet Unity complet + **.apk** (Meta Quest) + rapport écrit (en anglais).
+- Équipe : 3 personnes (voir « Répartition »). Gestion du projet selon **Total Quality Management** (voir `Docs/TQM_TACHES.md`).
+- Thème : **jeu d'horreur en VR**. Titre provisoire : *Last Light*.
+
+## Concept de jeu (à affiner par l'équipe)
+Le joueur se réveille dans un bâtiment abandonné, de nuit.
+- **Scène 1 `01_Entrance`** : hall d'entrée = tutoriel + menu. Le joueur attrape une lampe torche, apprend à se déplacer, appuie (poke) sur un interrupteur / digicode pour ouvrir la porte vers le sous-sol.
+- **Scène 2 `02_Basement`** : sous-sol sombre. Le joueur doit **collecter des reliques** (score) en évitant/subissant des jumpscares audio spatialisés. Quand le score requis est atteint, la sortie s'ouvre → écran de fin / retour scène 1.
+
+## Exigences du cours → où elles sont couvertes
+| Exigence | Implémentation prévue | Statut |
+|---|---|---|
+| ≥ 2 scènes navigables | `01_Entrance` ↔ `02_Basement` via `SceneLoader` / `LevelExit` | à faire |
+| ≥ 1 asset Marketplace/FAB | ex. décor de bâtiment abandonné / modèle de monstre (Asset Store ou FAB, gratuit) | à faire |
+| ≥ 1 modèle 3D « fait maison » | **fait par l'équipe dans Blender** (ex. relique, poupée, clé) → `Assets/_Project/Models/` | à faire (humain) |
+| ≥ 2 objets grab | `Flashlight`, `Collectible` (reliques), clé | scripts prêts |
+| ≥ 2 objets poke | `PokeButton` (interrupteur lumière, digicode / bouton porte) | scripts prêts |
+| ≥ 2 if-then-else dans un script lié à une interaction | `PokeButton` (porte verrouillée ou non), `Flashlight` (batterie vide ou non), `LevelExit` (score suffisant ou non), `Collectible` | scripts prêts |
+| Système de score | `ScoreManager` + `Collectible` + `ScoreUI` | scripts prêts |
+| Locomotion | XRI : déplacement continu + téléportation + snap turn (XR Origin du Starter Assets) | à faire |
+| Audio spatial | `SpatialAudioTrigger` (spatialBlend = 1, 3D rolloff) + ambiance | scripts prêts |
+| UI | `ScoreUI`, menu de départ, message « porte verrouillée », écran de fin | scripts prêts |
+
+Garder ce tableau à jour quand une exigence est terminée.
+
+## Stack technique (ne pas changer sans accord de l'équipe)
+- **Unity 6.3 LTS** (6000.3.x), module **Android Build Support** installé.
+- IDE : **Visual Studio Community 2022** + workload « Game development with Unity ».
+- Rendu : **URP**.
+- XR : **XR Interaction Toolkit 3.x** (+ Starter Assets + XR Device Simulator), **OpenXR** avec feature group **Meta Quest**.
+- UI : uGUI + TextMeshPro (world-space canvas, pas d'UI en screen-space en VR).
+- Cible : **Meta Quest** (Android, ARM64, IL2CPP, min API selon les recommandations Meta).
+- Pilotage de l'éditeur par Claude : **MCP for Unity** (CoplayDev, gratuit, nécessite Python + `uv`).
+- Versionnement : Git + **Git LFS** sur GitHub (dépôt privé).
+
+## Arborescence
+```
+Assets/_Project/
+  Scripts/Core         ScoreManager, SceneLoader, LevelExit, GameState
+  Scripts/Interaction  Flashlight, Collectible, PokeButton
+  Scripts/Audio        SpatialAudioTrigger
+  Scripts/UI           ScoreUI, MessageUI
+  Scenes/              01_Entrance.unity, 02_Basement.unity
+  Prefabs/  Models/  Audio/  Materials/
+Docs/                  TQM_TACHES.md, RAPPORT_PLAN.md, JOURNAL.md
+```
+Tout ce qui est à nous va dans `Assets/_Project/`. Les assets importés (Asset Store/FAB, Samples XRI) restent dans leurs propres dossiers.
+
+## Conventions de code
+- C#, namespace `LastLight`. Noms en anglais, commentaires courts (FR ou EN).
+- Une responsabilité par script ; références via `[SerializeField] private`.
+- Événements XRI : `selectEntered` (grab/poke), `activated` (gâchette sur objet tenu).
+- Namespaces XRI 3.x : `UnityEngine.XR.Interaction.Toolkit` et `UnityEngine.XR.Interaction.Toolkit.Interactables`.
+- Pas de `FindObjectOfType` dans `Update`. Préférer `ScoreManager.Instance`.
+
+## Règles de collaboration (IMPORTANT)
+- **Une scène = une personne à la fois.** Unity fusionne très mal les `.unity`. Annoncer dans le groupe avant d'éditer une scène, sinon travailler en **prefabs**.
+- Une branche par tâche (`feat/flashlight`, `fix/door-sound`), puis pull request vers `main`.
+- Ne jamais committer `Library/`, `Temp/`, `Builds/` (cf. `.gitignore`).
+- Fichiers binaires (fbx, wav, png…) via Git LFS (cf. `.gitattributes`).
+- Toujours committer le `.meta` avec son fichier.
+- Le **PC principal** (celui qui part en Norvège) est le poste d'intégration : c'est lui qui merge, teste dans le casque et build l'.apk.
+
+## Ce que Claude doit faire / ne pas faire
+- ✅ Écrire et corriger les scripts, monter les scènes via MCP, configurer XR/build, tenir à jour ce fichier et `Docs/`.
+- ✅ Tester d'abord avec le **XR Device Simulator** avant de demander un test dans le casque.
+- ❌ Ne pas créer le modèle 3D « fait maison » : c'est l'équipe qui le fait (exigence du cours).
+- ❌ Ne pas inventer de résultats pour le rapport : les sections Results/Discussion se basent sur les tests réels de l'équipe (consignés dans `Docs/JOURNAL.md`).
+- Demander avant de supprimer des assets ou de modifier une scène que quelqu'un d'autre édite.
+
+## Répartition (à compléter)
+| Personne | Rôle | Tâches principales |
+|---|---|---|
+| A (PC principal) | Intégrateur / build | XR setup, locomotion, scènes, build .apk, tests casque |
+| B | Gameplay | Interactions grab/poke, score, logique de jeu |
+| C | Ambiance & rapport | Audio spatial, UI, modèle Blender, rapport, TQM |
