@@ -11,7 +11,10 @@ namespace LastLight
     {
         public static ScoreManager Instance { get; private set; }
 
-        [Tooltip("Number of relics needed to unlock the exit of this level.")]
+        [Tooltip("Optional: if assigned, requiredScore is read from it.")]
+        [SerializeField] private GameConfig config;
+
+        [Tooltip("Number of relics needed to unlock the exit of this level (ignored if a GameConfig is assigned).")]
         [SerializeField] private int requiredScore = 5;
 
         [Tooltip("Reset the score when this scene loads (true for the first level / new game).")]
@@ -34,6 +37,7 @@ namespace LastLight
                 return;
             }
             Instance = this;
+            if (config != null) requiredScore = config.requiredScore;
             if (resetOnLoad) s_score = 0;
         }
 

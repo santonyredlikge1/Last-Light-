@@ -42,7 +42,8 @@ Garder ce tableau à jour quand une exigence est terminée.
 ## Arborescence
 ```
 Assets/_Project/
-  Scripts/Core         ScoreManager, SceneLoader, LevelExit, GameState
+  Scripts/Core         ScoreManager, SceneLoader, LevelExit, GameState, GameConfig
+  Settings/            GameConfig.asset (Create > Last Light > Game Config)
   Scripts/Interaction  Flashlight, Collectible, PokeButton
   Scripts/Audio        SpatialAudioTrigger
   Scripts/UI           ScoreUI, MessageUI
@@ -57,7 +58,10 @@ Tout ce qui est à nous va dans `Assets/_Project/`. Les assets importés (Asset 
 - Une responsabilité par script ; références via `[SerializeField] private`.
 - Événements XRI : `selectEntered` (grab/poke), `activated` (gâchette sur objet tenu).
 - Namespaces XRI 3.x : `UnityEngine.XR.Interaction.Toolkit` et `UnityEngine.XR.Interaction.Toolkit.Interactables`.
-- Pas de `FindObjectOfType` dans `Update`. Préférer `ScoreManager.Instance`.
+- Pas de `FindObjectOfType` dans `Update`. Préférer `ScoreManager.Instance` / `GameState.Instance`.
+- **Valeurs de réglage dans `GameConfig`** (ScriptableObject unique) : score requis, batterie de la lampe, seuil batterie faible, volume, vitesse de déplacement, noms des scènes. Un script qui en dépend expose un champ `[SerializeField] private GameConfig config;` optionnel : s'il est assigné, il prime ; sinon le script garde ses valeurs d'inspecteur.
+- **État du jeu via `GameState`** (Menu, Playing, Paused, GameOver, Win) : un par scène sur le `GameManager`, à côté de `ScoreManager`. Changer d'état uniquement via `StartGame`/`Pause`/`Resume`/`TogglePause`/`Lose`/`Win` ; l'UI (menu, pause, fin) s'abonne à `StateChanged` ou aux UnityEvents. La pause met `Time.timeScale = 0`.
+- `LevelExit` avec **Is Final Exit** coché appelle `GameState.Win()` au lieu de charger une scène.
 
 ## Règles de collaboration (IMPORTANT)
 - **Une scène = une personne à la fois.** Unity fusionne très mal les `.unity`. Annoncer dans le groupe avant d'éditer une scène, sinon travailler en **prefabs**.

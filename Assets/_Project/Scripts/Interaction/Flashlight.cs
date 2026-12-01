@@ -15,8 +15,13 @@ namespace LastLight
         [SerializeField] private Light spotLight;
         [SerializeField] private AudioSource clickSound;
         [SerializeField] private AudioSource deadSound;
-        [Tooltip("Seconds of light available.")]
+        [Tooltip("Optional: if assigned, battery values are read from it.")]
+        [SerializeField] private GameConfig config;
+        [Tooltip("Seconds of light available (ignored if a GameConfig is assigned).")]
         [SerializeField] private float batterySeconds = 120f;
+        [Tooltip("Battery level (0-1) below which the light flickers (ignored if a GameConfig is assigned).")]
+        [Range(0f, 1f)]
+        [SerializeField] private float lowBatteryThreshold = 0.15f;
         [SerializeField] private bool startOn = false;
 
         private XRGrabInteractable _grab;
@@ -28,6 +33,12 @@ namespace LastLight
         private void Awake()
         {
             _grab = GetComponent<XRGrabInteractable>();
+            if (config != null)
+            {
+                batterySeconds = config.flashlightBatterySeconds;
+                lowBatteryThreshold = config.lowBatteryThreshold;
+            }
+            batterySeconds = Mathf.Max(1f, batterySeconds);
             _battery = batterySeconds;
             if (spotLight != null)
             {
@@ -50,7 +61,7 @@ namespace LastLight
                 spotLight.enabled = false;
                 if (deadSound != null) deadSound.Play();
             }
-            else if (Battery01 < 0.15f)
+            else if (Battery01 < lowBatteryThreshold)
             {
                 // Low battery: random flicker for tension.
                 spotLight.intensity = Random.value < 0.05f ? _baseIntensity * 0.2f : _baseIntensity;
