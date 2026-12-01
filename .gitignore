@@ -11,10 +11,15 @@
 /Assets/Screenshots/
 /Assets/Screenshots.meta
 
+# Never ignore Asset meta data
+!/[Aa]ssets/**/*.meta
+
 # Fichiers générés par les IDE
 .vs/
 .vscode/
 .idea/
+.gradle/
+ExportedObj/
 .consulo/
 *.csproj
 *.unityproj
@@ -41,10 +46,12 @@
 *.unitypackage
 *.app
 crashlytics-buildid.txt
+crashlytics-build.properties
 sysinfo.txt
 
 # Divers
 .DS_Store
 Thumbs.db
+desktop.ini
 /[Aa]ssets/[Ss]treamingAssets/aa.meta
 /[Aa]ssets/[Ss]treamingAssets/aa/*
