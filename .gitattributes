@@ -1,12 +1,25 @@
 * text=auto
 
-# Fichiers Unity (texte YAML)
+# Fichiers Unity (texte YAML) -> LF partout (Mac et Windows produisent les mêmes diffs)
 *.unity     text merge=unityyamlmerge eol=lf
 *.prefab    text merge=unityyamlmerge eol=lf
 *.asset     text merge=unityyamlmerge eol=lf
 *.mat       text merge=unityyamlmerge eol=lf
 *.anim      text merge=unityyamlmerge eol=lf
 *.controller text merge=unityyamlmerge eol=lf
+*.overrideController text eol=lf
+*.physicMaterial     text eol=lf
+*.physicsMaterial2D  text eol=lf
+*.playable  text eol=lf
+*.mask      text eol=lf
+*.mixer     text eol=lf
+*.lighting  text eol=lf
+*.preset    text eol=lf
+*.spriteatlas  text eol=lf
+*.renderTexture text eol=lf
+*.terrainlayer text eol=lf
+*.shadervariants text eol=lf
+*.inputactions text eol=lf
 *.meta      text eol=lf
 *.cs        text diff=csharp
 

@@ -5,7 +5,7 @@ Ce fichier donne le contexte du projet à Claude (Claude Code, web ou mobile). L
 ## Le projet
 - Cours blended VR/AR (5 ECTS), **Projet 2** (~50 h), évaluation portfolio 100 % : **logiciel + rapport scientifique**, notés ensemble.
 - Livrables : projet Unity complet + **.apk** (Meta Quest) + rapport écrit (en anglais).
-- Équipe : 3 personnes (voir « Répartition »). Gestion du projet selon **Total Quality Management** (voir `Docs/TQM_TACHES.md`).
+- Équipe : 4 personnes (voir « Répartition ») : un **Mac principal** + des PC Windows. Installation et ordre de mise en place : voir **[`Docs/SETUP.md`](Docs/SETUP.md)**. Gestion du projet selon **Total Quality Management** (voir `Docs/TQM_TACHES.md`).
 - Thème : **jeu d'horreur en VR**. Titre provisoire : *Last Light*.
 
 ## Concept de jeu (à affiner par l'équipe)
@@ -31,7 +31,7 @@ Garder ce tableau à jour quand une exigence est terminée.
 
 ## Stack technique (ne pas changer sans accord de l'équipe)
 - **Unity 6.3 LTS** (6000.3.x), module **Android Build Support** installé.
-- IDE : **Visual Studio Community 2022** + workload « Game development with Unity ».
+- IDE : **Visual Studio Community 2022/2026** + workload « Game development with Unity » (Windows) ; **VS Code** + extension Unity (Mac).
 - Rendu : **URP**.
 - XR : **XR Interaction Toolkit 3.x** (+ Starter Assets + XR Device Simulator), **OpenXR** avec feature group **Meta Quest**.
 - UI : uGUI + TextMeshPro (world-space canvas, pas d'UI en screen-space en VR).
@@ -49,7 +49,7 @@ Assets/_Project/
   Scripts/UI           ScoreUI, MessageUI
   Scenes/              01_Entrance.unity, 02_Basement.unity
   Prefabs/  Models/  Audio/  Materials/
-Docs/                  TQM_TACHES.md, RAPPORT_PLAN.md, JOURNAL.md
+Docs/                  SETUP.md, TQM_TACHES.md, RAPPORT_PLAN.md, JOURNAL.md
 ```
 Tout ce qui est à nous va dans `Assets/_Project/`. Les assets importés (Asset Store/FAB, Samples XRI) restent dans leurs propres dossiers.
 
@@ -69,7 +69,7 @@ Tout ce qui est à nous va dans `Assets/_Project/`. Les assets importés (Asset 
 - Ne jamais committer `Library/`, `Temp/`, `Builds/` (cf. `.gitignore`).
 - Fichiers binaires (fbx, wav, png…) via Git LFS (cf. `.gitattributes`).
 - Toujours committer le `.meta` avec son fichier.
-- Le **PC principal** (celui qui part en Norvège) est le poste d'intégration : c'est lui qui merge, teste dans le casque et build l'.apk.
+- Le **Mac principal** (celui qui part en Norvège) est le poste d'intégration : c'est lui qui merge, teste dans le casque et build l'.apk.
 
 ## Ce que Claude doit faire / ne pas faire
 - ✅ Écrire et corriger les scripts, monter les scènes via MCP, configurer XR/build, tenir à jour ce fichier et `Docs/`.
@@ -81,6 +81,7 @@ Tout ce qui est à nous va dans `Assets/_Project/`. Les assets importés (Asset 
 ## Répartition (à compléter)
 | Personne | Rôle | Tâches principales |
 |---|---|---|
-| A (PC principal) | Intégrateur / build | XR setup, locomotion, scènes, build .apk, tests casque |
+| A (Mac principal) | Intégrateur / build | XR setup, locomotion, scènes, build .apk, tests casque |
 | B | Gameplay | Interactions grab/poke, score, logique de jeu |
 | C | Ambiance & rapport | Audio spatial, UI, modèle Blender, rapport, TQM |
+| D | à définir | à définir |
