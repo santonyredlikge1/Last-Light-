@@ -17,20 +17,13 @@ The parts below belong to Ben (B) and Ilaina (A): please do them on your own bra
 - `Scripts/UI/GameOverUI.cs`: world-space screen, hidden at start, shown automatically when
   `GameState` switches to `GameOver`. Buttons → `Restart()` / `BackToMenu()`.
 
-## For Ben (B) — `Scripts/Interaction/Flashlight.cs`
-Empty battery must trigger the Game Over. Suggested change (≈ 6 lines):
-
-```csharp
-using UnityEngine.Events;   // add at the top
-
-[Tooltip("Game Over when the battery is empty.")]
-[SerializeField] private bool gameOverWhenEmpty = true;
-public UnityEvent onBatteryDepleted;
-
-// in Update(), inside "if (_battery <= 0f)", after deadSound:
-onBatteryDepleted?.Invoke();
-if (gameOverWhenEmpty) GameState.Instance?.Lose();
-```
+## For Ben (B)
+- **Empty battery → Game Over: DONE without touching `Flashlight.cs`.** A separate component
+  `Scripts/UI/FlashlightGameOver.cs` watches `Flashlight.Battery01` and calls `GameState.Lose()`.
+- **Flashlight prefab: created by Sadok/Claude** in `Prefabs/Interactables/Flashlight.prefab`
+  (your folder — asked by Sadok so the intro could be tested). It has `XRGrabInteractable`, `Rigidbody`,
+  a Spot Light, `Flashlight` and `FlashlightGameOver`. **Please review it / take it over**, and
+  tell us if you already had your own version so we keep only one.
 
 Also for Ben: **pistol pieces** = collectibles (`Collectible`, points = 1 each), and
 `GameConfig.requiredScore` = number of pieces. Optionally a `PistolPiece` variant later.
@@ -42,6 +35,11 @@ Also for Ben: **pistol pieces** = collectibles (`Collectible`, points = 1 each),
 - Add the `GameOverUI` prefab in the scene. The canvas needs a **Tracked Device Graphic Raycaster**
   so the XR rays can click the buttons.
 - The scene must have a `GameState` (Playing) and the player tag `Player`.
+
+## PC test mode (everyone)
+`Scripts/Tools/DesktopTestPlayer.cs`: FPS-style test player for Sandbox scenes (editor only, never in the .apk).
+Mouse = look, ZQSD = move, click = grab/drop/press, F = use (flashlight), Esc = free the cursor.
+It disables the XR rig + simulator while it runs. Example: `Scenes/Sandbox/C_DemonIntro`.
 
 ## Still needed (C — Sadok)
 - Demon voice clips (record + distort in Audacity, or free sounds) → `Assets/_Project/Audio/Demon/`.
