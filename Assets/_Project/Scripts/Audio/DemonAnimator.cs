@@ -35,7 +35,7 @@ namespace LastLight
         [SerializeField] private float talkScalePulse = 0.03f;
 
         [Header("Demon pose")]
-        [SerializeField] private float poseLean = 25f;
+        [SerializeField] private float poseLean = 8f;
         [SerializeField] private float poseRise = 0.35f;
         [SerializeField] private float poseGrow = 0.15f;
         [SerializeField] private float poseDuration = 0.5f;
@@ -46,7 +46,19 @@ namespace LastLight
         [Header("Skeleton (optional: bones named Chest, Head, Jaw, UpperArm.R, ...)")]
         [SerializeField] private bool animateBones = true;
         [SerializeField] private float jawOpenAngle = 30f;
-        [SerializeField] private float armGesture = 18f;
+        [Tooltip("Elbow bend (degrees) while talking. Only the forearms move.")]
+        [SerializeField] private float elbowGesture = 35f;
+
+        [Header("Wings (optional)")]
+        [SerializeField] private Transform wingR;
+        [SerializeField] private Transform wingL;
+        [Tooltip("How far back the wings are swept (degrees).")]
+        [SerializeField] private float wingSweep = 25f;
+        [SerializeField] private float wingRest = 15f;
+        [SerializeField] private float wingFlapAngle = 18f;
+        [SerializeField] private float wingFlapSpeed = 2.2f;
+        [Tooltip("Extra opening of the wings during the threat pose.")]
+        [SerializeField] private float wingThreatOpen = 25f;
 
         /// <summary>Set by DemonIntro while a line is being said.</summary>
         public bool Talking { get; set; }
@@ -69,24 +81,26 @@ namespace LastLight
             "UpperArm.R", "ForeArm.R", "Hand.R", "UpperArm.L", "ForeArm.L", "Hand.L",
             "UpLeg.R", "Leg.R", "Foot.R", "UpLeg.L", "Leg.L", "Foot.L",
         };
-        // Flying demonic pose: hunched, claws forward, legs dangling back.
+        // Villain pose: upright, floating, legs straight, arms hanging slightly away from the body,
+        // head a bit lowered toward the player.
         private static readonly Vector3[] HoverPose =
         {
-            new Vector3(6, 0, 0), new Vector3(12, 0, 0), new Vector3(8, 0, 0), new Vector3(6, 0, 0), new Vector3(4, 0, 0),
-            new Vector3(0, -35, -45), new Vector3(0, -55, 25), new Vector3(0, -20, 15),
-            new Vector3(0, 35, 45), new Vector3(0, 55, -25), new Vector3(0, 20, -15),
-            new Vector3(25, 0, -4), new Vector3(55, 0, 0), new Vector3(25, 0, 0),
-            new Vector3(25, 0, 4), new Vector3(55, 0, 0), new Vector3(25, 0, 0),
+            new Vector3(0, 0, 0), new Vector3(-3, 0, 0), new Vector3(4, 0, 0), new Vector3(8, 0, 0), new Vector3(3, 0, 0),
+            new Vector3(0, -6, -72), new Vector3(0, -15, 0), new Vector3(0, -10, -5),
+            new Vector3(0, 6, 72), new Vector3(0, 15, 0), new Vector3(0, 10, 5),
+            new Vector3(2, 0, -2), new Vector3(4, 0, 0), new Vector3(0, 0, 0),
+            new Vector3(2, 0, 2), new Vector3(4, 0, 0), new Vector3(0, 0, 0),
         };
-        // Threat pose: arms raised wide, chest arched, head up, mouth wide open.
+        // Threat pose: arms spread down-and-out, forearms raised, chest arched, head up, mouth wide open.
         private static readonly Vector3[] ThreatPose =
         {
-            new Vector3(-4, 0, 0), new Vector3(-12, 0, 0), new Vector3(-8, 0, 0), new Vector3(-15, 0, 0), new Vector3(40, 0, 0),
-            new Vector3(0, -10, 35), new Vector3(0, -70, 40), new Vector3(0, -25, 30),
-            new Vector3(0, 10, -35), new Vector3(0, 70, -40), new Vector3(0, 25, -30),
-            new Vector3(15, 0, -10), new Vector3(70, 0, 0), new Vector3(35, 0, 0),
-            new Vector3(15, 0, 10), new Vector3(70, 0, 0), new Vector3(35, 0, 0),
+            new Vector3(-3, 0, 0), new Vector3(-10, 0, 0), new Vector3(-6, 0, 0), new Vector3(-14, 0, 0), new Vector3(40, 0, 0),
+            new Vector3(0, -15, -30), new Vector3(0, -55, 25), new Vector3(0, -20, 20),
+            new Vector3(0, 15, 30), new Vector3(0, 55, -25), new Vector3(0, 20, -20),
+            new Vector3(2, 0, -5), new Vector3(4, 0, 0), new Vector3(0, 0, 0),
+            new Vector3(2, 0, 5), new Vector3(4, 0, 0), new Vector3(0, 0, 0),
         };
+        private Quaternion _wingRBind, _wingLBind;
         private Transform[] _bones;
         private Quaternion[] _bindRot;
 
@@ -110,6 +124,8 @@ namespace LastLight
             for (int i = 0; i < BoneNames.Length; i++)
                 foreach (var t in all)
                     if (t.name == BoneNames[i]) { _bones[i] = t; _bindRot[i] = t.localRotation; break; }
+            if (wingR != null) _wingRBind = wingR.localRotation;
+            if (wingL != null) _wingLBind = wingL.localRotation;
         }
 
         private void LateUpdate()
@@ -118,8 +134,9 @@ namespace LastLight
             float time = Time.time;
             float poseW = poseGrow > 0f ? Mathf.Clamp01(_grow / poseGrow) : 0f;
             float breath = Mathf.Sin(time * 1.5f) * 2f;
-            float gR = _talkLevel * Mathf.Sin(time * 5f);
-            float gL = _talkLevel * Mathf.Sin(time * 5f + 1.7f);
+            // Elbow gestures: 0..1, each arm at its own rhythm, only while talking.
+            float gR = _talkLevel * (0.5f + 0.5f * Mathf.Sin(time * 4.5f));
+            float gL = _talkLevel * (0.5f + 0.5f * Mathf.Sin(time * 4.5f + 2.1f));
 
             for (int i = 0; i < _bones.Length; i++)
             {
@@ -128,15 +145,21 @@ namespace LastLight
                 switch (BoneNames[i])
                 {
                     case "Chest": o.x += breath; break;
-                    case "Head": o.x += _talkLevel * 6f * Mathf.Sin(time * 7f); break;
+                    case "Head": o.x += _talkLevel * 5f * Mathf.Sin(time * 7f); break;
                     case "Jaw": o.x += _talkLevel * jawOpenAngle; break;
-                    case "UpperArm.R": o += new Vector3(0f, -armGesture * gR, armGesture * 0.6f * gR); break;
-                    case "ForeArm.R": o += new Vector3(0f, -armGesture * 1.2f * gR, 0f); break;
-                    case "UpperArm.L": o += new Vector3(0f, armGesture * gL, -armGesture * 0.6f * gL); break;
-                    case "ForeArm.L": o += new Vector3(0f, armGesture * 1.2f * gL, 0f); break;
+                    // Only the elbow bends (forearm comes forward), the shoulder stays still.
+                    case "ForeArm.R": o.y -= elbowGesture * gR; break;
+                    case "ForeArm.L": o.y += elbowGesture * gL; break;
+                    case "Hand.R": o.y -= elbowGesture * 0.3f * gR; break;
+                    case "Hand.L": o.y += elbowGesture * 0.3f * gL; break;
                 }
                 _bones[i].localRotation = _bindRot[i] * Quaternion.Euler(o);
             }
+
+            // Wings: swept back, slow flap, wide open during the threat pose.
+            float flap = wingRest + Mathf.Sin(time * wingFlapSpeed) * wingFlapAngle + wingThreatOpen * poseW;
+            if (wingR != null) wingR.localRotation = _wingRBind * Quaternion.Euler(0f, wingSweep, 0f) * Quaternion.Euler(0f, 0f, flap);
+            if (wingL != null) wingL.localRotation = _wingLBind * Quaternion.Euler(0f, -wingSweep, 0f) * Quaternion.Euler(0f, 0f, -flap);
         }
 
         /// <summary>The demon flies down from above, spinning, while its dark aura grows.</summary>
