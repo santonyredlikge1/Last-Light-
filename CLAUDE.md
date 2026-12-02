@@ -16,14 +16,14 @@ Le joueur se réveille dans un bâtiment abandonné, de nuit.
 ## Exigences du cours → où elles sont couvertes
 | Exigence | Implémentation prévue | Statut |
 |---|---|---|
-| ≥ 2 scènes navigables | `01_Entrance` ↔ `02_Basement` via `SceneLoader` / `LevelExit` | à faire |
+| ≥ 2 scènes navigables | `01_Entrance` ↔ `02_Basement` via `SceneLoader` / `LevelExit` | fait (blockout) : bouton poke → sous-sol, sortie du sous-sol → entrée si score atteint |
 | ≥ 1 asset Marketplace/FAB | ex. décor de bâtiment abandonné / modèle de monstre (Asset Store ou FAB, gratuit) | à faire |
 | ≥ 1 modèle 3D « fait maison » | **fait par l'équipe dans Blender** (ex. relique, poupée, clé) → `Assets/_Project/Models/` | à faire (humain) |
 | ≥ 2 objets grab | `Flashlight`, `Collectible` (reliques), clé | scripts prêts |
 | ≥ 2 objets poke | `PokeButton` (interrupteur lumière, digicode / bouton porte) | scripts prêts |
 | ≥ 2 if-then-else dans un script lié à une interaction | `PokeButton` (porte verrouillée ou non), `Flashlight` (batterie vide ou non), `LevelExit` (score suffisant ou non), `Collectible` | scripts prêts |
 | Système de score | `ScoreManager` + `Collectible` + `ScoreUI` | scripts prêts |
-| Locomotion | XRI : déplacement continu + téléportation + snap turn (XR Origin du Starter Assets) | à faire |
+| Locomotion | XRI : déplacement continu + téléportation + snap turn (XR Origin du Starter Assets) | fait : XR Origin dans les 2 scènes, sols en TeleportationArea (couche Teleport) |
 | Audio spatial | `SpatialAudioTrigger` (spatialBlend = 1, 3D rolloff) + ambiance | scripts prêts |
 | UI | `ScoreUI`, menu de départ, message « porte verrouillée », écran de fin | scripts prêts |
 
