@@ -43,6 +43,11 @@ namespace LastLight
         [Header("Vanish")]
         [SerializeField] private float vanishDuration = 1.3f;
 
+        [Header("Skeleton (optional: bones named Chest, Head, Jaw, UpperArm.R, ...)")]
+        [SerializeField] private bool animateBones = true;
+        [SerializeField] private float jawOpenAngle = 30f;
+        [SerializeField] private float armGesture = 18f;
+
         /// <summary>Set by DemonIntro while a line is being said.</summary>
         public bool Talking { get; set; }
 
@@ -56,6 +61,35 @@ namespace LastLight
         private float _talkLevel;
         private readonly float[] _samples = new float[128];
 
+        // Bones: offsets (degrees) applied on top of the bind pose. Bone axes = model axes
+        // (+X = demon's left-to-right, +Y = up, +Z = front). Left side = right side mirrored (Y and Z negated).
+        private static readonly string[] BoneNames =
+        {
+            "Spine", "Chest", "Neck", "Head", "Jaw",
+            "UpperArm.R", "ForeArm.R", "Hand.R", "UpperArm.L", "ForeArm.L", "Hand.L",
+            "UpLeg.R", "Leg.R", "Foot.R", "UpLeg.L", "Leg.L", "Foot.L",
+        };
+        // Flying demonic pose: hunched, claws forward, legs dangling back.
+        private static readonly Vector3[] HoverPose =
+        {
+            new Vector3(6, 0, 0), new Vector3(12, 0, 0), new Vector3(8, 0, 0), new Vector3(6, 0, 0), new Vector3(4, 0, 0),
+            new Vector3(0, -35, -45), new Vector3(0, -55, 25), new Vector3(0, -20, 15),
+            new Vector3(0, 35, 45), new Vector3(0, 55, -25), new Vector3(0, 20, -15),
+            new Vector3(25, 0, -4), new Vector3(55, 0, 0), new Vector3(25, 0, 0),
+            new Vector3(25, 0, 4), new Vector3(55, 0, 0), new Vector3(25, 0, 0),
+        };
+        // Threat pose: arms raised wide, chest arched, head up, mouth wide open.
+        private static readonly Vector3[] ThreatPose =
+        {
+            new Vector3(-4, 0, 0), new Vector3(-12, 0, 0), new Vector3(-8, 0, 0), new Vector3(-15, 0, 0), new Vector3(40, 0, 0),
+            new Vector3(0, -10, 35), new Vector3(0, -70, 40), new Vector3(0, -25, 30),
+            new Vector3(0, 10, -35), new Vector3(0, 70, -40), new Vector3(0, 25, -30),
+            new Vector3(15, 0, -10), new Vector3(70, 0, 0), new Vector3(35, 0, 0),
+            new Vector3(15, 0, 10), new Vector3(70, 0, 0), new Vector3(35, 0, 0),
+        };
+        private Transform[] _bones;
+        private Quaternion[] _bindRot;
+
         private void Awake()
         {
             if (body == null) body = transform;
@@ -65,6 +99,44 @@ namespace LastLight
             _baseGlow = glow != null ? glow.intensity : 0f;
             StopParticles(aura);
             StopParticles(embers);
+            FindBones();
+        }
+
+        private void FindBones()
+        {
+            _bones = new Transform[BoneNames.Length];
+            _bindRot = new Quaternion[BoneNames.Length];
+            var all = body.GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < BoneNames.Length; i++)
+                foreach (var t in all)
+                    if (t.name == BoneNames[i]) { _bones[i] = t; _bindRot[i] = t.localRotation; break; }
+        }
+
+        private void LateUpdate()
+        {
+            if (!animateBones || _bones == null) return;
+            float time = Time.time;
+            float poseW = poseGrow > 0f ? Mathf.Clamp01(_grow / poseGrow) : 0f;
+            float breath = Mathf.Sin(time * 1.5f) * 2f;
+            float gR = _talkLevel * Mathf.Sin(time * 5f);
+            float gL = _talkLevel * Mathf.Sin(time * 5f + 1.7f);
+
+            for (int i = 0; i < _bones.Length; i++)
+            {
+                if (_bones[i] == null) continue;
+                Vector3 o = Vector3.Lerp(HoverPose[i], ThreatPose[i], poseW);
+                switch (BoneNames[i])
+                {
+                    case "Chest": o.x += breath; break;
+                    case "Head": o.x += _talkLevel * 6f * Mathf.Sin(time * 7f); break;
+                    case "Jaw": o.x += _talkLevel * jawOpenAngle; break;
+                    case "UpperArm.R": o += new Vector3(0f, -armGesture * gR, armGesture * 0.6f * gR); break;
+                    case "ForeArm.R": o += new Vector3(0f, -armGesture * 1.2f * gR, 0f); break;
+                    case "UpperArm.L": o += new Vector3(0f, armGesture * gL, -armGesture * 0.6f * gL); break;
+                    case "ForeArm.L": o += new Vector3(0f, armGesture * 1.2f * gL, 0f); break;
+                }
+                _bones[i].localRotation = _bindRot[i] * Quaternion.Euler(o);
+            }
         }
 
         /// <summary>The demon flies down from above, spinning, while its dark aura grows.</summary>

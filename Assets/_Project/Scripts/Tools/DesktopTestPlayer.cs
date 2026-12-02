@@ -127,7 +127,7 @@ namespace LastLight
             if (!_uiMode)
             {
                 if (Cursor.lockState == CursorLockMode.Locked) Look(mouse.delta.ReadValue());
-                Move(keyboard);
+                if (_cc.enabled) Move(keyboard);
 
                 if (mouse.leftButton.wasPressedThisFrame)
                 {
