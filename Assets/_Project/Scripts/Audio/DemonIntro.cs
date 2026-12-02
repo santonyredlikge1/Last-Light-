@@ -35,6 +35,10 @@ namespace LastLight
         [Tooltip("The demon turns to face the player while talking.")]
         [SerializeField] private bool facePlayer = true;
         [SerializeField] private bool hideDemonAtEnd = true;
+        [Tooltip("Optional: procedural animation (fly in, talk, pose, vanish).")]
+        [SerializeField] private DemonAnimator animator;
+        [Tooltip("Index of the line where the demon does its threatening pose (-1 = never).")]
+        [SerializeField] private int poseOnLine = 1;
 
         [Header("Dialogue")]
         [SerializeField] private Line[] lines =
@@ -103,14 +107,13 @@ namespace LastLight
             if (demon != null) demon.SetActive(true);
             onIntroStarted?.Invoke();
 
-            if (appearClip != null && voiceSource != null)
-            {
-                voiceSource.PlayOneShot(appearClip);
-                yield return new WaitForSeconds(appearClip.length * 0.6f);
-            }
+            if (appearClip != null && voiceSource != null) voiceSource.PlayOneShot(appearClip);
+            if (animator != null) yield return animator.Appear();
+            else if (appearClip != null) yield return new WaitForSeconds(appearClip.length * 0.6f);
 
-            foreach (var line in lines)
+            for (int i = 0; i < lines.Length; i++)
             {
+                var line = lines[i];
                 SetSubtitle(line.subtitle);
                 float duration = line.durationIfNoClip;
                 if (line.clip != null && voiceSource != null)
@@ -119,11 +122,26 @@ namespace LastLight
                     voiceSource.Play();
                     duration = line.clip.length;
                 }
+                if (animator != null)
+                {
+                    animator.Talking = true;
+                    if (i == poseOnLine) StartCoroutine(animator.Pose());
+                }
                 yield return new WaitForSeconds(duration);
+                if (animator != null)
+                {
+                    animator.Talking = false;
+                    if (i == poseOnLine) StartCoroutine(animator.EndPose());
+                }
                 SetSubtitle(null);
                 yield return new WaitForSeconds(line.pauseAfter);
             }
 
+            if (animator != null)
+            {
+                yield return animator.Vanish();
+                yield return new WaitForSeconds(1.5f); // let the smoke fade out
+            }
             if (hideDemonAtEnd && demon != null) demon.SetActive(false);
             foreach (var go in activateOnFinish)
                 if (go != null) go.SetActive(true);
