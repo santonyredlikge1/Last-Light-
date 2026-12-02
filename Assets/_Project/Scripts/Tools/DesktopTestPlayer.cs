@@ -3,6 +3,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
+using UnityEngine.XR;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
@@ -13,7 +14,8 @@ namespace LastLight
     /// FPS controls instead of the XR simulator:
     ///   mouse = look, ZQSD/WASD or arrows = move,
     ///   left click = grab / drop / press a button, F or right click = use the held object (flashlight on/off),
-    ///   Esc = free the mouse cursor.
+    ///   Esc = free the mouse cursor, V = switch between PC mode and VR mode (XR rig + simulator).
+    /// If a real headset is connected (Quest Link), it starts directly in VR mode.
     /// It fires the same XRI events (selectEntered, activated) as the headset, so our scripts react the same way.
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
@@ -24,8 +26,10 @@ namespace LastLight
         [SerializeField] private float moveSpeed = 2.5f;
         [SerializeField] private float lookSensitivity = 0.12f;
         [SerializeField] private float reach = 3f;
-        [Tooltip("Objects disabled while the PC test mode runs (XR Origin, XR simulator...).")]
-        [SerializeField] private GameObject[] disableWhileActive;
+        [Tooltip("VR objects (XR Origin, XR simulator...) hidden while the PC mode is on, shown again in VR mode.")]
+        [SerializeField] private GameObject[] vrObjects;
+        [Tooltip("Start in PC mode (otherwise start in VR mode). Ignored when a headset is connected.")]
+        [SerializeField] private bool startInPcMode = true;
         [Tooltip("Only active in the Unity editor (never in the .apk).")]
         [SerializeField] private bool editorOnly = true;
 
@@ -33,11 +37,16 @@ namespace LastLight
         private float _pitch;
         private float _verticalSpeed;
         private bool _uiMode;
+        private bool _pcMode;
 
         private XRBaseInteractable _held;
         private Rigidbody _heldRb;
         private bool _heldWasKinematic;
+        private RigidbodyInterpolation _heldInterpolation;
+        private Collider[] _heldColliders;
         private Transform _heldParent;
+
+        public bool IsPcMode => _pcMode;
 
         private void Awake()
         {
@@ -48,10 +57,11 @@ namespace LastLight
             }
 
             _cc = GetComponent<CharacterController>();
-            if (cam == null) cam = GetComponentInChildren<Camera>();
-            foreach (var go in disableWhileActive)
-                if (go != null) go.SetActive(false);
-            SetCursorLocked(true);
+            if (cam == null) cam = GetComponentInChildren<Camera>(true);
+
+            // A real headset is connected: play in VR, the PC mode stays available with V.
+            bool headset = XRSettings.isDeviceActive;
+            SetPcMode(startInPcMode && !headset);
         }
 
         private void Start()
@@ -64,10 +74,22 @@ namespace LastLight
             if (GameState.Instance != null) GameState.Instance.StateChanged -= OnStateChanged;
         }
 
+        /// <summary>Switches between PC mode (FPS controls) and VR mode (XR rig + simulator or headset).</summary>
+        public void SetPcMode(bool pc)
+        {
+            if (!pc) Drop();
+            _pcMode = pc;
+            foreach (var go in vrObjects)
+                if (go != null) go.SetActive(!pc);
+            if (cam != null) cam.gameObject.SetActive(pc);
+            _cc.enabled = pc;
+            SetCursorLocked(pc && !_uiMode);
+        }
+
         private void OnStateChanged(GameState.State previous, GameState.State next)
         {
             bool menu = next == GameState.State.GameOver || next == GameState.State.Win || next == GameState.State.Paused;
-            if (!menu) return;
+            if (!menu || !_pcMode) return;
 
             // Free the mouse so the player can click the Game Over / Win buttons.
             Drop();
@@ -95,6 +117,9 @@ namespace LastLight
             var keyboard = Keyboard.current;
             var mouse = Mouse.current;
             if (keyboard == null || mouse == null) return;
+
+            if (keyboard.vKey.wasPressedThisFrame && !_uiMode) SetPcMode(!_pcMode);
+            if (!_pcMode) return;
 
             if (keyboard.escapeKey.wasPressedThisFrame) SetCursorLocked(Cursor.lockState != CursorLockMode.Locked);
             if (_held == null && _heldRb != null) _heldRb = null; // held object was destroyed (e.g. collected relic)
@@ -149,20 +174,7 @@ namespace LastLight
             if (interactable == null) return;
 
             if (interactable is XRGrabInteractable)
-            {
-                _held = interactable;
-                _heldParent = interactable.transform.parent;
-                _heldRb = interactable.GetComponent<Rigidbody>();
-                if (_heldRb != null)
-                {
-                    _heldWasKinematic = _heldRb.isKinematic;
-                    _heldRb.isKinematic = true;
-                }
-                interactable.transform.SetParent(holdPoint != null ? holdPoint : cam.transform, false);
-                interactable.transform.localPosition = Vector3.zero;
-                interactable.transform.localRotation = Quaternion.identity;
-                interactable.selectEntered.Invoke(new SelectEnterEventArgs());
-            }
+                Grab(interactable);
             else
             {
                 // Simple interactable (poke button, switch...): press = select + release.
@@ -171,13 +183,48 @@ namespace LastLight
             }
         }
 
+        private void Grab(XRBaseInteractable interactable)
+        {
+            _held = interactable;
+            _heldParent = interactable.transform.parent;
+
+            // While held, the object is glued to the hand: no physics, no collisions with the player.
+            _heldRb = interactable.GetComponent<Rigidbody>();
+            if (_heldRb != null)
+            {
+                _heldWasKinematic = _heldRb.isKinematic;
+                _heldInterpolation = _heldRb.interpolation;
+                _heldRb.isKinematic = true;
+                _heldRb.interpolation = RigidbodyInterpolation.None;
+            }
+            _heldColliders = interactable.GetComponentsInChildren<Collider>();
+            foreach (var c in _heldColliders) c.enabled = false;
+
+            interactable.transform.SetParent(holdPoint != null ? holdPoint : cam.transform, false);
+            interactable.transform.localPosition = Vector3.zero;
+            interactable.transform.localRotation = Quaternion.identity;
+            interactable.selectEntered.Invoke(new SelectEnterEventArgs());
+        }
+
         private void Drop()
         {
             if (_held == null) return;
             var held = _held;
             _held = null;
+
+            // Put it down just in front of the player, then give it its physics back.
             held.transform.SetParent(_heldParent, true);
-            if (_heldRb != null) _heldRb.isKinematic = _heldWasKinematic;
+            if (cam != null) held.transform.position = cam.transform.position + cam.transform.forward * 0.6f;
+            if (_heldColliders != null)
+                foreach (var c in _heldColliders) if (c != null) c.enabled = true;
+            _heldColliders = null;
+            if (_heldRb != null)
+            {
+                _heldRb.isKinematic = _heldWasKinematic;
+                _heldRb.interpolation = _heldInterpolation;
+                _heldRb.linearVelocity = Vector3.zero;
+                _heldRb.angularVelocity = Vector3.zero;
+            }
             _heldRb = null;
             held.selectExited.Invoke(new SelectExitEventArgs());
         }
@@ -191,10 +238,15 @@ namespace LastLight
         private void OnGUI()
         {
             if (_uiMode) return;
+            if (!_pcMode)
+            {
+                GUI.Label(new Rect(10, 10, 400, 24), "VR mode | V = back to PC mode");
+                return;
+            }
             var c = new Vector2(Screen.width / 2f, Screen.height / 2f);
             GUI.Label(new Rect(c.x - 5, c.y - 12, 20, 24), "+");
-            GUI.Label(new Rect(10, 10, 520, 24),
-                "PC test: mouse = look | ZQSD = move | click = grab/drop | F = use | Esc = cursor");
+            GUI.Label(new Rect(10, 10, 640, 24),
+                "PC mode: mouse = look | ZQSD = move | click = grab/drop | F = use | Esc = cursor | V = VR mode");
         }
     }
 }
