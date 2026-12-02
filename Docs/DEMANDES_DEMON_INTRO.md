@@ -41,12 +41,13 @@ Also for Ben: **pistol pieces** = collectibles (`Collectible`, points = 1 each),
 Mouse = look, ZQSD = move, click = grab/drop/press, F = use (flashlight), Esc = free the cursor.
 It disables the XR rig + simulator while it runs. Example: `Scenes/Sandbox/C_DemonIntro`.
 
-## Demon model (TODO)
-The demon in `DemonIntro.prefab` is still a **placeholder** (capsule + red eyes). Suggested real model:
-"Demon" by Quaternius — https://poly.pizza/m/LnfIziKv4o — **CC0**, animated, FBX, ~5.8k tris (Quest-friendly).
-Download FBX → `Assets/_Project/Models/Demon/`, then replace the children of `DemonIntro > Demon`
-(keep the `AudioSource` on the `Demon` object). Alternative from the Asset Store (needs the team account):
-"Stylized Demon creature for horror game" (free, 17 MB).
+## Demon model
+`DemonIntro > Demon > Model` = **"Demon" by Grefuntor** (skull-headed flayed demon), OBJ, ~1.9k faces.
+Source: https://opengameart.org/content/demon — **License CC-BY 3.0: credit required** in the report / credits:
+*"Demon" by Grefuntor (http://atmostatic.blogspot.com), CC-BY 3.0.* Files + `CREDITS.txt` in `Assets/_Project/Models/Demon/`.
+- The OBJ has **no skeleton/animation** (static T-pose). The `.blend` on the same page has a rig: someone with
+  Blender can pose/animate it and export an FBX to replace `demon.obj`.
+- Not from the Asset Store/FAB: it does **not** count for the "≥ 1 Marketplace/FAB asset" requirement.
 
 ## Still needed (C — Sadok)
 - Demon voice clips (record + distort in Audacity, or free sounds) → `Assets/_Project/Audio/Demon/`.
