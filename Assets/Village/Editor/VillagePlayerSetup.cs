@@ -57,5 +57,40 @@ namespace LastLight.Village.EditorTools
             Selection.activeGameObject = rig;
             Debug.Log($"[Village] Joueur VR ajouté sur la place @ {spawn:F1}, sol = {ground}. Ancien Joueur désactivé.");
         }
+
+        /// <summary>
+        /// Réactive l'ancien « Joueur » (CharacterController + caméra) avec le script DesktopPlayer, au même endroit que le XR Origin.
+        /// Sans casque : jeu au clavier/souris ; avec casque : DesktopPlayer se coupe et le XR Origin prend le relais.
+        /// </summary>
+        [MenuItem("Last Light/Village/Joueur clavier-souris")]
+        public static void AddDesktopPlayer()
+        {
+            var scene = EditorSceneManager.GetActiveScene();
+            if (scene.path != ManoirAnalyse.ScenePath)
+                scene = EditorSceneManager.OpenScene(ManoirAnalyse.ScenePath, OpenSceneMode.Single);
+            var roots = scene.GetRootGameObjects();
+            var joueur = roots.FirstOrDefault(r => r.name == "Joueur");
+            var rig = roots.FirstOrDefault(r => r.name.StartsWith("XR Origin"));
+            if (joueur == null) { Debug.LogError("[Village] Objet « Joueur » introuvable."); return; }
+
+            Undo.RegisterFullObjectHierarchyUndo(joueur, "Joueur clavier-souris");
+            int removed = GameObjectUtility.RemoveMonoBehavioursWithMissingScript(joueur);
+            var dp = joueur.GetComponent<DesktopPlayer>();
+            if (dp == null) dp = joueur.AddComponent<DesktopPlayer>();
+            var so = new SerializedObject(dp);
+            var cam = joueur.GetComponentInChildren<Camera>(true);
+            so.FindProperty("cameraTransform").objectReferenceValue = cam != null ? cam.transform : null;
+            so.FindProperty("xrOrigin").objectReferenceValue = rig;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            if (rig != null) joueur.transform.SetPositionAndRotation(rig.transform.position, rig.transform.rotation);
+            joueur.SetActive(true);
+            if (cam != null) cam.gameObject.SetActive(true);
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Selection.activeGameObject = joueur;
+            Debug.Log($"[Village] Joueur clavier-souris prêt @ {joueur.transform.position:F1} (scripts manquants retirés : {removed}).");
+        }
     }
 }
