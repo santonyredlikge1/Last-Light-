@@ -204,7 +204,8 @@ namespace LastLight
                 yield return new WaitForSeconds(line.pauseAfter);
             }
 
-            PlaySfx(vanishWhoosh); // scream when it vanishes
+            PlaySfx(vanishWhoosh); // demon cry when it vanishes
+            PlaySfx(threatRoar);
             if (droneSource != null) StartCoroutine(FadeAudio(droneSource, 0f, droneFade, true));
             if (animator != null)
             {
