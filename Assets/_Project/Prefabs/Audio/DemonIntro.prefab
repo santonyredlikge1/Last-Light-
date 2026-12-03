@@ -11015,7 +11015,7 @@ MonoBehaviour:
   poseOnLine: 1
   jumpscareAppearance: 1
   hoverDistance: 3.6
-  screamerClip: {fileID: 8300000, guid: aebb8b74fbd4dc74cb54c597015feefc, type: 3}
+  screamerClip: {fileID: 8300000, guid: 2428632205932534581698fcd01a9e2f, type: 3}
   lockPlayer: 1
   droneSource: {fileID: 507594264874202139}
   droneVolume: 0.4

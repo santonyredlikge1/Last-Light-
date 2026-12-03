@@ -162,8 +162,7 @@ namespace LastLight
             if (animator != null && jumpscareAppearance && eyes != null)
             {
                 // Screamer: right in the player's face, claws on the face.
-                PlaySfx(screamerClip);
-                PlaySfx(threatRoar);
+                PlaySfx(screamerClip); // impact + scream, on its own (no extra roar on top)
                 yield return animator.AppearInFace(eyes);
                 if (lockPlayer) PlayerLock.Set(true, _demonChest != null ? _demonChest : _demonHead);
                 StartDrone();

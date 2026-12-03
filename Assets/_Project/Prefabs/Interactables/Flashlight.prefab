@@ -1729,7 +1729,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LastLight.DeathSequence
   source: {fileID: 8730227230424124074}
-  screamerClip: {fileID: 8300000, guid: aebb8b74fbd4dc74cb54c597015feefc, type: 3}
+  screamerClip: {fileID: 8300000, guid: 2428632205932534581698fcd01a9e2f, type: 3}
   feastClip: {fileID: 8300000, guid: e31dfb1533d98eb418cf03319de25955, type: 3}
   darkWait: 5
   blackAfterScreamer: 0.6

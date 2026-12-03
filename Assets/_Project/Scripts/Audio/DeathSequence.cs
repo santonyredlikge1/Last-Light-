@@ -24,7 +24,7 @@ namespace LastLight
 
         public void Play()
         {
-            if (IsRunning) return;
+            if (IsRunning || !isActiveAndEnabled) return;
             IsRunning = true;
             StartCoroutine(Run());
         }
@@ -45,7 +45,19 @@ namespace LastLight
             }
 
             Blackout(); // the demon (and its red glow) is gone: total darkness again
-            yield return new WaitForSeconds(blackAfterScreamer);
+            // The scream is long: fade it out so it doesn't play over the bites.
+            if (source != null)
+            {
+                float v0 = source.volume;
+                for (float t = 0f; t < blackAfterScreamer; t += Time.deltaTime)
+                {
+                    source.volume = v0 * (1f - t / blackAfterScreamer);
+                    yield return null;
+                }
+                source.Stop();
+                source.volume = v0;
+            }
+            else yield return new WaitForSeconds(blackAfterScreamer);
 
             if (source != null && feastClip != null) source.PlayOneShot(feastClip, 1f);
             yield return new WaitForSeconds(feastDuration);
