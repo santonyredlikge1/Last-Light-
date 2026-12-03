@@ -187,11 +187,11 @@ MonoBehaviour:
   grabHold: 1.4
   grabLean: 18
   recedeDuration: 2.5
-  hoverHeight: 1.1
-  hoverAmplitude: 0.3
+  hoverHeight: 0.4
+  hoverAmplitude: 0.25
   hoverSpeed: 1.1
   swayAngle: 4
-  hoverLean: 12
+  hoverLean: 28
   talkGlowBoost: 3
   talkScalePulse: 0.03
   poseLean: 25
@@ -270,7 +270,7 @@ RectTransform:
   m_GameObject: {fileID: 1289541445216520145}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 2}
-  m_LocalScale: {x: 0.0018, y: 0.0018, z: 0.0018}
+  m_LocalScale: {x: 0.00125, y: 0.00125, z: 0.00125}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4499148957915794507}
@@ -11015,8 +11015,8 @@ MonoBehaviour:
   animator: {fileID: 1683702614472465434}
   poseOnLine: 1
   jumpscareAppearance: 1
-  hoverDistance: 3.2
-  screamerClip: {fileID: 8300000, guid: b69d971d8c708184093b6678090bbb34, type: 3}
+  hoverDistance: 3.6
+  screamerClip: {fileID: 8300000, guid: 77705c0bd57b44e478240878213b8c06, type: 3}
   lockPlayer: 1
   droneSource: {fileID: 507594264874202139}
   droneVolume: 0.4
@@ -11028,8 +11028,8 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 39d30006c48f84a45af74f863c576de8, type: 3}
   - {fileID: 8300000, guid: ec317d37f0214c144b548d33f8354383, type: 3}
   threatRoar: {fileID: 8300000, guid: f846f93f143a44245b6397c0e2365eb4, type: 3}
-  vanishWhoosh: {fileID: 8300000, guid: cd7dd9dc8d9992548b83a0c2ee2d165a, type: 3}
-  sfxVolume: 0.9
+  vanishWhoosh: {fileID: 8300000, guid: 89bad8a84fa3f0b4abf2a2268e73c6f5, type: 3}
+  sfxVolume: 1
   lines:
   - clip: {fileID: 0}
     subtitle: So... another lost soul wanders into my house.
@@ -11049,6 +11049,9 @@ MonoBehaviour:
     pauseAfter: 0.4
   subtitleLabel: {fileID: 5016689511322889475}
   subtitleGroup: {fileID: 2713847682421154404}
+  subtitlesFollowGaze: 1
+  subtitleDistance: 1.5
+  subtitleDrop: 0.32
   activateOnFinish: []
   playerTag: Player
   onIntroStarted:

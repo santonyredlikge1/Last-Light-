@@ -74,6 +74,10 @@ namespace LastLight
         [SerializeField] private TMP_Text subtitleLabel;
         [Tooltip("Optional CanvasGroup of the subtitle canvas (shown only during the intro).")]
         [SerializeField] private CanvasGroup subtitleGroup;
+        [Tooltip("Subtitles follow the player's gaze (slightly below the centre of the view).")]
+        [SerializeField] private bool subtitlesFollowGaze = true;
+        [SerializeField] private float subtitleDistance = 1.0f;
+        [SerializeField] private float subtitleDrop = 0.22f;
 
         [Header("After the intro")]
         [Tooltip("Objects activated when the intro ends (e.g. the flashlight).")]
@@ -118,6 +122,7 @@ namespace LastLight
                 voiceSource.playOnAwake = false;
             }
             SetSubtitle(null);
+            if (subtitlesFollowGaze) MakeSubtitlesAlwaysOnTop();
             foreach (var go in activateOnFinish)
                 if (go != null) go.SetActive(false);
         }
@@ -146,6 +151,7 @@ namespace LastLight
             Transform eyes = Camera.main != null ? Camera.main.transform : _player;
             if (lockPlayer) SetPlayerLocked(true);
             if (jumpscareAppearance && eyes != null) PlaceInFrontOf(eyes);
+            if (subtitlesFollowGaze) FollowGaze(true);
             if (demon != null) demon.SetActive(true);
             onIntroStarted?.Invoke();
 
@@ -235,6 +241,43 @@ namespace LastLight
             }
         }
 
+        /// <summary>Subtitles are drawn over the demon even when its body comes closer than the text.</summary>
+        private void MakeSubtitlesAlwaysOnTop()
+        {
+            if (subtitleGroup == null) return;
+            const int always = (int)UnityEngine.Rendering.CompareFunction.Always;
+            foreach (var graphic in subtitleGroup.GetComponentsInChildren<UnityEngine.UI.Graphic>(true))
+            {
+                if (graphic is TMP_Text tmp)
+                {
+                    var m = new Material(tmp.fontSharedMaterial);
+                    m.SetFloat("unity_GUIZTestMode", always);
+                    tmp.fontSharedMaterial = m;
+                }
+                else
+                {
+                    var m = new Material(graphic.materialForRendering != null ? graphic.materialForRendering : Canvas.GetDefaultCanvasMaterial());
+                    m.SetFloat("unity_GUIZTestMode", always);
+                    graphic.material = m;
+                }
+            }
+            var canvas = subtitleGroup.GetComponent<Canvas>();
+            if (canvas != null) canvas.sortingOrder = 100;
+        }
+
+        /// <summary>Keeps the subtitles in front of the player's eyes, slightly below the centre.</summary>
+        private void FollowGaze(bool instant)
+        {
+            if (subtitleGroup == null) return;
+            Transform eyes = Camera.main != null ? Camera.main.transform : _player;
+            if (eyes == null) return;
+            Vector3 target = eyes.position + eyes.forward * subtitleDistance - eyes.up * subtitleDrop;
+            Transform t = subtitleGroup.transform;
+            float k = instant ? 1f : Mathf.Clamp01(Time.deltaTime * 6f);
+            t.position = Vector3.Lerp(t.position, target, k);
+            t.rotation = Quaternion.Slerp(t.rotation, Quaternion.LookRotation(t.position - eyes.position, eyes.up), k);
+        }
+
         private void StartDrone()
         {
             if (droneSource == null || droneSource.clip == null) return;
@@ -282,6 +325,7 @@ namespace LastLight
 
         private void LateUpdate()
         {
+            if (IsPlaying && subtitlesFollowGaze) FollowGaze(false);
             if (!IsPlaying || !facePlayer || demon == null || _player == null) return;
             Vector3 dir = _player.position - demon.transform.position;
             dir.y = 0f;
