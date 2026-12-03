@@ -1,0 +1,76 @@
+using System.Collections;
+using UnityEngine;
+
+namespace LastLight
+{
+    /// <summary>
+    /// What happens when the flashlight dies:
+    /// everything goes dark -> wait -> the demon's screamer in the player's face -> dark again
+    /// -> blood / eating sounds -> Game Over (the Game Over screen fades in).
+    /// Put it on the flashlight prefab (next to FlashlightGameOver) with a 2D AudioSource.
+    /// </summary>
+    public class DeathSequence : MonoBehaviour
+    {
+        [SerializeField] private AudioSource source;
+        [Tooltip("Blood / eating sounds played in the dark before the Game Over.")]
+        [SerializeField] private AudioClip feastClip;
+        [SerializeField] private float darkWait = 5f;
+        [SerializeField] private float blackAfterScreamer = 0.6f;
+        [SerializeField] private float feastDuration = 5f;
+
+        public bool IsRunning { get; private set; }
+
+        public void Play()
+        {
+            if (IsRunning) return;
+            IsRunning = true;
+            StartCoroutine(Run());
+        }
+
+        private IEnumerator Run()
+        {
+            PlayerLock.Set(true);
+            Blackout();
+            yield return new WaitForSeconds(darkWait);
+
+            // The demon comes back, right in the player's face.
+            var intro = FindFirstObjectByType<DemonIntro>(FindObjectsInactive.Include);
+            if (intro != null)
+            {
+                if (source != null)
+                {
+                    if (intro.ScreamerClip != null) source.PlayOneShot(intro.ScreamerClip, 1f);
+                    if (intro.ThreatRoarClip != null) source.PlayOneShot(intro.ThreatRoarClip, 1f);
+                }
+                yield return intro.Jumpscare();
+            }
+
+            Blackout(); // the demon (and its red glow) is gone: total darkness again
+            yield return new WaitForSeconds(blackAfterScreamer);
+
+            if (source != null && feastClip != null) source.PlayOneShot(feastClip, 1f);
+            yield return new WaitForSeconds(feastDuration);
+
+            PlayerLock.Set(false); // static state must not survive the scene reload (Restart)
+            if (GameState.Instance != null) GameState.Instance.Lose();
+            IsRunning = false;
+        }
+
+        /// <summary>Turns every light off and makes the ambient light, fog and sky black.</summary>
+        private static void Blackout()
+        {
+            foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) l.enabled = false;
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = Color.black;
+            RenderSettings.ambientIntensity = 0f;
+            RenderSettings.reflectionIntensity = 0f;
+            RenderSettings.skybox = null;
+            RenderSettings.fogColor = Color.black;
+            foreach (var cam in FindObjectsByType<Camera>(FindObjectsSortMode.None))
+            {
+                cam.clearFlags = CameraClearFlags.SolidColor;
+                cam.backgroundColor = Color.black;
+            }
+        }
+    }
+}

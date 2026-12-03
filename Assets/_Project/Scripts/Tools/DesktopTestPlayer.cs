@@ -24,6 +24,9 @@ namespace LastLight
         [SerializeField] private Camera cam;
         [SerializeField] private Transform holdPoint;
         [SerializeField] private float moveSpeed = 2.5f;
+        [Tooltip("Speed while holding Shift (walk slowly / sneak).")]
+        [SerializeField] private float sneakSpeed = 1.0f;
+        [SerializeField] private Footsteps footsteps;
         [SerializeField] private float lookSensitivity = 0.12f;
         [SerializeField] private float reach = 3f;
         [Tooltip("VR objects (XR Origin, XR simulator...) hidden while the PC mode is on, shown again in VR mode.")]
@@ -72,9 +75,9 @@ namespace LastLight
             if (GameState.Instance != null) GameState.Instance.StateChanged += OnStateChanged;
         }
 
-        private void OnEnable() => DemonIntro.PlayerLockChanged += OnLockChanged;
+        private void OnEnable() => PlayerLock.Changed += OnLockChanged;
 
-        private void OnDisable() => DemonIntro.PlayerLockChanged -= OnLockChanged;
+        private void OnDisable() => PlayerLock.Changed -= OnLockChanged;
 
         private void OnDestroy()
         {
@@ -184,7 +187,9 @@ namespace LastLight
             // Key.W / Key.A... are physical positions: Z/Q on an AZERTY keyboard, W/A on QWERTY.
             float x = (k.dKey.isPressed || k.rightArrowKey.isPressed ? 1f : 0f) - (k.aKey.isPressed || k.leftArrowKey.isPressed ? 1f : 0f);
             float z = (k.wKey.isPressed || k.upArrowKey.isPressed ? 1f : 0f) - (k.sKey.isPressed || k.downArrowKey.isPressed ? 1f : 0f);
-            Vector3 move = (transform.right * x + transform.forward * z).normalized * moveSpeed;
+            bool sneaking = k.leftShiftKey.isPressed || k.rightShiftKey.isPressed;
+            if (footsteps != null) footsteps.Sneaking = sneaking;
+            Vector3 move = (transform.right * x + transform.forward * z).normalized * (sneaking ? sneakSpeed : moveSpeed);
 
             _verticalSpeed = _cc.isGrounded ? -1f : _verticalSpeed - 9.81f * Time.deltaTime;
             move.y = _verticalSpeed;
@@ -293,7 +298,7 @@ namespace LastLight
             var c = new Vector2(Screen.width / 2f, Screen.height / 2f);
             GUI.Label(new Rect(c.x - 5, c.y - 12, 20, 24), "+");
             GUI.Label(new Rect(10, 10, 640, 24),
-                "PC mode: mouse = look | ZQSD = move | click = grab/drop | F = use | B = drain battery | Esc = cursor | V = VR mode");
+                "PC mode: mouse = look | ZQSD = move | Shift = walk slowly | click = grab/drop | F = use | B = drain battery | Esc = cursor | V = VR mode");
         }
     }
 }

@@ -874,7 +874,7 @@ MonoBehaviour:
 
     The demon found you.'
   gameOverSound: {fileID: 9009836636667288127}
-  fadeDuration: 1
+  fadeDuration: 2
   followCamera: 1
   distance: 1.5
   sceneLoader: {fileID: 0}

@@ -88,14 +88,12 @@ namespace LastLight
         public UnityEvent onIntroStarted;
         public UnityEvent onIntroFinished;
 
-        /// <summary>Raised with (locked, what to look at) when the intro blocks / frees the player.</summary>
-        public static event Action<bool, Transform> PlayerLockChanged;
-
         private bool _played;
         private Transform _player;
         private Transform _demonHead;
-        private readonly System.Collections.Generic.List<Behaviour> _disabledLocomotion =
-            new System.Collections.Generic.List<Behaviour>();
+
+        public AudioClip ScreamerClip => screamerClip;
+        public AudioClip ThreatRoarClip => threatRoar;
 
         public bool IsPlaying { get; private set; }
 
@@ -303,25 +301,21 @@ namespace LastLight
         /// Blocks the player: XR locomotion (move, turn, teleport) is disabled, and the PC test player
         /// stops moving and looks at the demon. In VR the head itself is never locked (motion sickness).
         /// </summary>
-        private void SetPlayerLocked(bool locked)
+        private void SetPlayerLocked(bool locked) => PlayerLock.Set(locked, _demonHead);
+
+        /// <summary>
+        /// Death jumpscare: the demon pops up in the player's face again, then vanishes instantly.
+        /// The scream is played by the caller (on a 2D source that keeps playing after the demon is hidden).
+        /// </summary>
+        public IEnumerator Jumpscare()
         {
-            if (locked)
-            {
-                _disabledLocomotion.Clear();
-                foreach (var provider in FindObjectsByType<UnityEngine.XR.Interaction.Toolkit.Locomotion.LocomotionProvider>(FindObjectsSortMode.None))
-                {
-                    if (!provider.enabled) continue;
-                    provider.enabled = false;
-                    _disabledLocomotion.Add(provider);
-                }
-            }
-            else
-            {
-                foreach (var b in _disabledLocomotion)
-                    if (b != null) b.enabled = true;
-                _disabledLocomotion.Clear();
-            }
-            PlayerLockChanged?.Invoke(locked, locked ? _demonHead : null);
+            Transform eyes = Camera.main != null ? Camera.main.transform : _player;
+            if (eyes == null || animator == null || demon == null) yield break;
+            PlaceInFrontOf(eyes);
+            demon.SetActive(true);
+            PlayerLock.Set(true, _demonHead);
+            yield return animator.AppearInFace(eyes);
+            demon.SetActive(false);
         }
 
         private void LateUpdate()

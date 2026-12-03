@@ -230,7 +230,8 @@ namespace LastLight
             if (embers != null) { embers.Play(); embers.Emit(60); }
             _hovering = false;
             _grabW = 1f;
-            if (glow != null) glow.intensity = _baseGlow * 2.5f;
+            // Not brighter than normal: up close a stronger light saturates (colours go wrong with post-processing).
+            if (glow != null) glow.intensity = _baseGlow;
 
             // Hover spot (where it will back away to).
             body.localScale = _baseScale;

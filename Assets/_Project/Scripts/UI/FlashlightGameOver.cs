@@ -25,7 +25,11 @@ namespace LastLight
             if (_triggered || _flashlight.Battery01 > 0f) return;
             _triggered = true;
             if (powerDownSound != null) powerDownSound.Play();
-            Invoke(nameof(TriggerGameOver), delay);
+
+            // Full death sequence (darkness, screamer, eating sounds) if there is one, otherwise plain Game Over.
+            var sequence = GetComponent<DeathSequence>();
+            if (sequence != null) sequence.Play();
+            else Invoke(nameof(TriggerGameOver), delay);
         }
 
         private void TriggerGameOver()
