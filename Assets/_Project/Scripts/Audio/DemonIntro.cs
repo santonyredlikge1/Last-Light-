@@ -40,6 +40,20 @@ namespace LastLight
         [Tooltip("Index of the line where the demon does its threatening pose (-1 = never).")]
         [SerializeField] private int poseOnLine = 1;
 
+        [Header("Jumpscare appearance")]
+        [Tooltip("The demon appears in the player's face (claws on the face), then backs away while talking.")]
+        [SerializeField] private bool jumpscareAppearance = true;
+        [Tooltip("Where the demon floats while talking: distance in front of the player's eyes (metres).")]
+        [SerializeField] private float hoverDistance = 3.2f;
+        [SerializeField] private AudioClip screamerClip;
+        [Tooltip("Block the player's movement/turning during the intro (and centre the PC test camera on the demon).")]
+        [SerializeField] private bool lockPlayer = true;
+
+        [Header("Dark drone (very low sound during the whole intro)")]
+        [SerializeField] private AudioSource droneSource;
+        [Range(0f, 1f)] [SerializeField] private float droneVolume = 0.35f;
+        [SerializeField] private float droneFade = 2f;
+
         [Header("Sound effects (3D, played on the demon)")]
         [SerializeField] private AudioClip flyInWhoosh;
         [Tooltip("Played when a line has no voice clip (one picked at random per line).")]
@@ -70,8 +84,14 @@ namespace LastLight
         public UnityEvent onIntroStarted;
         public UnityEvent onIntroFinished;
 
+        /// <summary>Raised with (locked, what to look at) when the intro blocks / frees the player.</summary>
+        public static event Action<bool, Transform> PlayerLockChanged;
+
         private bool _played;
         private Transform _player;
+        private Transform _demonHead;
+        private readonly System.Collections.Generic.List<Behaviour> _disabledLocomotion =
+            new System.Collections.Generic.List<Behaviour>();
 
         public bool IsPlaying { get; private set; }
 
@@ -79,7 +99,18 @@ namespace LastLight
 
         private void Awake()
         {
-            if (demon != null) demon.SetActive(false);
+            if (demon != null)
+            {
+                foreach (var t in demon.GetComponentsInChildren<Transform>(true))
+                    if (t.name == "Head") { _demonHead = t; break; }
+                demon.SetActive(false);
+            }
+            if (droneSource != null)
+            {
+                droneSource.loop = true;
+                droneSource.playOnAwake = false;
+                droneSource.volume = 0f;
+            }
             if (voiceSource != null)
             {
                 voiceSource.spatialBlend = 1f;
@@ -112,13 +143,29 @@ namespace LastLight
         private IEnumerator PlayIntro()
         {
             IsPlaying = true;
+            Transform eyes = Camera.main != null ? Camera.main.transform : _player;
+            if (lockPlayer) SetPlayerLocked(true);
+            if (jumpscareAppearance && eyes != null) PlaceInFrontOf(eyes);
             if (demon != null) demon.SetActive(true);
             onIntroStarted?.Invoke();
 
-            PlaySfx(flyInWhoosh);
-            if (animator != null) yield return animator.Appear();
-            PlaySfx(appearClip); // roar when it lands
-            if (animator == null && appearClip != null) yield return new WaitForSeconds(appearClip.length * 0.6f);
+            if (animator != null && jumpscareAppearance && eyes != null)
+            {
+                // Screamer: right in the player's face, claws on the face.
+                PlaySfx(screamerClip);
+                PlaySfx(threatRoar);
+                yield return animator.AppearInFace(eyes);
+                StartDrone();
+                StartCoroutine(animator.Recede()); // backs away while the first line is said
+            }
+            else
+            {
+                PlaySfx(flyInWhoosh);
+                if (animator != null) yield return animator.Appear();
+                PlaySfx(appearClip);
+                StartDrone();
+                if (animator == null && appearClip != null) yield return new WaitForSeconds(appearClip.length * 0.6f);
+            }
 
             for (int i = 0; i < lines.Length; i++)
             {
@@ -151,7 +198,8 @@ namespace LastLight
                 yield return new WaitForSeconds(line.pauseAfter);
             }
 
-            PlaySfx(vanishWhoosh);
+            PlaySfx(vanishWhoosh); // scream when it vanishes
+            if (droneSource != null) StartCoroutine(FadeAudio(droneSource, 0f, droneFade, true));
             if (animator != null)
             {
                 yield return animator.Vanish();
@@ -161,8 +209,75 @@ namespace LastLight
             foreach (var go in activateOnFinish)
                 if (go != null) go.SetActive(true);
 
+            if (lockPlayer) SetPlayerLocked(false);
             IsPlaying = false;
             onIntroFinished?.Invoke();
+        }
+
+        /// <summary>Puts the demon (and the subtitles) straight in front of where the player looks.</summary>
+        private void PlaceInFrontOf(Transform eyes)
+        {
+            Vector3 flat = eyes.forward;
+            flat.y = 0f;
+            if (flat.sqrMagnitude < 0.001f) flat = transform.forward;
+            flat.Normalize();
+
+            if (demon != null)
+            {
+                Vector3 spot = eyes.position + flat * hoverDistance;
+                spot.y = transform.position.y;
+                demon.transform.SetPositionAndRotation(spot, Quaternion.LookRotation(-flat));
+            }
+            if (subtitleGroup != null)
+            {
+                Vector3 sub = eyes.position + flat * 1.6f + Vector3.down * 0.45f;
+                subtitleGroup.transform.SetPositionAndRotation(sub, Quaternion.LookRotation(flat));
+            }
+        }
+
+        private void StartDrone()
+        {
+            if (droneSource == null || droneSource.clip == null) return;
+            droneSource.volume = 0f;
+            droneSource.Play();
+            StartCoroutine(FadeAudio(droneSource, droneVolume, droneFade, false));
+        }
+
+        private static IEnumerator FadeAudio(AudioSource source, float target, float duration, bool stopAtEnd)
+        {
+            float from = source.volume;
+            for (float t = 0f; t < duration; t += Time.deltaTime)
+            {
+                source.volume = Mathf.Lerp(from, target, t / duration);
+                yield return null;
+            }
+            source.volume = target;
+            if (stopAtEnd) source.Stop();
+        }
+
+        /// <summary>
+        /// Blocks the player: XR locomotion (move, turn, teleport) is disabled, and the PC test player
+        /// stops moving and looks at the demon. In VR the head itself is never locked (motion sickness).
+        /// </summary>
+        private void SetPlayerLocked(bool locked)
+        {
+            if (locked)
+            {
+                _disabledLocomotion.Clear();
+                foreach (var provider in FindObjectsByType<UnityEngine.XR.Interaction.Toolkit.Locomotion.LocomotionProvider>(FindObjectsSortMode.None))
+                {
+                    if (!provider.enabled) continue;
+                    provider.enabled = false;
+                    _disabledLocomotion.Add(provider);
+                }
+            }
+            else
+            {
+                foreach (var b in _disabledLocomotion)
+                    if (b != null) b.enabled = true;
+                _disabledLocomotion.Clear();
+            }
+            PlayerLockChanged?.Invoke(locked, locked ? _demonHead : null);
         }
 
         private void LateUpdate()

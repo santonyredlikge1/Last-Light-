@@ -72,9 +72,37 @@ namespace LastLight
             if (GameState.Instance != null) GameState.Instance.StateChanged += OnStateChanged;
         }
 
+        private void OnEnable() => DemonIntro.PlayerLockChanged += OnLockChanged;
+
+        private void OnDisable() => DemonIntro.PlayerLockChanged -= OnLockChanged;
+
         private void OnDestroy()
         {
             if (GameState.Instance != null) GameState.Instance.StateChanged -= OnStateChanged;
+        }
+
+        // --- Intro lock: no move / look, camera centred on the demon ---
+        private bool _locked;
+        private Transform _lockFocus;
+
+        private void OnLockChanged(bool locked, Transform focus)
+        {
+            _locked = locked;
+            _lockFocus = focus;
+            if (locked) Drop();
+        }
+
+        private void LateUpdate()
+        {
+            if (!_pcMode || !_locked || _lockFocus == null || !_lockFocus.gameObject.activeInHierarchy) return;
+            Vector3 dir = _lockFocus.position - cam.transform.position;
+            Vector3 flat = new Vector3(dir.x, 0f, dir.z);
+            if (flat.sqrMagnitude < 0.0001f) return;
+            float k = Time.deltaTime * 6f;
+            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(flat), k);
+            float targetPitch = -Mathf.Atan2(dir.y, flat.magnitude) * Mathf.Rad2Deg;
+            _pitch = Mathf.Lerp(_pitch, Mathf.Clamp(targetPitch, -80f, 80f), k);
+            cam.transform.localEulerAngles = new Vector3(_pitch, 0f, 0f);
         }
 
         /// <summary>Switches between PC mode (FPS controls) and VR mode (XR rig + simulator or headset).</summary>
@@ -128,7 +156,7 @@ namespace LastLight
             if (keyboard.escapeKey.wasPressedThisFrame) SetCursorLocked(Cursor.lockState != CursorLockMode.Locked);
             if (_held == null && _heldRb != null) _heldRb = null; // held object was destroyed (e.g. collected relic)
 
-            if (!_uiMode)
+            if (!_uiMode && !_locked)
             {
                 if (Cursor.lockState == CursorLockMode.Locked) Look(mouse.delta.ReadValue());
                 if (_cc.enabled) Move(keyboard);

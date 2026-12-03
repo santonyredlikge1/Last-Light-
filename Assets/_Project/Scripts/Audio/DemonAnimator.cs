@@ -24,6 +24,15 @@ namespace LastLight
         [Tooltip("Turns while flying in (0 = comes down facing the player).")]
         [SerializeField] private float flySpins = 0f;
 
+        [Header("Jumpscare appearance (face to face)")]
+        [Tooltip("Distance between the player's eyes and the demon's face (metres).")]
+        [SerializeField] private float grabDistance = 0.45f;
+        [Tooltip("How long it holds the player's face before backing away.")]
+        [SerializeField] private float grabHold = 1.4f;
+        [SerializeField] private float grabLean = 18f;
+        [Tooltip("Time to back away to its hover spot (it talks meanwhile).")]
+        [SerializeField] private float recedeDuration = 2.5f;
+
         [Header("Hover")]
         [SerializeField] private float hoverHeight = 0.35f;
         [SerializeField] private float hoverAmplitude = 0.12f;
@@ -112,6 +121,21 @@ namespace LastLight
             new Vector3(-28, 0, 8), new Vector3(52, 0, 0), new Vector3(10, 0, 0),
             new Vector3(0, 0, 5),
         };
+        // Grab pose (jumpscare): arms reaching forward, elbows bent so the claws close on the player's face,
+        // head up to the player's face, mouth wide open, legs tucked.
+        private static readonly Vector3[] GrabPose =
+        {
+            new Vector3(6, 0, 0), new Vector3(10, 0, 0), new Vector3(-10, 0, 0), new Vector3(-6, 0, 0), new Vector3(45, 0, 0),
+            // arm angles found by a search so the wrists land against the player's cheeks
+            new Vector3(0, -20, 80), new Vector3(0, -60, 80), new Vector3(0, -35, 20),
+            new Vector3(0, 20, -80), new Vector3(0, 60, -80), new Vector3(0, 35, -20),
+            new Vector3(-15, 0, 0), new Vector3(35, 0, 0), new Vector3(0, 0, 0),
+            new Vector3(-25, 0, 0), new Vector3(50, 0, 0), new Vector3(10, 0, 0),
+            new Vector3(0, 0, 0),
+        };
+        private float _grabW;
+        private Vector3 _grabWorldPos, _hoverWorldPos;
+
         private Quaternion _wingRBind, _wingLBind;
         private Transform[] _bones;
         private Quaternion[] _bindRot;
@@ -140,7 +164,9 @@ namespace LastLight
             if (wingL != null) _wingLBind = wingL.localRotation;
         }
 
-        private void LateUpdate()
+        private void LateUpdate() => ApplyBones();
+
+        private void ApplyBones()
         {
             if (!animateBones || _bones == null) return;
             float time = Time.time;
@@ -153,7 +179,7 @@ namespace LastLight
             for (int i = 0; i < _bones.Length; i++)
             {
                 if (_bones[i] == null) continue;
-                Vector3 o = Vector3.Lerp(HoverPose[i], ThreatPose[i], poseW);
+                Vector3 o = Vector3.Lerp(Vector3.Lerp(HoverPose[i], ThreatPose[i], poseW), GrabPose[i], _grabW);
                 switch (BoneNames[i])
                 {
                     case "Chest": o.x += breath; break;
@@ -169,7 +195,7 @@ namespace LastLight
             }
 
             // Wings: swept back, slow flap, wide open during the threat pose.
-            float flap = wingRest + Mathf.Sin(time * wingFlapSpeed) * wingFlapAngle + wingThreatOpen * poseW;
+            float flap = wingRest + Mathf.Sin(time * wingFlapSpeed) * wingFlapAngle + wingThreatOpen * Mathf.Max(poseW, _grabW);
             if (wingR != null) wingR.localRotation = _wingRBind * Quaternion.Euler(0f, wingSweep, 0f) * Quaternion.Euler(0f, 0f, flap);
             if (wingL != null) wingL.localRotation = _wingLBind * Quaternion.Euler(0f, -wingSweep, 0f) * Quaternion.Euler(0f, 0f, -flap);
         }
@@ -191,6 +217,71 @@ namespace LastLight
                 yield return null;
             }
             _hovering = true;
+        }
+
+        /// <summary>
+        /// Jumpscare: the demon appears right in front of the player's eyes, claws on their face.
+        /// Call Recede() afterwards to make it back away to its hover spot.
+        /// </summary>
+        public IEnumerator AppearInFace(Transform eyes)
+        {
+            body.gameObject.SetActive(true);
+            if (aura != null) { aura.Play(); aura.Emit(80); }
+            if (embers != null) { embers.Play(); embers.Emit(60); }
+            _hovering = false;
+            _grabW = 1f;
+            if (glow != null) glow.intensity = _baseGlow * 2.5f;
+
+            // Hover spot (where it will back away to).
+            body.localScale = _baseScale;
+            body.localPosition = _baseLocalPos + Vector3.up * hoverHeight;
+            body.localRotation = _baseLocalRot * Quaternion.Euler(hoverLean, 0f, 0f);
+            _hoverWorldPos = body.position;
+
+            // Grab spot: its face just in front of the player's eyes.
+            body.localRotation = _baseLocalRot * Quaternion.Euler(grabLean, 0f, 0f);
+            ApplyBones();
+            Transform head = FindBone("Head");
+            Vector3 flat = eyes.forward; flat.y = 0f;
+            if (flat.sqrMagnitude < 0.001f) flat = -transform.forward;
+            Vector3 target = eyes.position + flat.normalized * grabDistance;
+            Vector3 face = head != null ? head.position + body.TransformVector(new Vector3(0f, 0.14f, 0.08f)) : body.position;
+            body.position += target - face;
+            _grabWorldPos = body.position;
+
+            // Holds the player, trembling.
+            for (float t = 0f; t < grabHold; t += Time.deltaTime)
+            {
+                body.position = _grabWorldPos + UnityEngine.Random.insideUnitSphere * 0.012f;
+                yield return null;
+            }
+            body.position = _grabWorldPos;
+        }
+
+        /// <summary>Backs away from the player's face to its hover spot (it can talk meanwhile).</summary>
+        public IEnumerator Recede()
+        {
+            Quaternion fromRot = body.localRotation;
+            Quaternion toRot = _baseLocalRot * Quaternion.Euler(hoverLean, 0f, 0f);
+            float fromGlow = glow != null ? glow.intensity : 0f;
+            for (float t = 0f; t < recedeDuration; t += Time.deltaTime)
+            {
+                float k = Mathf.SmoothStep(0f, 1f, t / recedeDuration);
+                body.position = Vector3.Lerp(_grabWorldPos, _hoverWorldPos, k);
+                body.localRotation = Quaternion.Slerp(fromRot, toRot, k);
+                _grabW = 1f - k;
+                if (glow != null) glow.intensity = Mathf.Lerp(fromGlow, _baseGlow, k);
+                yield return null;
+            }
+            _grabW = 0f;
+            _hovering = true;
+        }
+
+        private Transform FindBone(string boneName)
+        {
+            for (int i = 0; i < BoneNames.Length; i++)
+                if (BoneNames[i] == boneName) return _bones[i];
+            return null;
         }
 
         /// <summary>Threatening pose: leans toward the player, rises, grows, aura and light flare.</summary>
