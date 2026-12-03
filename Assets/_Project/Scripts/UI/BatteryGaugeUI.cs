@@ -18,6 +18,13 @@ namespace LastLight
         [SerializeField] private Color offColor = new Color(0.1f, 0.1f, 0.1f, 0.8f);
         [SerializeField] private float blinkPerSecond = 3f;
 
+        [Header("Sound when a square goes out")]
+        [SerializeField] private AudioSource source;
+        [SerializeField] private AudioClip stepDownClip;
+        [Range(0f, 1f)] [SerializeField] private float stepVolume = 0.5f;
+
+        private int _lastLit = -1;
+
         private void Awake()
         {
             if (flashlight == null) flashlight = GetComponentInParent<Flashlight>();
@@ -29,6 +36,11 @@ namespace LastLight
 
             float battery = Mathf.Clamp01(flashlight.Battery01);
             int lit = Mathf.CeilToInt(battery * cells.Length - 0.0001f);
+
+            // One square less (but not the last one: the empty battery has its own "power down" sound).
+            if (_lastLit >= 0 && lit < _lastLit && lit > 0 && source != null && stepDownClip != null)
+                source.PlayOneShot(stepDownClip, stepVolume);
+            _lastLit = lit;
 
             Color color = lit >= 3 ? highColor : lit == 2 ? midColor : lowColor;
             bool blinkOff = lit == 1 && Mathf.Repeat(Time.time * blinkPerSecond, 1f) < 0.5f;

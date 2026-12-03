@@ -179,20 +179,23 @@ MonoBehaviour:
   embers: {fileID: 8709410367793830485}
   glow: {fileID: 1514406008126165989}
   voice: {fileID: 6038961778707173693}
-  flyHeight: 4
-  flyDuration: 2.5
-  flySpins: 1.5
-  hoverHeight: 0.35
-  hoverAmplitude: 0.12
-  hoverSpeed: 1.6
+  flyHeight: 5
+  flyDuration: 3
+  flySpins: 0
+  hoverHeight: 1.1
+  hoverAmplitude: 0.3
+  hoverSpeed: 1.1
   swayAngle: 4
+  hoverLean: 12
   talkGlowBoost: 3
   talkScalePulse: 0.03
   poseLean: 25
   poseRise: 0.35
   poseGrow: 0.15
   poseDuration: 0.5
-  vanishDuration: 1.3
+  vanishDuration: 1
+  lungeDistance: 1
+  lungeDuration: 0.25
   animateBones: 1
   jawOpenAngle: 30
   elbowGesture: 35
@@ -271,7 +274,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 1.15}
+  m_AnchoredPosition: {x: 0, y: 1.35}
   m_SizeDelta: {x: 900, y: 220}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!223 &567504710406211941
@@ -429,7 +432,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1.25, y: 1.25, z: 1.25}
+  m_LocalScale: {x: 1.6, y: 1.6, z: 1.6}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 7046510796081601491}
@@ -11006,14 +11009,14 @@ MonoBehaviour:
   hideDemonAtEnd: 1
   animator: {fileID: 1683702614472465434}
   poseOnLine: 1
-  flyInWhoosh: {fileID: 8300000, guid: c6352f45784af584aa2bf3f84814e692, type: 3}
+  flyInWhoosh: {fileID: 0}
   growls:
   - {fileID: 8300000, guid: 085d37a939ac1f54499c7e030932097a, type: 3}
   - {fileID: 8300000, guid: 81e4dd59df0b17e40be002e6aa308dd4, type: 3}
   - {fileID: 8300000, guid: 39d30006c48f84a45af74f863c576de8, type: 3}
   - {fileID: 8300000, guid: ec317d37f0214c144b548d33f8354383, type: 3}
   threatRoar: {fileID: 8300000, guid: f846f93f143a44245b6397c0e2365eb4, type: 3}
-  vanishWhoosh: {fileID: 8300000, guid: 13c48e1cb5b586240ad81227b91c7e11, type: 3}
+  vanishWhoosh: {fileID: 8300000, guid: f846f93f143a44245b6397c0e2365eb4, type: 3}
   sfxVolume: 0.9
   lines:
   - clip: {fileID: 0}

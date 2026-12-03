@@ -21,13 +21,16 @@ namespace LastLight
         [Header("Fly in")]
         [SerializeField] private float flyHeight = 4f;
         [SerializeField] private float flyDuration = 2.5f;
-        [SerializeField] private float flySpins = 1.5f;
+        [Tooltip("Turns while flying in (0 = comes down facing the player).")]
+        [SerializeField] private float flySpins = 0f;
 
         [Header("Hover")]
         [SerializeField] private float hoverHeight = 0.35f;
         [SerializeField] private float hoverAmplitude = 0.12f;
         [SerializeField] private float hoverSpeed = 1.6f;
         [SerializeField] private float swayAngle = 4f;
+        [Tooltip("Constant forward lean toward the player (degrees).")]
+        [SerializeField] private float hoverLean = 10f;
 
         [Header("Talk")]
         [Tooltip("How much the glow reacts to the voice.")]
@@ -41,7 +44,10 @@ namespace LastLight
         [SerializeField] private float poseDuration = 0.5f;
 
         [Header("Vanish")]
-        [SerializeField] private float vanishDuration = 1.3f;
+        [SerializeField] private float vanishDuration = 1.0f;
+        [Tooltip("Sudden move toward the player before vanishing (metres, scaled by the model).")]
+        [SerializeField] private float lungeDistance = 1.0f;
+        [SerializeField] private float lungeDuration = 0.25f;
 
         [Header("Skeleton (optional: bones named Chest, Head, Jaw, UpperArm.R, ...)")]
         [SerializeField] private bool animateBones = true;
@@ -230,14 +236,26 @@ namespace LastLight
             Vector3 startScale = body.localScale;
             float startGlow = glow != null ? glow.intensity : 0f;
 
+            // 1) Sudden lunge toward the player (jumpscare), leaning in.
+            for (float t = 0f; t < lungeDuration; t += Time.deltaTime)
+            {
+                float k = Mathf.SmoothStep(0f, 1f, t / lungeDuration);
+                body.localPosition = startPos + Vector3.forward * (lungeDistance * k) + Vector3.down * (0.3f * k);
+                body.localRotation = startRot * Quaternion.Euler(15f * k, 0f, 0f);
+                if (glow != null) glow.intensity = Mathf.Lerp(startGlow, startGlow * 4f, k);
+                yield return null;
+            }
+
+            // 2) Dissolves into the smoke (no spinning).
+            if (aura != null) aura.Emit(120);
+            Vector3 lungePos = body.localPosition;
             for (float t = 0f; t < vanishDuration; t += Time.deltaTime)
             {
                 float k = t / vanishDuration;
                 float e = k * k;
-                body.localPosition = startPos + Vector3.up * (1.5f * e);
-                body.localRotation = startRot * Quaternion.Euler(0f, 720f * e, 0f);
-                body.localScale = startScale * (1f - e);
-                if (glow != null) glow.intensity = Mathf.Lerp(startGlow * 3f, 0f, k);
+                body.localPosition = lungePos + Vector3.up * (0.6f * e);
+                body.localScale = new Vector3(startScale.x * (1f - e), startScale.y * (1f - 0.6f * e), startScale.z * (1f - e));
+                if (glow != null) glow.intensity = Mathf.Lerp(startGlow * 4f, 0f, k);
                 yield return null;
             }
 
@@ -260,7 +278,7 @@ namespace LastLight
             float sway = Mathf.Sin(time * hoverSpeed * 0.7f) * swayAngle;
 
             body.localPosition = _baseLocalPos + Vector3.up * (hoverHeight + bob + _rise);
-            body.localRotation = _baseLocalRot * Quaternion.Euler(_lean, 0f, sway);
+            body.localRotation = _baseLocalRot * Quaternion.Euler(hoverLean + _lean, 0f, sway);
             body.localScale = _baseScale * (1f + _grow + _talkLevel * talkScalePulse);
 
             if (glow != null)
