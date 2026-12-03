@@ -87,7 +87,7 @@ AudioSource:
   Priority: 128
   DopplerLevel: 1
   MinDistance: 1
-  MaxDistance: 20
+  MaxDistance: 25
   Pan2D: 0
   rolloffMode: 0
   BypassEffects: 0
@@ -198,9 +198,9 @@ MonoBehaviour:
   elbowGesture: 35
   wingR: {fileID: 4848883340067905780}
   wingL: {fileID: 5796444868335473254}
-  wingSweep: 12
-  wingRest: -8
-  wingFlapAngle: 14
+  wingSweep: 15
+  wingRest: 18
+  wingFlapAngle: 10
   wingFlapSpeed: 2.2
   wingThreatOpen: 25
 --- !u!1 &894064474364494196
@@ -11001,11 +11001,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LastLight.DemonIntro
   demon: {fileID: 466445674611779004}
   voiceSource: {fileID: 6038961778707173693}
-  appearClip: {fileID: 0}
+  appearClip: {fileID: 8300000, guid: 170d2c67fe723e54388a40238c2eeba4, type: 3}
   facePlayer: 1
   hideDemonAtEnd: 1
   animator: {fileID: 1683702614472465434}
   poseOnLine: 1
+  flyInWhoosh: {fileID: 8300000, guid: c6352f45784af584aa2bf3f84814e692, type: 3}
+  growls:
+  - {fileID: 8300000, guid: 085d37a939ac1f54499c7e030932097a, type: 3}
+  - {fileID: 8300000, guid: 81e4dd59df0b17e40be002e6aa308dd4, type: 3}
+  - {fileID: 8300000, guid: 39d30006c48f84a45af74f863c576de8, type: 3}
+  - {fileID: 8300000, guid: ec317d37f0214c144b548d33f8354383, type: 3}
+  threatRoar: {fileID: 8300000, guid: f846f93f143a44245b6397c0e2365eb4, type: 3}
+  vanishWhoosh: {fileID: 8300000, guid: 13c48e1cb5b586240ad81227b91c7e11, type: 3}
+  sfxVolume: 0.9
   lines:
   - clip: {fileID: 0}
     subtitle: So... another lost soul wanders into my house.

@@ -1,0 +1,7 @@
+﻿Sound effects — all CC0 (public domain), from OpenGameArt.org:
+- Demon_Growl_01..04, Demon_Roar_Threat: "80 CC0 creature SFX" — https://opengameart.org/content/80-cc0-creature-sfx
+- Demon_Roar_Deep: "CC0 Deep Monster Roar" — https://opengameart.org/content/cc0-deep-monster-roar
+- GameOver_Roar: "Big scary troll sounds" — https://opengameart.org/content/big-scary-troll-sounds
+- Demon_FlyIn_Whoosh, Demon_Vanish_Whoosh: "Swishes Sound Pack" — https://opengameart.org/content/swishes-sound-pack
+- Flashlight_Click: "10 Clicks and Switches" — https://opengameart.org/content/10-clicks-and-switches
+- Flashlight_Dead: "51 UI sound effects" — https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks

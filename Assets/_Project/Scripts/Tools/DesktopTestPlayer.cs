@@ -32,6 +32,9 @@ namespace LastLight
         [SerializeField] private bool startInPcMode = true;
         [Tooltip("Only active in the Unity editor (never in the .apk).")]
         [SerializeField] private bool editorOnly = true;
+        [Tooltip("Test key B: part of the full battery removed per press (0.25 = 4 presses to empty).")]
+        [Range(0.05f, 1f)]
+        [SerializeField] private float drainStep = 0.25f;
 
         private CharacterController _cc;
         private float _pitch;
@@ -119,6 +122,7 @@ namespace LastLight
             if (keyboard == null || mouse == null) return;
 
             if (keyboard.vKey.wasPressedThisFrame && !_uiMode) SetPcMode(!_pcMode);
+            if (keyboard.bKey.wasPressedThisFrame) DrainBattery(drainStep);
             if (!_pcMode) return;
 
             if (keyboard.escapeKey.wasPressedThisFrame) SetCursorLocked(Cursor.lockState != CursorLockMode.Locked);
@@ -229,6 +233,21 @@ namespace LastLight
             held.selectExited.Invoke(new SelectExitEventArgs());
         }
 
+        /// <summary>Test only: removes part of the flashlight battery (empty battery -> Game Over).</summary>
+        private void DrainBattery(float part)
+        {
+            var flashlight = FindFirstObjectByType<Flashlight>();
+            if (flashlight == null) return;
+            // Flashlight.cs (gameplay) has no public max value: read it for this editor-only test tool.
+            var field = typeof(Flashlight).GetField("batterySeconds",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            float max = field != null ? (float)field.GetValue(flashlight) : 120f;
+            float remaining = Mathf.Max(0f, flashlight.Battery01 * max - part * max);
+            flashlight.Recharge(remaining - flashlight.Battery01 * max); // negative = drain
+            if (remaining <= 0f) flashlight.Recharge(-max); // make sure it reaches 0
+            Debug.Log($"[PC test] Battery: {Mathf.Max(0f, flashlight.Battery01) * 100f:0}%");
+        }
+
         private void SetCursorLocked(bool locked)
         {
             Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
@@ -240,13 +259,13 @@ namespace LastLight
             if (_uiMode) return;
             if (!_pcMode)
             {
-                GUI.Label(new Rect(10, 10, 400, 24), "VR mode | V = back to PC mode");
+                GUI.Label(new Rect(10, 10, 400, 24), "VR mode | V = back to PC mode | B = drain battery");
                 return;
             }
             var c = new Vector2(Screen.width / 2f, Screen.height / 2f);
             GUI.Label(new Rect(c.x - 5, c.y - 12, 20, 24), "+");
             GUI.Label(new Rect(10, 10, 640, 24),
-                "PC mode: mouse = look | ZQSD = move | click = grab/drop | F = use | Esc = cursor | V = VR mode");
+                "PC mode: mouse = look | ZQSD = move | click = grab/drop | F = use | B = drain battery | Esc = cursor | V = VR mode");
         }
     }
 }

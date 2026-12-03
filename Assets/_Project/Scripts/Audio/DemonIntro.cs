@@ -40,6 +40,14 @@ namespace LastLight
         [Tooltip("Index of the line where the demon does its threatening pose (-1 = never).")]
         [SerializeField] private int poseOnLine = 1;
 
+        [Header("Sound effects (3D, played on the demon)")]
+        [SerializeField] private AudioClip flyInWhoosh;
+        [Tooltip("Played when a line has no voice clip (one picked at random per line).")]
+        [SerializeField] private AudioClip[] growls;
+        [SerializeField] private AudioClip threatRoar;
+        [SerializeField] private AudioClip vanishWhoosh;
+        [Range(0f, 1f)] [SerializeField] private float sfxVolume = 0.9f;
+
         [Header("Dialogue")]
         [SerializeField] private Line[] lines =
         {
@@ -107,9 +115,10 @@ namespace LastLight
             if (demon != null) demon.SetActive(true);
             onIntroStarted?.Invoke();
 
-            if (appearClip != null && voiceSource != null) voiceSource.PlayOneShot(appearClip);
+            PlaySfx(flyInWhoosh);
             if (animator != null) yield return animator.Appear();
-            else if (appearClip != null) yield return new WaitForSeconds(appearClip.length * 0.6f);
+            PlaySfx(appearClip); // roar when it lands
+            if (animator == null && appearClip != null) yield return new WaitForSeconds(appearClip.length * 0.6f);
 
             for (int i = 0; i < lines.Length; i++)
             {
@@ -122,6 +131,11 @@ namespace LastLight
                     voiceSource.Play();
                     duration = line.clip.length;
                 }
+                else if (growls != null && growls.Length > 0)
+                {
+                    PlaySfx(growls[UnityEngine.Random.Range(0, growls.Length)]);
+                }
+                if (i == poseOnLine) PlaySfx(threatRoar);
                 if (animator != null)
                 {
                     animator.Talking = true;
@@ -137,6 +151,7 @@ namespace LastLight
                 yield return new WaitForSeconds(line.pauseAfter);
             }
 
+            PlaySfx(vanishWhoosh);
             if (animator != null)
             {
                 yield return animator.Vanish();
@@ -158,6 +173,11 @@ namespace LastLight
             if (dir.sqrMagnitude > 0.001f)
                 demon.transform.rotation = Quaternion.Slerp(demon.transform.rotation,
                     Quaternion.LookRotation(dir), Time.deltaTime * 4f);
+        }
+
+        private void PlaySfx(AudioClip clip)
+        {
+            if (clip != null && voiceSource != null) voiceSource.PlayOneShot(clip, sfxVolume);
         }
 
         private void SetSubtitle(string text)

@@ -79,26 +79,32 @@ namespace LastLight
         {
             "Spine", "Chest", "Neck", "Head", "Jaw",
             "UpperArm.R", "ForeArm.R", "Hand.R", "UpperArm.L", "ForeArm.L", "Hand.L",
-            "UpLeg.R", "Leg.R", "Foot.R", "UpLeg.L", "Leg.L", "Foot.L",
+            "UpLeg.R", "Leg.R", "Foot.R", "UpLeg.L", "Leg.L", "Foot.L", "Hips",
         };
-        // Villain pose: upright, floating, legs straight, arms hanging slightly away from the body,
-        // head a bit lowered toward the player.
+        // Villain pose copied from the reference picture (floating demon, wings up):
+        // - right leg straight, pointing down; left leg slightly bent (thigh forward, shin tucked back)
+        // - hips tilted (contrapposto), chest counter-tilted, head tilted and lowered toward the player
+        // - arms down along the body, slightly bent; right arm a bit away from the body (like holding a trident)
+        // Euler (x, y, z): +x = lean/bend toward the front-bottom, -x on a thigh = thigh forward,
+        // +x on a shin = knee bend, z on an arm = up(+)/down(-) for the right arm.
         private static readonly Vector3[] HoverPose =
         {
-            new Vector3(0, 0, 0), new Vector3(-3, 0, 0), new Vector3(4, 0, 0), new Vector3(8, 0, 0), new Vector3(3, 0, 0),
-            new Vector3(0, -6, -72), new Vector3(0, -15, 0), new Vector3(0, -10, -5),
-            new Vector3(0, 6, 72), new Vector3(0, 15, 0), new Vector3(0, 10, 5),
-            new Vector3(2, 0, -2), new Vector3(4, 0, 0), new Vector3(0, 0, 0),
-            new Vector3(2, 0, 2), new Vector3(4, 0, 0), new Vector3(0, 0, 0),
+            new Vector3(0, 0, -3), new Vector3(-2, 0, -2), new Vector3(4, 0, 3), new Vector3(10, 0, 6), new Vector3(3, 0, 0),
+            new Vector3(0, -4, -66), new Vector3(0, -12, 0), new Vector3(0, -6, -8),
+            new Vector3(0, 6, 76), new Vector3(0, 24, 0), new Vector3(0, 12, 6),
+            new Vector3(-2, 0, -1), new Vector3(2, 0, 0), new Vector3(0, 0, 0),
+            new Vector3(-28, 0, 6), new Vector3(52, 0, 0), new Vector3(10, 0, 0),
+            new Vector3(0, 0, 5),
         };
         // Threat pose: arms spread down-and-out, forearms raised, chest arched, head up, mouth wide open.
         private static readonly Vector3[] ThreatPose =
         {
-            new Vector3(-3, 0, 0), new Vector3(-10, 0, 0), new Vector3(-6, 0, 0), new Vector3(-14, 0, 0), new Vector3(40, 0, 0),
+            new Vector3(-3, 0, -3), new Vector3(-10, 0, 0), new Vector3(-6, 0, 0), new Vector3(-14, 0, 0), new Vector3(40, 0, 0),
             new Vector3(0, -15, -30), new Vector3(0, -55, 25), new Vector3(0, -20, 20),
             new Vector3(0, 15, 30), new Vector3(0, 55, -25), new Vector3(0, 20, -20),
-            new Vector3(2, 0, -5), new Vector3(4, 0, 0), new Vector3(0, 0, 0),
-            new Vector3(2, 0, 5), new Vector3(4, 0, 0), new Vector3(0, 0, 0),
+            new Vector3(-2, 0, -3), new Vector3(2, 0, 0), new Vector3(0, 0, 0),
+            new Vector3(-28, 0, 8), new Vector3(52, 0, 0), new Vector3(10, 0, 0),
+            new Vector3(0, 0, 5),
         };
         private Quaternion _wingRBind, _wingLBind;
         private Transform[] _bones;
