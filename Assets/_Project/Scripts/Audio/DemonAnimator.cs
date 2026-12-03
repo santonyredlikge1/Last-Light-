@@ -262,20 +262,32 @@ namespace LastLight
         /// <summary>Backs away from the player's face to its hover spot (it can talk meanwhile).</summary>
         public IEnumerator Recede()
         {
+            // Goes back to the *live* hover pose (bob + sway included) so there is no jump at the end.
+            Vector3 fromPos = body.localPosition;
             Quaternion fromRot = body.localRotation;
-            Quaternion toRot = _baseLocalRot * Quaternion.Euler(hoverLean, 0f, 0f);
             float fromGlow = glow != null ? glow.intensity : 0f;
             for (float t = 0f; t < recedeDuration; t += Time.deltaTime)
             {
                 float k = Mathf.SmoothStep(0f, 1f, t / recedeDuration);
-                body.position = Vector3.Lerp(_grabWorldPos, _hoverWorldPos, k);
-                body.localRotation = Quaternion.Slerp(fromRot, toRot, k);
+                HoverLocal(out Vector3 pos, out Quaternion rot);
+                body.localPosition = Vector3.Lerp(fromPos, pos, k);
+                body.localRotation = Quaternion.Slerp(fromRot, rot, k);
                 _grabW = 1f - k;
                 if (glow != null) glow.intensity = Mathf.Lerp(fromGlow, _baseGlow, k);
                 yield return null;
             }
             _grabW = 0f;
             _hovering = true;
+        }
+
+        /// <summary>Where the body should be while hovering right now (bob, sway, pose rise/lean).</summary>
+        private void HoverLocal(out Vector3 pos, out Quaternion rot)
+        {
+            float time = Time.time;
+            float bob = Mathf.Sin(time * hoverSpeed) * hoverAmplitude;
+            float sway = Mathf.Sin(time * hoverSpeed * 0.7f) * swayAngle;
+            pos = _baseLocalPos + Vector3.up * (hoverHeight + bob + _rise);
+            rot = _baseLocalRot * Quaternion.Euler(hoverLean + _lean, 0f, sway);
         }
 
         private Transform FindBone(string boneName)
@@ -365,12 +377,9 @@ namespace LastLight
             UpdateTalkLevel();
             if (!_hovering) return;
 
-            float time = Time.time;
-            float bob = Mathf.Sin(time * hoverSpeed) * hoverAmplitude;
-            float sway = Mathf.Sin(time * hoverSpeed * 0.7f) * swayAngle;
-
-            body.localPosition = _baseLocalPos + Vector3.up * (hoverHeight + bob + _rise);
-            body.localRotation = _baseLocalRot * Quaternion.Euler(hoverLean + _lean, 0f, sway);
+            HoverLocal(out Vector3 pos, out Quaternion rot);
+            body.localPosition = pos;
+            body.localRotation = rot;
             body.localScale = _baseScale * (1f + _grow + _talkLevel * talkScalePulse);
 
             if (glow != null)

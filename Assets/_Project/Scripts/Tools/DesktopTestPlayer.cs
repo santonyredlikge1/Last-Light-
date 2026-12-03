@@ -101,7 +101,7 @@ namespace LastLight
             Vector3 dir = _lockFocus.position - cam.transform.position;
             Vector3 flat = new Vector3(dir.x, 0f, dir.z);
             if (flat.sqrMagnitude < 0.0001f) return;
-            float k = Time.deltaTime * 6f;
+            float k = Mathf.Clamp01(Time.deltaTime * 10f);
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(flat), k);
             float targetPitch = -Mathf.Atan2(dir.y, flat.magnitude) * Mathf.Rad2Deg;
             _pitch = Mathf.Lerp(_pitch, Mathf.Clamp(targetPitch, -80f, 80f), k);

@@ -193,10 +193,10 @@ MonoBehaviour:
   swayAngle: 4
   hoverLean: 28
   talkGlowBoost: 3
-  talkScalePulse: 0.03
-  poseLean: 25
-  poseRise: 0.35
-  poseGrow: 0.15
+  talkScalePulse: 0.01
+  poseLean: 0
+  poseRise: 0.1
+  poseGrow: 0.04
   poseDuration: 0.5
   vanishDuration: 1
   lungeDistance: 1
@@ -11016,7 +11016,7 @@ MonoBehaviour:
   poseOnLine: 1
   jumpscareAppearance: 1
   hoverDistance: 3.6
-  screamerClip: {fileID: 8300000, guid: a790ac86e60d2d145807377f329904d6, type: 3}
+  screamerClip: {fileID: 8300000, guid: 6b1fe276e92354948ba5e00cab89baf9, type: 3}
   lockPlayer: 1
   droneSource: {fileID: 507594264874202139}
   droneVolume: 0.4
@@ -11028,7 +11028,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 39d30006c48f84a45af74f863c576de8, type: 3}
   - {fileID: 8300000, guid: ec317d37f0214c144b548d33f8354383, type: 3}
   threatRoar: {fileID: 8300000, guid: f846f93f143a44245b6397c0e2365eb4, type: 3}
-  vanishWhoosh: {fileID: 8300000, guid: 5c6e2c9c129e01f4dab9d470b1d3392b, type: 3}
+  vanishWhoosh: {fileID: 8300000, guid: d8941a7b336c37643a8a54e883608e98, type: 3}
   sfxVolume: 1
   lines:
   - clip: {fileID: 0}

@@ -873,8 +873,8 @@ MonoBehaviour:
   defaultMessage: 'Your light died...
 
     The demon found you.'
-  gameOverSound: {fileID: 9009836636667288127}
-  fadeDuration: 2
+  gameOverSound: {fileID: 0}
+  fadeDuration: 4
   followCamera: 1
   distance: 1.5
   sceneLoader: {fileID: 0}
@@ -890,7 +890,7 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 8300000, guid: 16dea7901dc07e445b4a67717250a353, type: 3}
+  m_Resource: {fileID: 0}
   m_PlayOnAwake: 0
   m_Volume: 1
   m_Pitch: 1

@@ -103,8 +103,9 @@ namespace LastLight
         {
             if (demon != null)
             {
+                // The camera lock aims at the chest so the whole demon is centred (not just its head).
                 foreach (var t in demon.GetComponentsInChildren<Transform>(true))
-                    if (t.name == "Head") { _demonHead = t; break; }
+                    if (t.name == "Chest") { _demonHead = t; break; }
                 demon.SetActive(false);
             }
             if (droneSource != null)
@@ -202,8 +203,7 @@ namespace LastLight
                 yield return new WaitForSeconds(line.pauseAfter);
             }
 
-            PlaySfx(vanishWhoosh); // demon cry when it vanishes
-            PlaySfx(threatRoar);
+            PlaySfx(vanishWhoosh); // demon roar when it vanishes
             if (droneSource != null) StartCoroutine(FadeAudio(droneSource, 0f, droneFade, true));
             if (animator != null)
             {

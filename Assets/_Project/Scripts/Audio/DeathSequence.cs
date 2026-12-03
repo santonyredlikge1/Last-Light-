@@ -12,6 +12,8 @@ namespace LastLight
     public class DeathSequence : MonoBehaviour
     {
         [SerializeField] private AudioSource source;
+        [Tooltip("Scream of the demon when it jumps at the player in the dark.")]
+        [SerializeField] private AudioClip screamerClip;
         [Tooltip("Blood / eating sounds played in the dark before the Game Over.")]
         [SerializeField] private AudioClip feastClip;
         [SerializeField] private float darkWait = 5f;
@@ -37,11 +39,8 @@ namespace LastLight
             var intro = FindFirstObjectByType<DemonIntro>(FindObjectsInactive.Include);
             if (intro != null)
             {
-                if (source != null)
-                {
-                    if (intro.ScreamerClip != null) source.PlayOneShot(intro.ScreamerClip, 1f);
-                    if (intro.ThreatRoarClip != null) source.PlayOneShot(intro.ThreatRoarClip, 1f);
-                }
+                AudioClip scream = screamerClip != null ? screamerClip : intro.ScreamerClip;
+                if (source != null && scream != null) source.PlayOneShot(scream, 1f);
                 yield return intro.Jumpscare();
             }
 
@@ -51,6 +50,7 @@ namespace LastLight
             if (source != null && feastClip != null) source.PlayOneShot(feastClip, 1f);
             yield return new WaitForSeconds(feastDuration);
 
+            if (source != null) source.Stop(); // silence on the Game Over screen
             PlayerLock.Set(false); // static state must not survive the scene reload (Restart)
             if (GameState.Instance != null) GameState.Instance.Lose();
             IsRunning = false;
