@@ -199,8 +199,7 @@ MonoBehaviour:
   poseGrow: 0.04
   poseDuration: 0.5
   vanishDuration: 1
-  lungeDistance: 1
-  lungeDuration: 0.25
+  straightenDuration: 0.6
   animateBones: 1
   jawOpenAngle: 30
   elbowGesture: 35
@@ -11016,17 +11015,16 @@ MonoBehaviour:
   poseOnLine: 1
   jumpscareAppearance: 1
   hoverDistance: 3.6
-  screamerClip: {fileID: 8300000, guid: 6b1fe276e92354948ba5e00cab89baf9, type: 3}
+  screamerClip: {fileID: 8300000, guid: c371772291e87974aabe8d3745dbc98d, type: 3}
   lockPlayer: 1
   droneSource: {fileID: 507594264874202139}
   droneVolume: 0.4
   droneFade: 2
   flyInWhoosh: {fileID: 0}
   growls:
-  - {fileID: 8300000, guid: 085d37a939ac1f54499c7e030932097a, type: 3}
-  - {fileID: 8300000, guid: 81e4dd59df0b17e40be002e6aa308dd4, type: 3}
-  - {fileID: 8300000, guid: 39d30006c48f84a45af74f863c576de8, type: 3}
-  - {fileID: 8300000, guid: ec317d37f0214c144b548d33f8354383, type: 3}
+  - {fileID: 8300000, guid: f36c73edf0d0af14bb686a0c88c2c853, type: 3}
+  - {fileID: 8300000, guid: 3ced35a9d54573f41835368e450ea143, type: 3}
+  - {fileID: 8300000, guid: 02231ff1f4566e94abeffa24f556d11c, type: 3}
   threatRoar: {fileID: 8300000, guid: f846f93f143a44245b6397c0e2365eb4, type: 3}
   vanishWhoosh: {fileID: 8300000, guid: d8941a7b336c37643a8a54e883608e98, type: 3}
   sfxVolume: 1

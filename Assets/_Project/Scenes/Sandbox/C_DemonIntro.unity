@@ -331,15 +331,20 @@ MonoBehaviour:
   tracked: {fileID: 102354672}
   source: {fileID: 102354676}
   steps:
-  - {fileID: 8300000, guid: 9f1819f48d01a744cbca7efb8bf8a879, type: 3}
-  - {fileID: 8300000, guid: 702aa86fcb55eb749897a13a59eb2f82, type: 3}
-  - {fileID: 8300000, guid: 34a27c2a9fcab9f44994eb619ed87ace, type: 3}
+  - {fileID: 8300000, guid: 48f2aa5fc9e60ba4dbab7a88c5d79553, type: 3}
+  - {fileID: 8300000, guid: eca0a7b745bd6524aa1eb41c022c9911, type: 3}
+  - {fileID: 8300000, guid: 14314376e2f389947bcfb83255318724, type: 3}
   stepDistance: 0.7
   sneakStepDistance: 0.5
-  volume: 0.6
+  volume: 0.7
   sneakVolume: 0.2
   pitchVariation: 0.08
   teleportThreshold: 0.8
+  runtimeEcho: 0
+  echoDelayMs: 90
+  echoDecay: 0.25
+  echoWet: 0.25
+  reverb: 3
 --- !u!164 &102354674
 AudioReverbFilter:
   m_ObjectHideFlags: 0
@@ -1344,15 +1349,20 @@ MonoBehaviour:
   tracked: {fileID: 1195390736}
   source: {fileID: 1849707720}
   steps:
-  - {fileID: 8300000, guid: 9f1819f48d01a744cbca7efb8bf8a879, type: 3}
-  - {fileID: 8300000, guid: 702aa86fcb55eb749897a13a59eb2f82, type: 3}
-  - {fileID: 8300000, guid: 34a27c2a9fcab9f44994eb619ed87ace, type: 3}
+  - {fileID: 8300000, guid: 48f2aa5fc9e60ba4dbab7a88c5d79553, type: 3}
+  - {fileID: 8300000, guid: eca0a7b745bd6524aa1eb41c022c9911, type: 3}
+  - {fileID: 8300000, guid: 14314376e2f389947bcfb83255318724, type: 3}
   stepDistance: 0.7
   sneakStepDistance: 0.5
-  volume: 0.6
+  volume: 0.7
   sneakVolume: 0.2
   pitchVariation: 0.08
   teleportThreshold: 0.8
+  runtimeEcho: 0
+  echoDelayMs: 90
+  echoDecay: 0.25
+  echoWet: 0.25
+  reverb: 3
 --- !u!164 &1849707718
 AudioReverbFilter:
   m_ObjectHideFlags: 0

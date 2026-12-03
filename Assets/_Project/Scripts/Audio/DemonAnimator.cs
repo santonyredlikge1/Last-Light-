@@ -53,10 +53,9 @@ namespace LastLight
         [SerializeField] private float poseDuration = 0.5f;
 
         [Header("Vanish")]
-        [SerializeField] private float vanishDuration = 1.0f;
-        [Tooltip("Sudden move toward the player before vanishing (metres, scaled by the model).")]
-        [SerializeField] private float lungeDistance = 1.0f;
-        [SerializeField] private float lungeDuration = 0.25f;
+        [SerializeField] private float vanishDuration = 1.4f;
+        [Tooltip("Time to straighten up facing the player before dissolving.")]
+        [SerializeField] private float straightenDuration = 0.6f;
 
         [Header("Skeleton (optional: bones named Chest, Head, Jaw, UpperArm.R, ...)")]
         [SerializeField] private bool animateBones = true;
@@ -339,27 +338,30 @@ namespace LastLight
             Quaternion startRot = body.localRotation;
             Vector3 startScale = body.localScale;
             float startGlow = glow != null ? glow.intensity : 0f;
+            Quaternion upright = _baseLocalRot;
 
-            // 1) Sudden lunge toward the player (jumpscare), leaning in.
-            for (float t = 0f; t < lungeDuration; t += Time.deltaTime)
+            // 1) Straightens up facing the player, rises a little, its light flares.
+            for (float t = 0f; t < straightenDuration; t += Time.deltaTime)
             {
-                float k = Mathf.SmoothStep(0f, 1f, t / lungeDuration);
-                body.localPosition = startPos + Vector3.forward * (lungeDistance * k) + Vector3.down * (0.3f * k);
-                body.localRotation = startRot * Quaternion.Euler(15f * k, 0f, 0f);
-                if (glow != null) glow.intensity = Mathf.Lerp(startGlow, startGlow * 4f, k);
+                float k = Mathf.SmoothStep(0f, 1f, t / straightenDuration);
+                body.localPosition = startPos + Vector3.up * (0.3f * k);
+                body.localRotation = Quaternion.Slerp(startRot, upright, k);
+                if (glow != null) glow.intensity = Mathf.Lerp(startGlow, startGlow * 2f, k);
                 yield return null;
             }
 
-            // 2) Dissolves into the smoke (no spinning).
-            if (aura != null) aura.Emit(120);
-            Vector3 lungePos = body.localPosition;
+            // 2) Dissolves into the smoke, shrinking around its chest (stays centred, no spinning).
+            if (aura != null) aura.Emit(150);
+            if (embers != null) embers.Emit(100);
+            Vector3 risenPos = body.localPosition;
+            float chestHeight = 1.38f * startScale.y; // chest height of the model, scaled
             for (float t = 0f; t < vanishDuration; t += Time.deltaTime)
             {
                 float k = t / vanishDuration;
-                float e = k * k;
-                body.localPosition = lungePos + Vector3.up * (0.6f * e);
-                body.localScale = new Vector3(startScale.x * (1f - e), startScale.y * (1f - 0.6f * e), startScale.z * (1f - e));
-                if (glow != null) glow.intensity = Mathf.Lerp(startGlow * 4f, 0f, k);
+                float s = 1f - k * k;
+                body.localPosition = risenPos + Vector3.up * (chestHeight * (1f - s) / startScale.y * startScale.y);
+                body.localScale = startScale * s;
+                if (glow != null) glow.intensity = Mathf.Lerp(startGlow * 2f, 0f, k);
                 yield return null;
             }
 

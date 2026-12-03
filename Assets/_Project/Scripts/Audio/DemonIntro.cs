@@ -91,6 +91,7 @@ namespace LastLight
         private bool _played;
         private Transform _player;
         private Transform _demonHead;
+        private Transform _demonChest;
 
         public AudioClip ScreamerClip => screamerClip;
         public AudioClip ThreatRoarClip => threatRoar;
@@ -103,9 +104,13 @@ namespace LastLight
         {
             if (demon != null)
             {
-                // The camera lock aims at the chest so the whole demon is centred (not just its head).
+                // Camera lock: on the head while it holds the player's face, then on the chest
+                // so the whole demon is centred while it talks.
                 foreach (var t in demon.GetComponentsInChildren<Transform>(true))
-                    if (t.name == "Chest") { _demonHead = t; break; }
+                {
+                    if (t.name == "Chest") _demonChest = t;
+                    if (t.name == "Head") _demonHead = t;
+                }
                 demon.SetActive(false);
             }
             if (droneSource != null)
@@ -160,6 +165,7 @@ namespace LastLight
                 PlaySfx(screamerClip);
                 PlaySfx(threatRoar);
                 yield return animator.AppearInFace(eyes);
+                if (lockPlayer) PlayerLock.Set(true, _demonChest != null ? _demonChest : _demonHead);
                 StartDrone();
                 StartCoroutine(animator.Recede()); // backs away while the first line is said
             }
@@ -301,7 +307,7 @@ namespace LastLight
         /// Blocks the player: XR locomotion (move, turn, teleport) is disabled, and the PC test player
         /// stops moving and looks at the demon. In VR the head itself is never locked (motion sickness).
         /// </summary>
-        private void SetPlayerLocked(bool locked) => PlayerLock.Set(locked, _demonHead);
+        private void SetPlayerLocked(bool locked) => PlayerLock.Set(locked, jumpscareAppearance ? _demonHead : _demonChest);
 
         /// <summary>
         /// Death jumpscare: the demon pops up in the player's face again, then vanishes instantly.

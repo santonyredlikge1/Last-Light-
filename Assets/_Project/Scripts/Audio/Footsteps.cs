@@ -22,7 +22,8 @@ namespace LastLight
         [Tooltip("Moves bigger than this in one frame (teleport) are ignored.")]
         [SerializeField] private float teleportThreshold = 0.8f;
 
-        [Header("Light echo")]
+        [Header("Light echo (off: the step clips already contain their echo)")]
+        [SerializeField] private bool runtimeEcho = false;
         [SerializeField] private float echoDelayMs = 90f;
         [Range(0f, 1f)] [SerializeField] private float echoDecay = 0.25f;
         [Range(0f, 1f)] [SerializeField] private float echoWet = 0.25f;
@@ -55,12 +56,16 @@ namespace LastLight
                 a.playOnAwake = false;
                 a.spatialBlend = source != null ? source.spatialBlend : 0f;
                 a.outputAudioMixerGroup = source != null ? source.outputAudioMixerGroup : null;
-                var echo = go.AddComponent<AudioEchoFilter>();
-                echo.delay = echoDelayMs;
-                echo.decayRatio = echoDecay;
-                echo.wetMix = echoWet;
-                echo.dryMix = 1f;
-                go.AddComponent<AudioReverbFilter>().reverbPreset = reverb;
+                // Runtime echo filters get cut when the clip ends: only use them if the clips have no baked echo.
+                if (runtimeEcho)
+                {
+                    var echo = go.AddComponent<AudioEchoFilter>();
+                    echo.delay = echoDelayMs;
+                    echo.decayRatio = echoDecay;
+                    echo.wetMix = echoWet;
+                    echo.dryMix = 1f;
+                    go.AddComponent<AudioReverbFilter>().reverbPreset = reverb;
+                }
                 _voices[i] = a;
             }
         }
