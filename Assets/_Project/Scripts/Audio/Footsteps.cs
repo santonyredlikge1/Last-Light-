@@ -14,8 +14,8 @@ namespace LastLight
         [Tooltip("Template for the step voices (volume, 2D/3D...).")]
         [SerializeField] private AudioSource source;
         [SerializeField] private AudioClip[] steps;
-        [SerializeField] private float stepDistance = 0.7f;
-        [SerializeField] private float sneakStepDistance = 0.5f;
+        [SerializeField] private float stepDistance = 1.0f;
+        [SerializeField] private float sneakStepDistance = 0.75f;
         [Range(0f, 1f)] [SerializeField] private float volume = 0.6f;
         [Range(0f, 1f)] [SerializeField] private float sneakVolume = 0.2f;
         [Range(0f, 0.3f)] [SerializeField] private float pitchVariation = 0.06f;

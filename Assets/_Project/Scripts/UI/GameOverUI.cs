@@ -88,12 +88,11 @@ namespace LastLight
         {
             var cam = Camera.main;
             if (cam == null) return;
+            // Full view direction (not flattened): the screen lands in the middle of the view,
+            // even if the player is looking up or down when they die.
             Vector3 forward = cam.transform.forward;
-            forward.y = 0f;
-            if (forward.sqrMagnitude < 0.001f) forward = cam.transform.up;
-            forward.Normalize();
             transform.position = cam.transform.position + forward * distance;
-            transform.rotation = Quaternion.LookRotation(forward);
+            transform.rotation = Quaternion.LookRotation(forward, cam.transform.up);
         }
 
         private IEnumerator FadeIn()
