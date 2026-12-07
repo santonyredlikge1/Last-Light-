@@ -1,0 +1,4 @@
+﻿Demon model — "Demon" by Grefuntor / Atmostatic (2013)
+Source: https://opengameart.org/content/demon
+License: CC-BY 3.0 — attribution required: "Demon" by Grefuntor (http://atmostatic.blogspot.com)
+Files: demon.obj, demon_diffuse.png, demon_normals.png (unchanged).
