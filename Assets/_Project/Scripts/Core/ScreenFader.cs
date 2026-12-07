@@ -106,10 +106,16 @@ namespace LastLight
 
         private IEnumerator LoadRoutine(string sceneName, float fadeOut, float fadeIn)
         {
+            // le joueur ne bouge pas pendant toute la transition (noir + chargement + fondu)
+            PlayerLock.Set(true);
             yield return FadeTo(1f, fadeOut);
             yield return SceneManager.LoadSceneAsync(sceneName);
             yield return null; // laisse la nouvelle scène choisir sa caméra (XR Origin ou joueur PC)
+            // nouvelle scène : bloquer aussi ses déplacements (XR) et son joueur PC
+            PlayerLock.Set(false);
+            PlayerLock.Set(true);
             yield return FadeTo(0f, fadeIn);
+            PlayerLock.Set(false);
             fade = null;
         }
 

@@ -53,7 +53,11 @@ namespace LastLight
             if (config != null) walkSpeed = config.moveSpeed;
         }
 
-        private void OnEnable() => PlayerLock.Changed += OnLockChanged;
+        private void OnEnable()
+        {
+            PlayerLock.Changed += OnLockChanged;
+            locked = PlayerLock.IsLocked;
+        }
         private void OnDisable() => PlayerLock.Changed -= OnLockChanged;
 
         private void OnLockChanged(bool isLocked, Transform focus)

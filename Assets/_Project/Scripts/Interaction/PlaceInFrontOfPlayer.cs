@@ -1,0 +1,54 @@
+using System.Collections;
+using UnityEngine;
+
+namespace LastLight
+{
+    /// <summary>
+    /// Au début de la scène, pose cet objet au sol juste devant le joueur (XR Origin ou joueur clavier/souris).
+    /// Ex. : la lampe torche dans ManoirInterieur. Peu importe où l'objet est placé dans la scène.
+    /// </summary>
+    public class PlaceInFrontOfPlayer : MonoBehaviour
+    {
+        [Tooltip("Distance devant le joueur (mètres).")]
+        [SerializeField] private float distance = 0.8f;
+        [Tooltip("Hauteur au-dessus du sol (évite que l'objet traverse le sol).")]
+        [SerializeField] private float aboveFloor = 0.05f;
+        [Tooltip("Rotation au sol (couché sur le côté).")]
+        [SerializeField] private Vector3 floorRotation = new Vector3(0f, 0f, 90f);
+
+        private IEnumerator Start()
+        {
+            // attendre que le joueur actif soit choisi (le joueur PC désactive le XR Origin dans son Start)
+            yield return null;
+            yield return null;
+
+            var cam = Camera.main;
+            if (cam == null) yield break;
+
+            Vector3 flat = cam.transform.forward;
+            flat.y = 0f;
+            if (flat.sqrMagnitude < 0.001f) flat = Vector3.forward;
+            flat.Normalize();
+
+            Vector3 spot = cam.transform.position + flat * distance;
+            // trouver le sol sous ce point (en ignorant cet objet et les zones invisibles)
+            foreach (var c in GetComponentsInChildren<Collider>()) c.enabled = false;
+            if (Physics.Raycast(spot, Vector3.down, out var hit, 5f, ~0, QueryTriggerInteraction.Ignore))
+                spot = hit.point + Vector3.up * aboveFloor;
+            else
+                spot.y -= 1.5f;
+            foreach (var c in GetComponentsInChildren<Collider>()) c.enabled = true;
+
+            var rb = GetComponent<Rigidbody>();
+            Quaternion rot = Quaternion.LookRotation(flat) * Quaternion.Euler(floorRotation);
+            if (rb != null)
+            {
+                rb.position = spot;
+                rb.rotation = rot;
+                rb.linearVelocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+            }
+            transform.SetPositionAndRotation(spot, rot);
+        }
+    }
+}
