@@ -16,6 +16,10 @@ namespace LastLight
         [SerializeField] private AudioClip appearClip;
         [SerializeField] private AudioClip[] growls;
         [SerializeField] private float spawnDistance = 3.5f;
+        [Tooltip("Never closer than this, even if a wall is in the way.")]
+        [SerializeField] private float minSpawnDistance = 1.6f;
+        [Tooltip("Start the encounter when the score is reached. Untick when a GunRack starts it instead.")]
+        [SerializeField] private bool triggerOnScore = true;
 
         [Header("Subtitles")]
         [SerializeField] private TMP_Text subtitle;
@@ -61,7 +65,7 @@ namespace LastLight
         private void OnScoreChanged(int score, int required)
         {
             // IF every pistol has been found THEN the demon comes, ELSE nothing happens yet.
-            if (!_started && required > 0 && score >= required) Begin();
+            if (triggerOnScore && !_started && required > 0 && score >= required) Begin();
         }
 
         public void RegisterShot() => _shots++;
@@ -111,16 +115,42 @@ namespace LastLight
         private void PlaceDemon()
         {
             if (demon == null || _cam == null) return;
-            Vector3 fwd = _cam.forward; fwd.y = 0f;
-            if (fwd.sqrMagnitude < 0.01f) fwd = Vector3.forward;
-            fwd.Normalize();
-            Vector3 pos = _cam.position + fwd * spawnDistance;
+            Vector3 eye = _cam.position;
+            Vector3 look = _cam.forward; look.y = 0f;
+            if (look.sqrMagnitude < 0.01f) look = Vector3.forward;
+            look.Normalize();
+
+            // Try in front of the player first, then turn around step by step
+            // until there is enough room (so the demon never ends up inside a wall).
+            Vector3 bestDir = look; float bestDist = 0f;
+            float[] angles = { 0f, 45f, -45f, 90f, -90f, 135f, -135f, 180f };
+            foreach (float a in angles)
+            {
+                Vector3 dir = Quaternion.Euler(0f, a, 0f) * look;
+                float free = FreeDistance(eye, dir);
+                if (free >= spawnDistance) { bestDir = dir; bestDist = spawnDistance; break; }
+                if (free > bestDist) { bestDir = dir; bestDist = free; }
+            }
+            float dist = Mathf.Clamp(bestDist, 0.8f, spawnDistance);
+            if (dist < minSpawnDistance && bestDist >= minSpawnDistance) dist = minSpawnDistance;
+
+            Vector3 pos = eye + bestDir * dist;
             if (Physics.Raycast(pos + Vector3.up * 1.5f, Vector3.down, out RaycastHit hit, 6f, ~0, QueryTriggerInteraction.Ignore))
                 pos.y = hit.point.y;
             else
-                pos.y = _cam.position.y - 1.6f;
+                pos.y = eye.y - 1.6f;
             demon.transform.position = pos;
-            demon.transform.rotation = Quaternion.LookRotation(-fwd, Vector3.up);
+            demon.transform.rotation = Quaternion.LookRotation(-bestDir, Vector3.up);
+        }
+
+        /// Free space in a direction, keeping ~0.6 m between the demon and a wall.
+        private float FreeDistance(Vector3 eye, Vector3 dir)
+        {
+            float max = spawnDistance + 0.6f;
+            if (Physics.SphereCast(eye, 0.4f, dir, out RaycastHit wall, max, ~0, QueryTriggerInteraction.Ignore)
+                && wall.collider.GetComponentInParent<CharacterController>() == null)
+                return Mathf.Max(0f, wall.distance - 0.6f);
+            return spawnDistance;
         }
 
         private void LateUpdate()

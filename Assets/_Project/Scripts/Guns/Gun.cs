@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Reflection;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
@@ -25,8 +26,16 @@ namespace LastLight
         [SerializeField] private Material impactMaterial;
         [SerializeField] private string emptyMessage = "Out of bullets...";
 
+        [Header("Aiming (laser sight, only while held in a hand)")]
+        [SerializeField] private LineRenderer laser;
+        [SerializeField] private Transform laserDot;
+        [SerializeField] private float laserMaxLength = 15f;
+
         private XRGrabInteractable _grab;
         private float _nextFire;
+        private Behaviour _attachController;
+        private PropertyInfo _manipulationProp;
+        private bool _heldByHand;
 
         private void Awake()
         {
@@ -34,10 +43,71 @@ namespace LastLight
             if (audioSource == null) audioSource = GetComponent<AudioSource>();
             if (muzzle == null) muzzle = transform;
             if (muzzleFlash != null) muzzleFlash.enabled = false;
+            SetLaser(false);
         }
 
-        private void OnEnable() => _grab.activated.AddListener(OnActivated);
-        private void OnDisable() => _grab.activated.RemoveListener(OnActivated);
+        private void OnEnable()
+        {
+            _grab.activated.AddListener(OnActivated);
+            _grab.selectEntered.AddListener(OnSelected);
+            _grab.selectExited.AddListener(OnReleased);
+        }
+
+        private void OnDisable()
+        {
+            _grab.activated.RemoveListener(OnActivated);
+            _grab.selectEntered.RemoveListener(OnSelected);
+            _grab.selectExited.RemoveListener(OnReleased);
+        }
+
+        // The pistol stays fixed in the hand: joystick rotation / distance changes are disabled while it is held.
+        private void OnSelected(SelectEnterEventArgs args)
+        {
+            _heldByHand = !(args.interactorObject is XRSocketInteractor);
+            SetLaser(_heldByHand);
+            if (!_heldByHand) return;
+            foreach (var b in args.interactorObject.transform.GetComponents<Behaviour>())
+            {
+                var p = b.GetType().GetProperty("useManipulationInput");
+                if (p != null && p.PropertyType == typeof(bool) && p.CanWrite)
+                {
+                    _attachController = b; _manipulationProp = p;
+                    p.SetValue(b, false);
+                    break;
+                }
+            }
+        }
+
+        private void OnReleased(SelectExitEventArgs args)
+        {
+            if (_attachController != null && _manipulationProp != null) _manipulationProp.SetValue(_attachController, true);
+            _attachController = null; _manipulationProp = null;
+            _heldByHand = false;
+            SetLaser(false);
+        }
+
+        private void SetLaser(bool on)
+        {
+            if (laser != null) laser.enabled = on;
+            if (laserDot != null) laserDot.gameObject.SetActive(on);
+        }
+
+        private void LateUpdate()
+        {
+            if (!_heldByHand || laser == null) return;
+            Vector3 start = muzzle.position;
+            Vector3 end = start + muzzle.forward * laserMaxLength;
+            bool hit = FindHit(out RaycastHit h, laserMaxLength);
+            if (hit) end = h.point;
+            laser.positionCount = 2;
+            laser.SetPosition(0, start);
+            laser.SetPosition(1, end);
+            if (laserDot != null)
+            {
+                laserDot.gameObject.SetActive(hit);
+                if (hit) laserDot.position = h.point + h.normal * 0.005f;
+            }
+        }
 
         private void OnActivated(ActivateEventArgs args) => Fire(args.interactorObject);
 
@@ -57,7 +127,7 @@ namespace LastLight
             if (muzzleFlash != null) StartCoroutine(Flash());
             if (shooter is XRBaseInputInteractor input) input.SendHapticImpulse(0.8f, 0.12f);
 
-            if (!FindHit(out RaycastHit hit)) return;
+            if (!FindHit(out RaycastHit hit, range)) return;
 
             var demon = hit.collider.GetComponentInParent<DemonTarget>();
             if (demon != null)
@@ -71,10 +141,10 @@ namespace LastLight
             }
         }
 
-        private bool FindHit(out RaycastHit best)
+        private bool FindHit(out RaycastHit best, float maxDistance)
         {
             best = default;
-            var hits = Physics.RaycastAll(muzzle.position, muzzle.forward, range, ~0, QueryTriggerInteraction.Ignore);
+            var hits = Physics.RaycastAll(muzzle.position, muzzle.forward, maxDistance, ~0, QueryTriggerInteraction.Ignore);
             float bestDist = float.MaxValue;
             bool found = false;
             foreach (var h in hits)
