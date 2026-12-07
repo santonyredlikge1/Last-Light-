@@ -129,7 +129,10 @@ namespace LastLight
             }
         }
 
-        private void OnActivated(ActivateEventArgs args)
+        private void OnActivated(ActivateEventArgs args) => ToggleLight();
+
+        /// <summary>Turns the light on/off (trigger). Also called by StickToHand once the lamp is attached to the hand.</summary>
+        public void ToggleLight()
         {
             if (spotLight == null) return;
 
