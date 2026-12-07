@@ -9,8 +9,9 @@ namespace LastLight
     /// Toute la séquence d'entrée dans le manoir, avec UN seul objet à placer :
     /// posé au sol dans l'embrasure de la porte, flèche bleue (avant) tournée vers l'intérieur.
     /// Les étapes sont espacées le long de la flèche bleue (visibles dans la vue Scene) :
-    ///   0 m  : rideau noir dans l'embrasure (de dehors, on ne voit rien dedans ; on le traverse)
-    ///   3 m  : claquement de porte (son fort derrière le joueur) + noir total
+    ///   0 m  : bloc noir dans l'embrasure (de dehors, on ne voit rien dedans ; on le traverse).
+    ///          Dès qu'on franchit l'entrée, tout devient noir (devant comme derrière).
+    ///   3 m  : claquement de porte (son fort derrière le joueur) + point blanc au fond
     ///   6 m  : le démon (DemonIntro est déplacé ici automatiquement)
     ///   10 m : petit point blanc pour guider ; l'atteindre charge la scène suivante (fondu noir)
     /// Les zones détectent le CharacterController du XR Origin comme celui du joueur clavier/souris.
@@ -27,6 +28,11 @@ namespace LastLight
 
         [Header("Entrée noire")]
         [SerializeField] private bool blackCurtain = true;
+        [Tooltip("Taille du bloc noir (cadre noir dans la vue Scene) : il doit couvrir toute l'ouverture.")]
+        [SerializeField] private float curtainWidth = 3f;
+        [SerializeField] private float curtainHeight = 6f;
+        [Tooltip("Noir total dès qu'on franchit l'entrée (sinon seulement au claquement).")]
+        [SerializeField] private bool darkOnEnter = true;
 
         [Header("Claquement")]
         [SerializeField] private AudioClip slamClip;
@@ -41,6 +47,10 @@ namespace LastLight
         [Tooltip("L'objet DemonIntro de la scène : il est déplacé automatiquement à « Demon Distance ».")]
         [SerializeField] private DemonIntro demonIntro;
 
+        [Header("Objets roses (matériau cassé, ignorent le noir)")]
+        [Tooltip("Cache les objets au matériau cassé (roses) quand tout devient noir.")]
+        [SerializeField] private bool hideBrokenMaterials = true;
+
         [Header("Point blanc + scène suivante")]
         [SerializeField] private string nextScene = "ManoirInterieur";
         [SerializeField] private SceneLoader sceneLoader;
@@ -54,6 +64,7 @@ namespace LastLight
         private GameObject dot;
         private AudioSource slamSource;
         private bool slammed;
+        private bool dark;
         private bool leaving;
 
         private Vector3 Point(float distance, float up = 0f) =>
@@ -62,8 +73,10 @@ namespace LastLight
         private void Awake()
         {
             if (blackCurtain) curtain = CreateCurtain();
-            CreateZone("Zone_Claquement", slamDistance, OnSlamZone);
-            CreateZone("Zone_Sortie", exitDistance, OnExitZone);
+            CreateZone("Zone_Entree", 0.6f, 0.8f, OnEnterZone);
+            CreateZone("Zone_Claquement", slamDistance, 1f, OnSlamZone);
+            // zone de sortie profonde (3 m avant le point blanc) : des meubles peuvent bloquer le bout du couloir
+            CreateZone("Zone_Sortie", exitDistance - 1f, 3f, OnExitZone);
             dot = CreateDot();
             dot.SetActive(false);
 
@@ -95,11 +108,15 @@ namespace LastLight
             dot.transform.localScale = Vector3.one * (dotSize * pulse / 100f);
         }
 
+        private void OnEnterZone()
+        {
+            if (darkOnEnter) GoDark();
+        }
+
         private void OnSlamZone()
         {
             if (slammed) return;
             slammed = true;
-            if (curtain != null) curtain.SetActive(false);
             if (slamSource.clip != null)
             {
                 slamSource.volume = slamVolume;
@@ -121,6 +138,9 @@ namespace LastLight
 
         private void GoDark()
         {
+            if (dark) return;
+            dark = true;
+            if (curtain != null) curtain.SetActive(false);
             if (turnOffAllLights)
                 foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
                     l.enabled = false;
@@ -139,29 +159,46 @@ namespace LastLight
                 cam.clearFlags = CameraClearFlags.SolidColor;
                 cam.backgroundColor = Color.black;
             }
+
+            if (hideBrokenMaterials)
+                foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+                    if (HasBrokenMaterial(r)) r.enabled = false;
+        }
+
+        /// <summary>Matériau rose : shader introuvable ou incompatible URP (non affecté par la lumière ni le brouillard).</summary>
+        private static bool HasBrokenMaterial(Renderer r)
+        {
+            foreach (var m in r.sharedMaterials)
+            {
+                if (m == null) continue;
+                var sh = m.shader;
+                if (sh == null || !sh.isSupported || sh.name == "Hidden/InternalErrorShader") return true;
+            }
+            return false;
         }
 
         // ---------- création des objets ----------
 
-        private void CreateZone(string zoneName, float distance, System.Action onEnter)
+        private void CreateZone(string zoneName, float distance, float depth, System.Action onEnter)
         {
             var go = new GameObject(zoneName);
             go.transform.SetPositionAndRotation(Point(distance), transform.rotation);
             var box = go.AddComponent<BoxCollider>();
             box.isTrigger = true;
-            box.size = new Vector3(width, height, 1f);
+            box.size = new Vector3(width, height, depth);
             box.center = new Vector3(0f, height / 2f, 0f);
             go.AddComponent<ZoneRelay>().entered = onEnter;
         }
 
         private GameObject CreateCurtain()
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            // bloc noir épais qui commence au ras de l'entrée : quel que soit l'angle, on ne voit pas derrière
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = "Rideau_Noir";
             Destroy(go.GetComponent<Collider>());
-            // face visible tournée vers l'extérieur ; un peu à l'intérieur pour ne pas toucher le mur
-            go.transform.SetPositionAndRotation(Point(0.3f, height / 2f), transform.rotation);
-            go.transform.localScale = new Vector3(width, height, 1f);
+            const float depth = 1.5f;
+            go.transform.SetPositionAndRotation(Point(0.02f + depth / 2f, curtainHeight / 2f), transform.rotation);
+            go.transform.localScale = new Vector3(curtainWidth, curtainHeight, depth);
             var r = go.GetComponent<MeshRenderer>();
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             r.receiveShadows = false;
@@ -223,10 +260,13 @@ namespace LastLight
         private void OnDrawGizmos()
         {
             Gizmos.matrix = Matrix4x4.TRS(transform.position, transform.rotation, Vector3.one);
-            DrawStep(0f, Color.black);
+            Gizmos.color = Color.black;
+            Gizmos.DrawWireCube(new Vector3(0f, curtainHeight / 2f, 0.77f), new Vector3(curtainWidth, curtainHeight, 1.5f));
             DrawStep(slamDistance, new Color(1f, 0.5f, 0f));
             DrawStep(demonDistance, Color.red);
             DrawStep(exitDistance, Color.white);
+            Gizmos.color = new Color(1f, 1f, 1f, 0.3f);
+            Gizmos.DrawWireCube(new Vector3(0f, height / 2f, exitDistance - 1f), new Vector3(width, height, 3f));
             Gizmos.color = Color.cyan;
             Gizmos.DrawLine(Vector3.zero, Vector3.forward * exitDistance);
             Gizmos.color = Color.white;
