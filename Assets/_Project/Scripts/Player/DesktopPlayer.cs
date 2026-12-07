@@ -3,12 +3,14 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.XR;
 using UnityEngine.XR.Interaction.Toolkit.Inputs.Simulation;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
 namespace LastLight
 {
     /// <summary>
     /// Joueur simple clavier/souris (sans casque) : déplacement ZQSD/WASD (touches physiques), souris pour regarder,
     /// Maj pour courir, Espace pour sauter, Échap pour libérer la souris (clic pour la reprendre).
+    /// E : ouvrir/fermer la porte visée (Door), ou ramasser/lâcher l'objet visé (XRGrabInteractable).
     /// Si un casque VR est actif, ce joueur se désactive et laisse la place au XR Origin ; sinon c'est l'inverse.
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
@@ -25,10 +27,14 @@ namespace LastLight
         [SerializeField] private float jumpHeight = 1f;
         [SerializeField] private float gravity = -15f;
         [SerializeField] private float mouseSensitivity = 0.1f;
+        [SerializeField] private float interactDistance = 2.5f;
+        [SerializeField] private float holdDistance = 0.7f;
 
         private CharacterController controller;
         private float pitch;
         private float verticalVelocity;
+        private Rigidbody held;
+        private Transform heldParent;
 
         private void Awake()
         {
@@ -97,6 +103,53 @@ namespace LastLight
             }
             move.y = verticalVelocity;
             controller.Move(move * Time.deltaTime);
+
+            if (kb.eKey.wasPressedThisFrame) Interact();
+        }
+
+        // E : lâcher l'objet tenu, sinon porte visée, sinon ramasser l'objet visé
+        private void Interact()
+        {
+            if (held != null) { Drop(); return; }
+            if (cameraTransform == null) return;
+            if (!Physics.Raycast(cameraTransform.position, cameraTransform.forward, out var hit, interactDistance, ~0, QueryTriggerInteraction.Ignore)) return;
+
+            var door = hit.collider.GetComponentInParent<Door>();
+            if (door != null) { door.Toggle(transform.position); return; }
+
+            var grab = hit.collider.GetComponentInParent<XRGrabInteractable>();
+            if (grab != null && grab.TryGetComponent(out Rigidbody rb)) PickUp(rb);
+        }
+
+        private void PickUp(Rigidbody rb)
+        {
+            held = rb;
+            heldParent = rb.transform.parent;
+            rb.isKinematic = true;
+            SetCollidersEnabled(rb, false); // sinon l'objet tenu bloque le CharacterController
+            rb.transform.SetParent(cameraTransform, true);
+            rb.transform.localPosition = new Vector3(0.25f, -0.25f, holdDistance);
+        }
+
+        private void Drop()
+        {
+            held.transform.SetParent(heldParent, true);
+            SetCollidersEnabled(held, true);
+            held.isKinematic = false;
+            held.linearVelocity = cameraTransform.forward * 1.5f; // petit lancer vers l'avant
+            held = null;
+        }
+
+        private static void SetCollidersEnabled(Rigidbody rb, bool on)
+        {
+            foreach (var c in rb.GetComponentsInChildren<Collider>()) c.enabled = on;
+        }
+
+        // petit point de visée au centre de l'écran
+        private void OnGUI()
+        {
+            if (Cursor.lockState != CursorLockMode.Locked) return;
+            GUI.Label(new Rect(Screen.width / 2f - 4f, Screen.height / 2f - 10f, 20f, 20f), held != null ? "o" : "+");
         }
 
         private static void LockCursor(bool locked)
