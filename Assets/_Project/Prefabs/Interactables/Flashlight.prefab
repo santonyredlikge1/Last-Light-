@@ -787,8 +787,8 @@ Light:
   serializedVersion: 12
   m_Type: 0
   m_Color: {r: 1, g: 0.95, b: 0.85, a: 1}
-  m_Intensity: 4
-  m_Range: 15
+  m_Intensity: 6.5
+  m_Range: 20
   m_SpotAngle: 50
   m_InnerSpotAngle: 25
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -1126,6 +1126,7 @@ GameObject:
   - component: {fileID: 7599840344586662498}
   - component: {fileID: 1116702605577903238}
   - component: {fileID: 7564648939052596398}
+  - component: {fileID: 8088686264615863850}
   m_Layer: 0
   m_Name: Flashlight
   m_TagString: Untagged
@@ -1448,6 +1449,11 @@ MonoBehaviour:
   batterySeconds: 120
   lowBatteryThreshold: 0.15
   startOn: 0
+  drainOnlyAfterPickup: 1
+  highlightUntilPickedUp: 1
+  highlightColor: {r: 1, g: 0.8, b: 0.45, a: 1}
+  debugDrainButton: 1
+  drainStep: 0.25
 --- !u!114 &7467161295769748179
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1734,6 +1740,18 @@ MonoBehaviour:
   darkWait: 5
   blackAfterScreamer: 0.6
   feastDuration: 7
+--- !u!114 &8088686264615863850
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6739044855385684243}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb0d18160fd7a4681bb2f11c27eb7700, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LastLight.StickToHand
 --- !u!1 &8400869344140043360
 GameObject:
   m_ObjectHideFlags: 0
