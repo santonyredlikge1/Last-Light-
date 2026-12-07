@@ -178,6 +178,8 @@ namespace LastLight
             if (!Physics.Raycast(cameraTransform.position, cameraTransform.forward, out var hit, interactDistance, ~0, QueryTriggerInteraction.Ignore)) return null;
             var door = hit.collider.GetComponentInParent<Door>();
             if (door != null) return door.IsLocked ? "E : verrouillée" : door.IsOpen ? "E : fermer" : "E : ouvrir";
+            var openable = hit.collider.GetComponentInParent<Openable>();
+            if (openable != null) return openable.IsOpen ? "E : fermer" : "E : ouvrir";
             if (hit.collider.GetComponentInParent<KeyItem>() != null) return "E : prendre";
             var grab = hit.collider.GetComponentInParent<XRGrabInteractable>();
             if (grab != null && grab.GetComponent<Rigidbody>() != null) return "E : prendre";
@@ -193,6 +195,8 @@ namespace LastLight
 
             var door = hit.collider.GetComponentInParent<Door>();
             if (door != null) { door.Toggle(transform.position); return; }
+            var openable = hit.collider.GetComponentInParent<Openable>();
+            if (openable != null) { openable.Toggle(); return; }
 
             var key = hit.collider.GetComponentInParent<KeyItem>();
             if (key != null) { key.PickUp(); return; }
