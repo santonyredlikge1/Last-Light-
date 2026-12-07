@@ -83,6 +83,10 @@ namespace LastLight
         [Tooltip("Objects activated when the intro ends (e.g. the flashlight).")]
         [SerializeField] private GameObject[] activateOnFinish;
         [SerializeField] private string playerTag = "Player";
+        [Tooltip("Scène chargée (avec fondu noir) à la fin de l'intro, ex. ManoirInterieur. Vide = rester ici.")]
+        [SerializeField] private string sceneAfterIntro = "";
+        [Tooltip("Optionnel : SceneLoader de la scène (vide = trouvé automatiquement).")]
+        [SerializeField] private SceneLoader sceneLoader;
 
         [Header("Events")]
         public UnityEvent onIntroStarted;
@@ -222,6 +226,13 @@ namespace LastLight
             if (lockPlayer) SetPlayerLocked(false);
             IsPlaying = false;
             onIntroFinished?.Invoke();
+
+            if (!string.IsNullOrEmpty(sceneAfterIntro))
+            {
+                if (sceneLoader == null) sceneLoader = FindAnyObjectByType<SceneLoader>();
+                if (sceneLoader != null) sceneLoader.LoadScene(sceneAfterIntro);
+                else ScreenFader.Instance.LoadScene(sceneAfterIntro, 0.6f, 3f);
+            }
         }
 
         /// <summary>Puts the demon (and the subtitles) straight in front of where the player looks.</summary>
