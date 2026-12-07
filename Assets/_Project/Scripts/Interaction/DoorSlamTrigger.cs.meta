@@ -1,2 +1,14 @@
 fileFormatVersion: 2
 guid: beefb98a372b44e2a8a900ffe312e7b6
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - door: {instanceID: 0}
+  - slamClip: {fileID: 8300000, guid: 5382db6885a6abe449c8173a8dc68ab1, type: 3}
+  - slamSound: {instanceID: 0}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
