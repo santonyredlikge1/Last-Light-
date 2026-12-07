@@ -21,6 +21,8 @@ namespace LastLight
         [SerializeField] private GameObject xrOrigin;
         [Tooltip("Optionnel : si assigné, la vitesse de marche vient de GameConfig.moveSpeed.")]
         [SerializeField] private GameConfig config;
+        [Tooltip("Au démarrage (mode PC), le joueur se place à la position et l'orientation du XR Origin.")]
+        [SerializeField] private bool spawnAtXROrigin = true;
 
         [SerializeField] private float walkSpeed = 3f;
         [SerializeField] private float runSpeed = 6f;
@@ -55,12 +57,26 @@ namespace LastLight
                 gameObject.SetActive(false);
                 yield break;
             }
-            if (xrOrigin != null) xrOrigin.SetActive(false);
+            if (xrOrigin != null)
+            {
+                // apparaître là où est placé le XR Origin : un seul objet à déplacer dans la scène
+                if (spawnAtXROrigin) MoveTo(xrOrigin.transform.position, xrOrigin.transform.eulerAngles.y);
+                xrOrigin.SetActive(false);
+            }
             LockCursor(true);
 
             // le simulateur XR est créé après le chargement de la scène : on le coupe pour qu'il ne capte pas le clavier
             yield return null;
             if (XRInteractionSimulator.instance != null) XRInteractionSimulator.instance.gameObject.SetActive(false);
+        }
+
+        private void MoveTo(Vector3 position, float yaw)
+        {
+            // le CharacterController écrase la position s'il reste actif pendant le déplacement
+            controller.enabled = false;
+            transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+            controller.enabled = true;
+            verticalVelocity = 0f;
         }
 
         private void Update()
