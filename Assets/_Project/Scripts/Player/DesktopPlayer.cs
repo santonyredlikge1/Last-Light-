@@ -10,7 +10,8 @@ namespace LastLight
     /// <summary>
     /// Joueur simple clavier/souris (sans casque) : déplacement ZQSD/WASD (touches physiques), souris pour regarder,
     /// Maj pour courir, Espace pour sauter, Échap pour libérer la souris (clic pour la reprendre).
-    /// E : ouvrir/fermer la porte visée (Door), prendre une clé (KeyItem), ou ramasser/lâcher l'objet visé (XRGrabInteractable).
+    /// E ou clic gauche : ouvrir/fermer la porte visée (Door), prendre une clé (KeyItem), ou ramasser/lâcher l'objet visé (XRGrabInteractable).
+    /// Pendant une cinématique (PlayerLock : démon, mort), le joueur ne bouge plus et la caméra regarde le démon.
     /// Si un casque VR est actif, ce joueur se désactive et laisse la place au XR Origin ; sinon c'est l'inverse.
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
@@ -37,6 +38,9 @@ namespace LastLight
         private float verticalVelocity;
         private Rigidbody held;
         private Transform heldParent;
+        private bool locked;
+        private Transform lockFocus;
+        private string aimHint;
 
         private void Awake()
         {
@@ -47,6 +51,16 @@ namespace LastLight
                 if (cam != null) cameraTransform = cam.transform;
             }
             if (config != null) walkSpeed = config.moveSpeed;
+        }
+
+        private void OnEnable() => PlayerLock.Changed += OnLockChanged;
+        private void OnDisable() => PlayerLock.Changed -= OnLockChanged;
+
+        private void OnLockChanged(bool isLocked, Transform focus)
+        {
+            locked = isLocked;
+            lockFocus = focus;
+            if (isLocked && held != null) Drop();
         }
 
         private IEnumerator Start()
@@ -85,10 +99,24 @@ namespace LastLight
             var mouse = Mouse.current;
             if (kb == null || mouse == null) return;
 
+            bool clickToLock = false;
             if (kb.escapeKey.wasPressedThisFrame) LockCursor(false);
             else if (mouse.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked
                      && new Rect(0, 0, Screen.width, Screen.height).Contains(mouse.position.ReadValue()))
+            {
                 LockCursor(true); // clic dans la vue de jeu seulement (pas sur la barre d'outils de l'éditeur)
+                clickToLock = true;
+            }
+
+            // cinématique (démon, mort) : pas de déplacement, la caméra regarde le démon
+            if (locked)
+            {
+                aimHint = null;
+                LookAtFocus();
+                verticalVelocity = controller.isGrounded ? -2f : verticalVelocity + gravity * Time.deltaTime;
+                controller.Move(Vector3.up * verticalVelocity * Time.deltaTime);
+                return;
+            }
 
             // regard
             if (Cursor.lockState == CursorLockMode.Locked)
@@ -120,7 +148,36 @@ namespace LastLight
             move.y = verticalVelocity;
             controller.Move(move * Time.deltaTime);
 
-            if (kb.eKey.wasPressedThisFrame) Interact();
+            aimHint = AimHint();
+            bool click = mouse.leftButton.wasPressedThisFrame && !clickToLock && Cursor.lockState == CursorLockMode.Locked;
+            if (kb.eKey.wasPressedThisFrame || click) Interact();
+        }
+
+        private void LookAtFocus()
+        {
+            if (lockFocus == null || !lockFocus.gameObject.activeInHierarchy || cameraTransform == null) return;
+            Vector3 dir = lockFocus.position - cameraTransform.position;
+            Vector3 flat = new Vector3(dir.x, 0f, dir.z);
+            if (flat.sqrMagnitude < 0.0001f) return;
+            float k = Mathf.Clamp01(Time.deltaTime * 10f);
+            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(flat), k);
+            float targetPitch = -Mathf.Atan2(dir.y, flat.magnitude) * Mathf.Rad2Deg;
+            pitch = Mathf.Lerp(pitch, Mathf.Clamp(targetPitch, -80f, 80f), k);
+            cameraTransform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+        }
+
+        // texte sous le viseur : ce que E / clic va faire sur l'objet visé
+        private string AimHint()
+        {
+            if (held != null) return "E : lâcher";
+            if (cameraTransform == null) return null;
+            if (!Physics.Raycast(cameraTransform.position, cameraTransform.forward, out var hit, interactDistance, ~0, QueryTriggerInteraction.Ignore)) return null;
+            var door = hit.collider.GetComponentInParent<Door>();
+            if (door != null) return door.IsLocked ? "E : verrouillée" : door.IsOpen ? "E : fermer" : "E : ouvrir";
+            if (hit.collider.GetComponentInParent<KeyItem>() != null) return "E : prendre";
+            var grab = hit.collider.GetComponentInParent<XRGrabInteractable>();
+            if (grab != null && grab.GetComponent<Rigidbody>() != null) return "E : prendre";
+            return null;
         }
 
         // E : lâcher l'objet tenu, sinon porte visée, sinon ramasser l'objet visé
@@ -169,6 +226,8 @@ namespace LastLight
         {
             if (Cursor.lockState != CursorLockMode.Locked) return;
             GUI.Label(new Rect(Screen.width / 2f - 4f, Screen.height / 2f - 10f, 20f, 20f), held != null ? "o" : "+");
+            if (!string.IsNullOrEmpty(aimHint))
+                GUI.Label(new Rect(Screen.width / 2f - 60f, Screen.height / 2f + 12f, 200f, 24f), aimHint);
         }
 
         private static void LockCursor(bool locked)

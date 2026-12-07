@@ -13,7 +13,8 @@ namespace LastLight
     ///          Dès qu'on franchit l'entrée, tout devient noir (devant comme derrière).
     ///   3 m  : claquement de porte (son fort derrière le joueur) + point blanc au fond
     ///   6 m  : le démon (DemonIntro est déplacé ici automatiquement)
-    ///   10 m : petit point blanc pour guider ; l'atteindre charge la scène suivante (fondu noir)
+    ///          Dès que le démon disparaît, la scène suivante se charge (fondu noir).
+    ///   10 m : petit point blanc pour guider (l'atteindre charge aussi la scène suivante, en secours)
     /// Les zones détectent le CharacterController du XR Origin comme celui du joueur clavier/souris.
     /// </summary>
     public class ManorEntrance : MonoBehaviour
@@ -46,6 +47,8 @@ namespace LastLight
         [Header("Démon")]
         [Tooltip("L'objet DemonIntro de la scène : il est déplacé automatiquement à « Demon Distance ».")]
         [SerializeField] private DemonIntro demonIntro;
+        [Tooltip("Charge la scène suivante dès que le démon a disparu (sans avoir à avancer).")]
+        [SerializeField] private bool loadWhenDemonGone = true;
 
         [Header("Objets roses (matériau cassé, ignorent le noir)")]
         [Tooltip("Cache les objets au matériau cassé (roses) quand tout devient noir.")]
@@ -73,7 +76,6 @@ namespace LastLight
         private void Awake()
         {
             if (blackCurtain) curtain = CreateCurtain();
-            CreateZone("Zone_Entree", 0.6f, 0.8f, OnEnterZone);
             CreateZone("Zone_Claquement", slamDistance, 1f, OnSlamZone);
             // zone de sortie profonde (3 m avant le point blanc) : des meubles peuvent bloquer le bout du couloir
             CreateZone("Zone_Sortie", exitDistance - 1f, 3f, OnExitZone);
@@ -89,11 +91,23 @@ namespace LastLight
             slamSource.maxDistance = 50f;
 
             if (demonIntro != null)
+            {
                 demonIntro.transform.SetPositionAndRotation(Point(demonDistance), transform.rotation);
+                if (loadWhenDemonGone) demonIntro.onIntroFinished.AddListener(LoadNextScene);
+            }
         }
 
         private void Update()
         {
+            // noir dès que la caméra atteint l'entrée (vérifié à chaque image : aucun instant où l'on voit l'intérieur)
+            if (darkOnEnter && !dark && Camera.main != null)
+            {
+                Vector3 p = transform.InverseTransformPoint(Camera.main.transform.position);
+                if (p.z > -0.1f && p.z < exitDistance + 2f && Mathf.Abs(p.x) < curtainWidth / 2f + 0.5f
+                    && p.y > -1f && p.y < curtainHeight)
+                    GoDark();
+            }
+
             // point blanc : visible dans le noir, caché pendant que le démon parle
             if (slammed && !leaving && dot != null)
                 dot.SetActive(demonIntro == null || !demonIntro.IsPlaying);
@@ -106,11 +120,6 @@ namespace LastLight
             dot.transform.rotation = Quaternion.LookRotation(dot.transform.position - cam.position);
             float pulse = 1f + 0.15f * Mathf.Sin(Time.time * 2.5f);
             dot.transform.localScale = Vector3.one * (dotSize * pulse / 100f);
-        }
-
-        private void OnEnterZone()
-        {
-            if (darkOnEnter) GoDark();
         }
 
         private void OnSlamZone()
@@ -130,7 +139,14 @@ namespace LastLight
         {
             if (leaving || !slammed) return;
             if (demonIntro != null && demonIntro.IsPlaying) return;
+            LoadNextScene();
+        }
+
+        private void LoadNextScene()
+        {
+            if (leaving) return;
             leaving = true;
+            if (dot != null) dot.SetActive(false);
             if (sceneLoader == null) sceneLoader = FindAnyObjectByType<SceneLoader>();
             if (sceneLoader != null) sceneLoader.LoadScene(nextScene);
             else ScreenFader.Instance.LoadScene(nextScene, 0.6f, 3f);
