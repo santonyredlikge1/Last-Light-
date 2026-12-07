@@ -34,7 +34,7 @@ namespace LastLight
         [SerializeField] private Color highlightColor = new Color(1f, 0.8f, 0.45f);
 
         [Header("Debug / demo: drain the battery by hand")]
-        [Tooltip("B on the right controller (VR) or B on the keyboard drains part of the battery (only once picked up).")]
+        [Tooltip("X on the LEFT controller (VR) or B on the keyboard drains part of the battery (only once picked up).")]
         [SerializeField] private bool debugDrainButton = true;
         [Range(0.05f, 1f)] [SerializeField] private float drainStep = 0.25f;
 
@@ -147,8 +147,9 @@ namespace LastLight
 
         private bool DrainPressed()
         {
-            var right = UnityEngine.InputSystem.XR.XRController.rightHand;
-            if (right != null && right.TryGetChildControl<ButtonControl>("secondaryButton") is ButtonControl b && b.wasPressedThisFrame)
+            // Left X button (the right A/B buttons are used for jumping)
+            var left = UnityEngine.InputSystem.XR.XRController.leftHand;
+            if (left != null && left.TryGetChildControl<ButtonControl>("primaryButton") is ButtonControl b && b.wasPressedThisFrame)
                 return true;
             return !_keyboardHandledElsewhere && Keyboard.current != null && Keyboard.current.bKey.wasPressedThisFrame;
         }
