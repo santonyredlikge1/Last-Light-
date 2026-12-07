@@ -14104,10 +14104,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c0bd160de0f24e0f8651804469485053, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LastLight.PlaceInFrontOfPlayer
-  distance: 1.2
+  distance: 1.5
   aboveFloor: 0.05
   floorRotation: {x: 0, y: 0, z: 90}
-  floatHeight: 1
+  floatHeight: 0
 --- !u!114 &1392544408
 MonoBehaviour:
   m_ObjectHideFlags: 0
