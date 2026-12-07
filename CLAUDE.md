@@ -48,7 +48,9 @@ Assets/_Project/
   Scripts/Audio        SpatialAudioTrigger
   Scripts/UI           ScoreUI, MessageUI
   Scenes/              01_Entrance.unity, 02_Basement.unity
-  Prefabs/  Models/  Audio/  Materials/
+  Scenes/Sandbox/      scènes de test perso (B_*, C_*, D_*), jamais dans la build
+  Prefabs/Player|Interactables|UI|Audio|Environment/
+  Models/  Audio/  Materials/
 Docs/                  SETUP.md, TQM_TACHES.md, RAPPORT_PLAN.md, JOURNAL.md
 ```
 Tout ce qui est à nous va dans `Assets/_Project/`. Les assets importés (Asset Store/FAB, Samples XRI) restent dans leurs propres dossiers.
@@ -78,10 +80,18 @@ Tout ce qui est à nous va dans `Assets/_Project/`. Les assets importés (Asset 
 - ❌ Ne pas inventer de résultats pour le rapport : les sections Results/Discussion se basent sur les tests réels de l'équipe (consignés dans `Docs/JOURNAL.md`).
 - Demander avant de supprimer des assets ou de modifier une scène que quelqu'un d'autre édite.
 
-## Répartition (à compléter)
-| Personne | Rôle | Tâches principales |
+## Répartition et propriété des fichiers
+Chaque membre a son propre Claude Code. **Au début de chaque session, Claude demande « Tu es A, B, C ou D ? »** (sauf si on le lui a dit) **puis ne modifie que les fichiers de cette personne.** Pour un fichier d'une autre personne : proposer le changement à l'utilisateur (à transmettre à son propriétaire), ne pas l'éditer.
+
+| Personne | Rôle | Possède (seul à modifier) |
 |---|---|---|
-| A (Mac principal) | Intégrateur / build | XR setup, locomotion, scènes, build .apk, tests casque |
-| B | Gameplay | Interactions grab/poke, score, logique de jeu |
-| C | Ambiance & rapport | Audio spatial, UI, modèle Blender, rapport, TQM |
-| D | à définir | à définir |
+| A — Ilaina (GitHub `Rneib`), Mac principal | Intégration, scènes, build | `Assets/_Project/Scenes/01_Entrance.unity` et `02_Basement.unity` (éclairage compris), `Prefabs/Player/`, `ProjectSettings/` (tags, layers, Build List), `Packages/`, dossiers des assets tiers importés (`Assets/<NomAsset>/`) |
+| B — Ben | Gameplay | `Scripts/Core/`, `Scripts/Interaction/`, `Prefabs/Interactables/`, `Settings/GameConfig.asset`, `Scenes/Sandbox/B_*.unity` |
+| C — Sadok | UI, modèle 3D & rapport | `Scripts/UI/`, `Prefabs/UI/`, `Models/` (Blender), `Docs/` (rapport, TQM, journal), `Scenes/Sandbox/C_*.unity` |
+| D — Thomas | Ambiance & horreur | `Scripts/Audio/`, `Prefabs/Audio/`, `Prefabs/Environment/` (décor, props), `Audio/`, `Materials/`, `Scenes/Sandbox/D_*.unity` |
+
+- **B, C et D ne touchent jamais aux scènes 01/02** : ils livrent des **prefabs** testés dans leur scène Sandbox (avec le XR Device Simulator), puis A les place et les branche dans les scènes.
+- Besoin d'un tag, d'un layer, d'un package, d'un import d'asset ou d'une scène dans la Build List → demander à A.
+- `CLAUDE.md` : chacun peut mettre à jour la ligne de **ses** exigences dans le tableau ; le reste du fichier se modifie via PR relue par une autre personne.
+- En Norvège, seul le Mac a Unity et Claude : finir les prefabs **avant le départ**.
+- Tâches détaillées, ordre et dépendances : `Docs/TQM_TACHES.md`.
