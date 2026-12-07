@@ -1,0 +1,476 @@
+using System;
+using System.IO;
+using System.Linq;
+using Unity.AI.Navigation;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.SceneManagement;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
+
+namespace LastLight.EditorTools
+{
+    /// <summary>
+    /// Menu "Last Light > Monstres > Créer les scènes de test" : builds one test scene per monster in
+    /// Assets/_Project/Scenes/Sandbox/Monstres/ (floor, small walls, an object to activate, VR + PC player,
+    /// the flashlight, the monster with its sounds). The monster model is taken from Assets/Monsters/&lt;Name&gt;/
+    /// (first .fbx / model found); if there is none yet, a dark placeholder is used.
+    /// Run it again after importing / changing a model: the scenes are rebuilt.
+    /// </summary>
+    public static class MonsterTestSceneBuilder
+    {
+        private const string OutFolder = "Assets/_Project/Scenes/Sandbox/Monstres";
+        private const string ModelsRoot = "Assets/Monsters";
+        private const string XrOriginPath = "Assets/Samples/XR Interaction Toolkit/3.7.0/Starter Assets/Prefabs/XR Origin (XR Rig).prefab";
+        private const string FlashlightPath = "Assets/_Project/Prefabs/Interactables/Flashlight.prefab";
+        private const string Gen = "Assets/_Project/Audio/Generated/Monsters/";
+        private const string Scream = "Assets/_Project/Audio/Scream/";
+        private const string Sfx = "Assets/_Project/Audio/SFX/";
+
+        private enum Fit { Height, Length }
+
+        private class Spec
+        {
+            public string Name, Folder, Scene;
+            public Type Brain;
+            public MonsterGait.Style Gait;
+            public float GaitFullSpeed;
+            public Fit FitMode;
+            public float Size;
+            public float AgentRadius, AgentHeight;
+            public string[] Steps, Growls, Spotted, Special, Screamer;
+            public float StepDistance, StepVolume = 0.6f, PitchMin = 0.92f, PitchMax = 1.08f;
+            public Vector2 GrowlInterval = new Vector2(4f, 9f);
+            public Color PlaceholderColor;
+        }
+
+        private static readonly Spec[] Specs =
+        {
+            new Spec
+            {
+                Name = "Araignee", Folder = "Spider", Scene = "Test_Araignee", Brain = typeof(SpiderMonster),
+                Gait = MonsterGait.Style.InsectCrawl, GaitFullSpeed = 4.5f, FitMode = Fit.Length, Size = 1.8f,
+                AgentRadius = 0.6f, AgentHeight = 0.8f,
+                Steps = new[] { Gen + "Spider_Skitter_01.wav", Gen + "Spider_Skitter_02.wav", Gen + "Spider_Skitter_03.wav", Gen + "Spider_Skitter_04.wav" },
+                StepDistance = 0.3f, StepVolume = 0.5f,
+                Growls = new[] { Gen + "Spider_Hiss.wav" },
+                Spotted = new[] { Scream + "04_Evil_Screech.ogg" },
+                Screamer = new[] { Scream + "02_HighPitch_Scream_Reverb.mp3" },
+                PlaceholderColor = new Color(0.08f, 0.06f, 0.05f)
+            },
+            new Spec
+            {
+                Name = "Gollum", Folder = "Gollum", Scene = "Test_Gollum", Brain = typeof(GollumMonster),
+                Gait = MonsterGait.Style.Gollum, GaitFullSpeed = 7f, FitMode = Fit.Height, Size = 1.3f,
+                AgentRadius = 0.4f, AgentHeight = 1.3f,
+                Steps = new[] { Gen + "Gollum_Step_01.wav", Gen + "Gollum_Step_02.wav", Gen + "Gollum_Step_03.wav" },
+                StepDistance = 0.45f, StepVolume = 0.55f,
+                Growls = new[] { Gen + "Gollum_Gurgle.wav", Scream + "10_Monster_Cry_B.ogg" },
+                Spotted = new[] { Scream + "01_HighPitch_Scream.mp3" },
+                Screamer = new[] { Scream + "13_Monster_Attack_B.ogg" },
+                PlaceholderColor = new Color(0.35f, 0.33f, 0.28f)
+            },
+            new Spec
+            {
+                Name = "ScaryCreature", Folder = "ScaryCreature", Scene = "Test_ScaryCreature", Brain = typeof(ScaryCreatureMonster),
+                Gait = MonsterGait.Style.HeavyWalk, GaitFullSpeed = 1.8f, FitMode = Fit.Height, Size = 2.4f,
+                AgentRadius = 0.45f, AgentHeight = 2.3f,
+                Steps = new[] { Sfx + "Step_Wood_01.wav", Sfx + "Step_Wood_02.wav", Sfx + "Step_Wood_03.wav" },
+                StepDistance = 0.9f, StepVolume = 0.8f, PitchMin = 0.6f, PitchMax = 0.72f,
+                Growls = new[] { Sfx + "Demon_Talk_Growl_01.wav", Sfx + "Demon_Talk_Growl_02.wav", Sfx + "Demon_Talk_Growl_03.wav" },
+                Spotted = new[] { Scream + "14_Beast_Roar.wav" },
+                Special = new[] { Gen + "Creature_Shriek.wav" },
+                Screamer = new[] { Scream + "12_Monster_Attack_A.ogg" },
+                PlaceholderColor = new Color(0.25f, 0.12f, 0.1f)
+            },
+            new Spec
+            {
+                Name = "Ombre", Folder = "Shadow", Scene = "Test_Ombre", Brain = typeof(ShadowMonster),
+                Gait = MonsterGait.Style.Glide, GaitFullSpeed = 0.7f, FitMode = Fit.Height, Size = 2.7f,
+                AgentRadius = 0.4f, AgentHeight = 2.6f,
+                Steps = new[] { Gen + "Shadow_Drag.wav" },
+                StepDistance = 1.2f, StepVolume = 0.35f, PitchMin = 0.8f, PitchMax = 0.9f,
+                Growls = new[] { Scream + "05_Demon_Call_Long.wav", Sfx + "Demon_Roar_Deep.wav" },
+                GrowlInterval = new Vector2(10f, 18f),
+                Special = new[] { Gen + "Shadow_Teleport.wav" },
+                Screamer = new[] { Scream + "16_Deep_Monster_Roar.wav" },
+                PlaceholderColor = new Color(0.01f, 0.01f, 0.01f)
+            },
+        };
+
+        [MenuItem("Last Light/Monstres/Créer les scènes de test")]
+        public static void BuildAll()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            EnsureFolder(OutFolder);
+            EnsureFolder(OutFolder + "/Generated");
+            foreach (var spec in Specs) Build(spec);
+            AssetDatabase.SaveAssets();
+            EditorSceneManager.OpenScene($"{OutFolder}/{Specs[0].Scene}.unity");
+            EditorUtility.DisplayDialog("Scènes de test",
+                "4 scènes créées dans " + OutFolder + ".\nOuvre-en une et appuie sur Play.", "OK");
+        }
+
+        private static void Build(Spec spec)
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            // lighting: dark night, the flashlight matters
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.07f, 0.07f, 0.09f);
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Exponential;
+            RenderSettings.fogColor = new Color(0.02f, 0.02f, 0.03f);
+            RenderSettings.fogDensity = 0.035f;
+            var moon = new GameObject("Lune").AddComponent<Light>();
+            moon.type = LightType.Directional;
+            moon.intensity = 0.12f;
+            moon.color = new Color(0.6f, 0.7f, 1f);
+            moon.shadows = LightShadows.Soft;
+            moon.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+
+            BuildArena(spec);
+            var xrOrigin = BuildPlayer();
+            var lamp = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(FlashlightPath));
+            if (lamp != null)
+            {
+                lamp.transform.position = new Vector3(0f, 0.1f, 1f);
+                if (lamp.GetComponent<PlaceInFrontOfPlayer>() == null) lamp.AddComponent<PlaceInFrontOfPlayer>();
+            }
+            else Debug.LogWarning("Lampe introuvable : " + FlashlightPath);
+
+            BuildLure(new Vector3(3f, 0f, 6f));
+            BuildMonster(spec, new Vector3(0f, 0f, 24f));
+
+            if (xrOrigin != null) xrOrigin.transform.position = Vector3.zero;
+            EditorSceneManager.SaveScene(scene, $"{OutFolder}/{spec.Scene}.unity");
+        }
+
+        // ---------------- arena ----------------
+
+        private static void BuildArena(Spec spec)
+        {
+            var env = new GameObject("Environnement");
+            var surface = env.AddComponent<NavMeshSurface>();
+            surface.collectObjects = CollectObjects.Children;
+            surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
+            env.AddComponent<RuntimeNavMesh>();
+
+            var floorMat = MaterialAsset("Sol", new Color(0.16f, 0.15f, 0.14f));
+            var wallMat = MaterialAsset("Muret", new Color(0.22f, 0.2f, 0.19f));
+
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            floor.name = "Sol";
+            floor.transform.SetParent(env.transform);
+            floor.transform.localScale = new Vector3(6f, 1f, 6f); // 60 x 60 m
+            floor.GetComponent<Renderer>().sharedMaterial = floorMat;
+
+            // border
+            for (int i = 0; i < 4; i++)
+            {
+                var b = Wall(env.transform, wallMat, "Bord", new Vector3(60f, 3f, 0.5f));
+                float a = i * 90f;
+                b.transform.rotation = Quaternion.Euler(0f, a, 0f);
+                b.transform.position = Quaternion.Euler(0f, a, 0f) * new Vector3(0f, 1.5f, 30f);
+            }
+
+            // small walls everywhere (same layout every time)
+            var rnd = new System.Random(spec.Name.Sum(ch => (int)ch)); // stable seed
+            int placed = 0;
+            for (int tries = 0; tries < 400 && placed < 30; tries++)
+            {
+                var p = new Vector3((float)(rnd.NextDouble() * 52 - 26), 0f, (float)(rnd.NextDouble() * 52 - 26));
+                if (p.magnitude < 5f || (p - new Vector3(0f, 0f, 24f)).magnitude < 3.5f || (p - new Vector3(3f, 0f, 6f)).magnitude < 3f)
+                    continue;
+                float len = 2f + (float)rnd.NextDouble() * 3.5f;
+                var w = Wall(env.transform, wallMat, "Muret", new Vector3(len, 2.2f, 0.35f));
+                float yaw = rnd.Next(3) switch { 0 => 0f, 1 => 90f, _ => (float)rnd.NextDouble() * 180f };
+                w.transform.SetPositionAndRotation(p + Vector3.up * 1.1f, Quaternion.Euler(0f, yaw, 0f));
+                placed++;
+            }
+        }
+
+        private static GameObject Wall(Transform parent, Material mat, string wallName, Vector3 size)
+        {
+            var w = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            w.name = wallName;
+            w.transform.SetParent(parent);
+            w.transform.localScale = size;
+            w.GetComponent<Renderer>().sharedMaterial = mat;
+            return w;
+        }
+
+        // ---------------- player ----------------
+
+        private static GameObject BuildPlayer()
+        {
+            GameObject xr = null;
+            var xrPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(XrOriginPath);
+            if (xrPrefab != null)
+            {
+                xr = (GameObject)PrefabUtility.InstantiatePrefab(xrPrefab);
+                xr.tag = "Player";
+            }
+            else Debug.LogWarning("XR Origin introuvable : " + XrOriginPath);
+
+            var pc = new GameObject("Joueur") { tag = "Player" };
+            var cc = pc.AddComponent<CharacterController>();
+            cc.height = 1.8f;
+            cc.radius = 0.35f;
+            cc.center = new Vector3(0f, 0.9f, 0f);
+            var camGo = new GameObject("Camera") { tag = "MainCamera" };
+            camGo.transform.SetParent(pc.transform, false);
+            camGo.transform.localPosition = new Vector3(0f, 1.6f, 0f);
+            var cam = camGo.AddComponent<Camera>();
+            cam.nearClipPlane = 0.05f;
+            camGo.AddComponent<AudioListener>();
+            var desktop = pc.AddComponent<DesktopPlayer>();
+            Set(desktop, "cameraTransform", camGo.transform);
+            Set(desktop, "xrOrigin", xr);
+            return xr;
+        }
+
+        // ---------------- lure ----------------
+
+        private static void BuildLure(Vector3 position)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = "Objet_Boite_a_musique";
+            go.transform.position = position + Vector3.up * 0.18f;
+            go.transform.localScale = Vector3.one * 0.35f;
+            go.GetComponent<Renderer>().sharedMaterial = MaterialAsset("Boite", new Color(0.45f, 0.3f, 0.15f), new Color(0.3f, 0.15f, 0.02f));
+
+            var lightGo = new GameObject("Lueur");
+            lightGo.transform.SetParent(go.transform, false);
+            lightGo.transform.localPosition = Vector3.up * 1.5f;
+            var glow = lightGo.AddComponent<Light>();
+            glow.type = LightType.Point;
+            glow.color = new Color(1f, 0.75f, 0.4f);
+            glow.intensity = 2.5f;
+            glow.range = 5f;
+
+            var src = go.AddComponent<AudioSource>();
+            src.clip = AssetDatabase.LoadAssetAtPath<AudioClip>(Gen + "Lure_MusicBox.wav");
+            src.loop = true;
+            src.playOnAwake = false;
+            src.spatialBlend = 1f;
+            src.minDistance = 1.5f;
+            src.maxDistance = 25f;
+
+            go.AddComponent<XRSimpleInteractable>();
+            var lure = go.AddComponent<LureObject>();
+            Set(lure, "loopSound", src);
+            Set(lure, "glow", glow);
+        }
+
+        // ---------------- monster ----------------
+
+        private static void BuildMonster(Spec spec, Vector3 position)
+        {
+            var root = new GameObject("Monstre_" + spec.Name);
+            root.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, 180f, 0f));
+
+            var visual = BuildVisual(spec, root.transform);
+
+            var agent = root.AddComponent<NavMeshAgent>();
+            agent.radius = spec.AgentRadius;
+            agent.height = spec.AgentHeight;
+            agent.enabled = false;
+
+            var sounds = root.AddComponent<MonsterSounds>();
+            SetClips(sounds, "footsteps", spec.Steps);
+            SetClips(sounds, "growls", spec.Growls);
+            SetClips(sounds, "spotted", spec.Spotted);
+            SetClips(sounds, "special", spec.Special);
+            SetClips(sounds, "screamer", spec.Screamer);
+            SetFloat(sounds, "stepDistance", spec.StepDistance);
+            SetFloat(sounds, "stepVolume", spec.StepVolume);
+            SetFloat(sounds, "pitchMin", spec.PitchMin);
+            SetFloat(sounds, "pitchMax", spec.PitchMax);
+            var so = new SerializedObject(sounds);
+            so.FindProperty("growlInterval").vector2Value = spec.GrowlInterval;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            var brain = (MonsterBase)root.AddComponent(spec.Brain);
+            brain.ApplyDefaults();
+            EditorUtility.SetDirty(brain);
+
+            var gait = root.AddComponent<MonsterGait>();
+            Set(gait, "visual", visual);
+            var gso = new SerializedObject(gait);
+            gso.FindProperty("style").enumValueIndex = (int)spec.Gait;
+            gso.FindProperty("fullSpeed").floatValue = spec.GaitFullSpeed;
+            gso.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static Transform BuildVisual(Spec spec, Transform root)
+        {
+            var visual = new GameObject("Visual").transform;
+            visual.SetParent(root, false);
+
+            string modelPath = FindModel($"{ModelsRoot}/{spec.Folder}");
+            if (modelPath == null)
+            {
+                Debug.Log($"[Monstres] Pas de modèle dans {ModelsRoot}/{spec.Folder} : silhouette provisoire pour {spec.Name}.");
+                BuildPlaceholder(spec, visual);
+                return visual;
+            }
+
+            SetupAnimations(modelPath);
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(modelPath));
+            model.transform.SetParent(visual, false);
+
+            // animation: play the model's own clip(s) in a loop
+            var clips = AssetDatabase.LoadAllAssetsAtPath(modelPath).OfType<AnimationClip>()
+                .Where(c => !c.name.StartsWith("__preview__")).ToArray();
+            if (clips.Length > 0)
+            {
+                string ctrlPath = $"{OutFolder}/Generated/{spec.Folder}_Auto.controller";
+                AssetDatabase.DeleteAsset(ctrlPath);
+                var ctrl = AnimatorController.CreateAnimatorControllerAtPathWithClip(ctrlPath, clips[0]);
+                for (int i = 1; i < clips.Length; i++) ctrl.AddMotion(clips[i]);
+                var animator = model.GetComponent<Animator>();
+                if (animator == null) animator = model.AddComponent<Animator>();
+                animator.runtimeAnimatorController = ctrl;
+                animator.applyRootMotion = false;
+            }
+
+            // size + put on the floor, centred
+            var renderers = model.GetComponentsInChildren<Renderer>();
+            if (renderers.Length > 0)
+            {
+                Bounds b = renderers[0].bounds;
+                foreach (var r in renderers) b.Encapsulate(r.bounds);
+                float current = spec.FitMode == Fit.Height ? b.size.y : Mathf.Max(b.size.x, b.size.z);
+                if (current > 0.0001f) model.transform.localScale *= spec.Size / current;
+                b = renderers[0].bounds;
+                foreach (var r in renderers) b.Encapsulate(r.bounds);
+                Vector3 offset = new Vector3(b.center.x - root.position.x, b.min.y - root.position.y, b.center.z - root.position.z);
+                model.transform.position -= offset;
+            }
+            return visual;
+        }
+
+        private static string FindModel(string folder)
+        {
+            if (!AssetDatabase.IsValidFolder(folder)) return null;
+            var guids = AssetDatabase.FindAssets("t:Model", new[] { folder });
+            return guids.Length == 0 ? null : AssetDatabase.GUIDToAssetPath(guids[0]);
+        }
+
+        /// <summary>Every animation clip of the model loops.</summary>
+        private static void SetupAnimations(string modelPath)
+        {
+            if (!(AssetImporter.GetAtPath(modelPath) is ModelImporter importer)) return;
+            var clips = importer.clipAnimations.Length > 0 ? importer.clipAnimations : importer.defaultClipAnimations;
+            if (clips.Length == 0 || clips.All(c => c.loopTime)) return;
+            foreach (var c in clips) c.loopTime = true;
+            importer.clipAnimations = clips;
+            importer.SaveAndReimport();
+        }
+
+        private static void BuildPlaceholder(Spec spec, Transform visual)
+        {
+            var body = MaterialAsset("Placeholder_" + spec.Folder, spec.PlaceholderColor);
+            var eyes = MaterialAsset("Yeux", Color.black, new Color(2f, 0.1f, 0.05f));
+            float h = spec.FitMode == Fit.Height ? spec.Size : 0.7f;
+            float w = spec.FitMode == Fit.Length ? spec.Size : 0.5f;
+
+            var torso = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            torso.name = "Corps (provisoire)";
+            UnityEngine.Object.DestroyImmediate(torso.GetComponent<Collider>());
+            torso.transform.SetParent(visual, false);
+            if (spec.FitMode == Fit.Length)
+            {
+                torso.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                torso.transform.localScale = new Vector3(0.6f, w / 2f, 0.4f);
+                torso.transform.localPosition = new Vector3(0f, 0.35f, 0f);
+            }
+            else
+            {
+                torso.transform.localScale = new Vector3(w, h / 2f, w * 0.7f);
+                torso.transform.localPosition = new Vector3(0f, h / 2f, 0f);
+            }
+            torso.GetComponent<Renderer>().sharedMaterial = body;
+
+            float eyeY = spec.FitMode == Fit.Length ? 0.5f : h * 0.88f;
+            float eyeZ = spec.FitMode == Fit.Length ? w / 2f - 0.1f : w * 0.32f;
+            for (int i = -1; i <= 1; i += 2)
+            {
+                var e = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                e.name = "Oeil";
+                UnityEngine.Object.DestroyImmediate(e.GetComponent<Collider>());
+                e.transform.SetParent(visual, false);
+                e.transform.localScale = Vector3.one * 0.07f;
+                e.transform.localPosition = new Vector3(i * 0.09f, eyeY, eyeZ);
+                e.GetComponent<Renderer>().sharedMaterial = eyes;
+            }
+        }
+
+        // ---------------- helpers ----------------
+
+        private static Material MaterialAsset(string matName, Color color, Color? emission = null)
+        {
+            string path = $"{OutFolder}/Generated/{matName}.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                mat = new Material(shader);
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.SetColor("_BaseColor", color);
+            mat.color = color;
+            if (emission.HasValue)
+            {
+                mat.EnableKeyword("_EMISSION");
+                mat.SetColor("_EmissionColor", emission.Value);
+                mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            }
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static void EnsureFolder(string path)
+        {
+            if (AssetDatabase.IsValidFolder(path)) return;
+            Directory.CreateDirectory(path);
+            AssetDatabase.Refresh();
+        }
+
+        private static void Set(UnityEngine.Object target, string field, UnityEngine.Object value)
+        {
+            var so = new SerializedObject(target);
+            var prop = so.FindProperty(field);
+            if (prop == null) { Debug.LogWarning($"Champ {field} introuvable sur {target}"); return; }
+            prop.objectReferenceValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetFloat(UnityEngine.Object target, string field, float value)
+        {
+            var so = new SerializedObject(target);
+            so.FindProperty(field).floatValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetClips(UnityEngine.Object target, string field, string[] paths)
+        {
+            var clips = (paths ?? Array.Empty<string>())
+                .Select(p =>
+                {
+                    var c = AssetDatabase.LoadAssetAtPath<AudioClip>(p);
+                    if (c == null) Debug.LogWarning("Son introuvable : " + p);
+                    return c;
+                })
+                .Where(c => c != null).ToArray();
+            var so = new SerializedObject(target);
+            var prop = so.FindProperty(field);
+            prop.arraySize = clips.Length;
+            for (int i = 0; i < clips.Length; i++) prop.GetArrayElementAtIndex(i).objectReferenceValue = clips[i];
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
+}

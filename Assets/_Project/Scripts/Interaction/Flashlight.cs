@@ -29,6 +29,8 @@ namespace LastLight
         private float _baseIntensity = 1f;
 
         public float Battery01 => _battery / batterySeconds;
+        /// <summary>True while the light is on (used by monsters that react to the light).</summary>
+        public bool IsOn => spotLight != null && spotLight.enabled;
 
         private void Awake()
         {
@@ -68,7 +70,10 @@ namespace LastLight
             }
         }
 
-        private void OnActivated(ActivateEventArgs args)
+        private void OnActivated(ActivateEventArgs args) => Toggle();
+
+        /// <summary>Same as the trigger on the held flashlight (used by the PC player, key F).</summary>
+        public void Toggle()
         {
             if (spotLight == null) return;
 
@@ -81,6 +86,20 @@ namespace LastLight
             {
                 spotLight.enabled = !spotLight.enabled;
                 if (clickSound != null) clickSound.Play();
+            }
+        }
+
+        /// <summary>
+        /// Removes "cells" notches of battery out of "totalCells" (the gauge has 4). Used when a monster catches the player.
+        /// IF the battery reaches 0 THEN the light dies (and FlashlightGameOver starts the death sequence).
+        /// </summary>
+        public void DrainCells(int cells, int totalCells = 4)
+        {
+            _battery = Mathf.Max(0f, _battery - batterySeconds * cells / Mathf.Max(1, totalCells));
+            if (_battery <= 0f && spotLight != null && spotLight.enabled)
+            {
+                spotLight.enabled = false;
+                if (deadSound != null) deadSound.Play();
             }
         }
 

@@ -1,0 +1,279 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace LastLight
+{
+    /// <summary>
+    /// Common base of the monsters: moving on the NavMesh, seeing the player, catching him.
+    /// Catch = screamer: the monster's face jumps right in front of the player's eyes (player blocked),
+    /// scream, short blackout, "cellsDrained" notches of flashlight battery lost, then the monster goes back
+    /// to its spawn point and waits a few seconds before hunting again.
+    /// Each monster (Spider, Gollum...) only decides WHERE to go in Think().
+    /// </summary>
+    [RequireComponent(typeof(NavMeshAgent))]
+    [RequireComponent(typeof(MonsterSounds))]
+    public abstract class MonsterBase : MonoBehaviour
+    {
+        [Header("Déplacement")]
+        [SerializeField] protected float walkSpeed = 1.5f;
+        [SerializeField] protected float chaseSpeed = 4f;
+        [SerializeField] protected float wanderRadius = 12f;
+
+        [Header("Vision")]
+        [SerializeField] protected float viewDistance = 15f;
+        [Tooltip("Angle du champ de vision (devant lui).")]
+        [SerializeField] protected float viewAngle = 110f;
+        [Tooltip("Hauteur de ses yeux.")]
+        [SerializeField] protected float eyeHeight = 1.2f;
+
+        [Header("Attraper le joueur")]
+        [SerializeField] protected float catchDistance = 1.1f;
+        [Tooltip("Crans de pile perdus (sur 4) quand il attrape le joueur.")]
+        [SerializeField] protected int cellsDrained = 1;
+        [Tooltip("Durée du screamer (visage devant les yeux).")]
+        [SerializeField] protected float screamerDuration = 1.4f;
+        [Tooltip("Distance du visage devant les yeux pendant le screamer.")]
+        [SerializeField] protected float faceDistance = 0.45f;
+        [Tooltip("Pause après une attaque avant de chasser à nouveau.")]
+        [SerializeField] protected float afterCatchRest = 4f;
+        [Tooltip("Point du visage (optionnel) : sert à centrer le screamer et la caméra PC.")]
+        [SerializeField] protected Transform face;
+
+        [Header("Test")]
+        [SerializeField] protected bool showDebug = true;
+
+        protected NavMeshAgent agent;
+        protected MonsterSounds sounds;
+        protected Vector3 spawnPos;
+        protected Quaternion spawnRot;
+        protected string state = "...";
+
+        private bool catching;
+        private float restUntil;
+        private Vector3 wanderTarget;
+        private float nextWanderPick;
+
+        protected bool IsBusy => catching || Time.time < restUntil;
+        protected Vector3 PlayerFeet => PlayerTracker.Feet;
+        protected float DistanceToPlayer
+        {
+            get
+            {
+                Vector3 d = PlayerFeet - transform.position;
+                d.y = 0f;
+                return d.magnitude;
+            }
+        }
+
+        protected virtual void Awake()
+        {
+            agent = GetComponent<NavMeshAgent>();
+            sounds = GetComponent<MonsterSounds>();
+            agent.enabled = false; // enabled in Start, once the NavMesh exists
+            spawnPos = transform.position;
+            spawnRot = transform.rotation;
+            if (face == null)
+            {
+                face = new GameObject("Visage").transform;
+                face.SetParent(transform, false);
+                face.localPosition = new Vector3(0f, eyeHeight, 0.15f);
+            }
+        }
+
+        protected virtual void Start()
+        {
+            if (NavMesh.SamplePosition(transform.position, out var hit, 5f, NavMesh.AllAreas))
+                transform.position = hit.position;
+            agent.enabled = true;
+            agent.angularSpeed = 540f;
+            agent.acceleration = 20f;
+            agent.autoBraking = true;
+            agent.stoppingDistance = 0.3f;
+        }
+
+        protected virtual void Update()
+        {
+            if (catching || !agent.enabled || !agent.isOnNavMesh) return;
+            if (Time.time < restUntil)
+            {
+                Stop();
+                state = "repos";
+                return;
+            }
+
+            Think();
+
+            if (PlayerTracker.Head != null && DistanceToPlayer <= catchDistance
+                && Mathf.Abs(PlayerFeet.y - transform.position.y) < 2f && CanCatch())
+                StartCoroutine(Catch());
+        }
+
+        /// <summary>Default settings of this monster (called when the component is added, and by the test scene builder).</summary>
+        public virtual void ApplyDefaults() { }
+
+        private void Reset() => ApplyDefaults();
+
+        /// <summary>Decide where to go this frame (chase, wander, hide...).</summary>
+        protected abstract void Think();
+
+        /// <summary>Some monsters only catch in certain states (e.g. not while guarding an object).</summary>
+        protected virtual bool CanCatch() => true;
+
+        // ---------- movement helpers ----------
+
+        protected void MoveTo(Vector3 target, float speed)
+        {
+            if (!agent.isOnNavMesh) return;
+            agent.isStopped = false;
+            agent.speed = speed;
+            if ((agent.destination - target).sqrMagnitude > 0.04f) agent.SetDestination(target);
+        }
+
+        protected void Stop()
+        {
+            if (agent.isOnNavMesh) agent.isStopped = true;
+        }
+
+        protected bool Reached(float tolerance = 0.6f) =>
+            agent.isOnNavMesh && !agent.pathPending && agent.remainingDistance <= agent.stoppingDistance + tolerance;
+
+        protected void Wander()
+        {
+            if (Time.time >= nextWanderPick || Reached())
+            {
+                nextWanderPick = Time.time + Random.Range(5f, 10f);
+                Vector3 p = spawnPos + Random.insideUnitSphere * wanderRadius;
+                if (NavMesh.SamplePosition(p, out var hit, 3f, NavMesh.AllAreas)) wanderTarget = hit.position;
+            }
+            MoveTo(wanderTarget, walkSpeed);
+        }
+
+        protected void FacePlayer(float degreesPerSecond = 360f)
+        {
+            Vector3 d = PlayerFeet - transform.position;
+            d.y = 0f;
+            if (d.sqrMagnitude < 0.001f) return;
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(d),
+                degreesPerSecond * Time.deltaTime);
+        }
+
+        /// <summary>Instant move to a NavMesh point (teleport). Returns false if no NavMesh there.</summary>
+        protected bool TeleportTo(Vector3 position, bool facePlayer = true)
+        {
+            if (!NavMesh.SamplePosition(position, out var hit, 2.5f, NavMesh.AllAreas)) return false;
+            agent.Warp(hit.position);
+            if (facePlayer)
+            {
+                Vector3 d = PlayerFeet - hit.position;
+                d.y = 0f;
+                if (d.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(d);
+            }
+            return true;
+        }
+
+        // ---------- vision ----------
+
+        protected Vector3 Eyes => transform.position + Vector3.up * eyeHeight;
+
+        /// <summary>Player in front of it (view angle), close enough, and not hidden behind a wall.</summary>
+        protected bool CanSeePlayer() => CanSeePlayer(viewDistance, viewAngle);
+
+        protected bool CanSeePlayer(float distance, float angle)
+        {
+            var head = PlayerTracker.Head;
+            if (head == null) return false;
+            Vector3 to = head.position - Eyes;
+            if (to.magnitude > distance) return false;
+            Vector3 flat = new Vector3(to.x, 0f, to.z);
+            if (flat.sqrMagnitude > 0.01f && Vector3.Angle(transform.forward, flat) > angle * 0.5f) return false;
+            return HasLineOfSight(Eyes, head.position);
+        }
+
+        /// <summary>No wall between two points (the monster and the player themselves are ignored).</summary>
+        protected bool HasLineOfSight(Vector3 from, Vector3 to)
+        {
+            Vector3 dir = to - from;
+            float dist = dir.magnitude;
+            foreach (var hit in Physics.RaycastAll(from, dir / dist, dist, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (hit.transform.IsChildOf(transform)) continue;
+                if (hit.collider.GetComponentInParent<CharacterController>() != null) continue; // the player
+                if (hit.rigidbody != null && !hit.rigidbody.isKinematic) continue;             // small props
+                return false;
+            }
+            return true;
+        }
+
+        // ---------- catch / screamer ----------
+
+        protected virtual IEnumerator Catch()
+        {
+            catching = true;
+            state = "ATTAQUE";
+            OnCatchStart();
+            Stop();
+            agent.enabled = false;
+
+            var head = PlayerTracker.Head;
+            PlayerLock.Set(true, face);
+            sounds.PlayScreamer();
+
+            Vector3 flat = head != null ? new Vector3(head.forward.x, 0f, head.forward.z) : transform.forward;
+            if (flat.sqrMagnitude < 0.01f) flat = -transform.forward;
+            flat.Normalize();
+
+            // the face jumps in front of the eyes, shaking
+            float faceUp = face.position.y - transform.position.y;
+            for (float t = 0f; t < screamerDuration; t += Time.deltaTime)
+            {
+                if (head == null) break;
+                float lunge = Mathf.Lerp(faceDistance * 1.8f, faceDistance, Mathf.Clamp01(t / 0.12f));
+                Vector3 shake = Random.insideUnitSphere * 0.03f;
+                Vector3 facePoint = head.position + flat * lunge + shake;
+                transform.SetPositionAndRotation(facePoint - Vector3.up * faceUp, Quaternion.LookRotation(-flat));
+                yield return null;
+            }
+
+            // blackout, battery lost, the monster goes away
+            yield return ScreenFader.Instance.FadeOut(0.08f);
+            sounds.StopScreamer();
+            var lamp = PlayerTracker.Lamp;
+            if (lamp != null) lamp.DrainCells(cellsDrained);
+            transform.SetPositionAndRotation(spawnPos, spawnRot);
+            agent.enabled = true;
+            agent.Warp(spawnPos);
+            yield return new WaitForSeconds(0.5f);
+            PlayerLock.Set(false);
+            yield return ScreenFader.Instance.FadeIn(0.8f);
+
+            restUntil = Time.time + afterCatchRest;
+            catching = false;
+            OnCatchEnd();
+        }
+
+        protected virtual void OnCatchStart() { }
+        protected virtual void OnCatchEnd() { }
+
+        // ---------- debug ----------
+
+        private void OnGUI()
+        {
+            if (!showDebug) return;
+            int i = System.Array.IndexOf(FindObjectsByType<MonsterBase>(FindObjectsSortMode.InstanceID), this);
+            GUI.Label(new Rect(10f, 10f + 20f * i, 600f, 20f),
+                $"{name} : {state}   (distance {DistanceToPlayer:0.0} m, lampe {(PlayerTracker.IsLampOn ? "allumée" : "éteinte")})");
+        }
+
+        private void OnDrawGizmosSelected()
+        {
+            Gizmos.color = Color.yellow;
+            Vector3 eyes = transform.position + Vector3.up * eyeHeight;
+            Quaternion l = Quaternion.Euler(0f, -viewAngle * 0.5f, 0f), r = Quaternion.Euler(0f, viewAngle * 0.5f, 0f);
+            Gizmos.DrawLine(eyes, eyes + l * transform.forward * viewDistance);
+            Gizmos.DrawLine(eyes, eyes + r * transform.forward * viewDistance);
+            Gizmos.color = Color.red;
+            Gizmos.DrawWireSphere(transform.position, catchDistance);
+        }
+    }
+}
