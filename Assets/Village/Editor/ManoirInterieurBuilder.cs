@@ -5,7 +5,9 @@ using System.Text;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using TMPro;
 using UnityEngine.Rendering;
+using UnityEngine.UI;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
@@ -39,6 +41,8 @@ namespace LastLight.Village.EditorTools
         static Material matPapier, matLambris, matParquet, matPlafond;
         static float doorScale, doorYaw, openW, openH;
         static SceneLoader loader;
+        static MessageUI messageUI;
+        static Door porteBureau;
         static readonly StringBuilder rep = new StringBuilder();
 
         // ------------------------------------------------------------------ point d'entrée
@@ -57,6 +61,7 @@ namespace LastLight.Village.EditorTools
             loader = new GameObject("SceneLoader").AddComponent<SceneLoader>();
             new GameObject("XR Interaction Manager", typeof(XRInteractionManager));
 
+            Messages();
             MeasureDoor();
             BuildShell();
             Furnish();
@@ -109,7 +114,7 @@ namespace LastLight.Village.EditorTools
             SpawnDoor("Porte_SalleAManger", new Vector3(-1.25f, 0, 10.5f), 90, null);
             SpawnDoor("Porte_Bibliotheque", new Vector3(-1.25f, 0, 15.5f), 90, null);
             SpawnDoor("Porte_Chambre", new Vector3(1.25f, 0, 10.5f), 90, null);
-            SpawnDoor("Porte_Bureau", new Vector3(1.25f, 0, 15.5f), 90, null, locked: true);
+            porteBureau = SpawnDoor("Porte_Bureau", new Vector3(1.25f, 0, 15.5f), 90, null, locked: true);
         }
 
         static Op DoorOp(float at) => new Op(at, openW, openH);
@@ -199,7 +204,7 @@ namespace LastLight.Village.EditorTools
             Object.DestroyImmediate(inst);
         }
 
-        static void SpawnDoor(string name, Vector3 pos, float yaw, string sceneToLoad, bool locked = false)
+        static Door SpawnDoor(string name, Vector3 pos, float yaw, string sceneToLoad, bool locked = false)
         {
             var go = new GameObject(name); go.transform.SetParent(grpPortes, false);
             var inst = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(DoorPrefab), go.transform);
@@ -211,7 +216,7 @@ namespace LastLight.Village.EditorTools
             inst.transform.localScale = Vector3.one * doorScale;
 
             var leaf = inst.transform.Find("Door"); var frame = inst.transform.Find("Door_Frame");
-            if (leaf == null) { rep.AppendLine($"  ÉCHEC {name} : pas d'enfant « Door » dans le prefab"); return; }
+            if (leaf == null) { rep.AppendLine($"  ÉCHEC {name} : pas d'enfant « Door » dans le prefab"); return null; }
             var fb = BoundsOf(frame != null ? frame.gameObject : inst);
             inst.transform.position += new Vector3(-fb.center.x, -fb.min.y, -fb.center.z); // cadre centré, posé au sol
 
@@ -230,12 +235,111 @@ namespace LastLight.Village.EditorTools
             var so = new SerializedObject(door);
             so.FindProperty("hinge").objectReferenceValue = hinge;
             so.FindProperty("locked").boolValue = locked;
-            so.FindProperty("lockedMessage").stringValue = "It's locked.";
+            so.FindProperty("lockedMessage").stringValue = "It's locked. There must be a key somewhere...";
+            so.FindProperty("messageUI").objectReferenceValue = messageUI;
+            // sons 3D, posés sur la charnière (ils viennent de la porte)
+            so.FindProperty("openSound").objectReferenceValue = DoorAudio(hinge, "Son_Ouverture", ManoirSons.Grincement, 0.9f);
+            so.FindProperty("closeSound").objectReferenceValue = DoorAudio(hinge, "Son_Fermeture", ManoirSons.Fermeture, 1f);
+            so.FindProperty("lockedSound").objectReferenceValue = DoorAudio(hinge, "Son_Verrouillee", ManoirSons.Verrouillee, 1f);
             if (!string.IsNullOrEmpty(sceneToLoad)) { so.FindProperty("sceneToLoad").stringValue = sceneToLoad; so.FindProperty("sceneLoader").objectReferenceValue = loader; }
             so.ApplyModifiedPropertiesWithoutUndo();
 
             go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0));
             rep.AppendLine($"  {name} @ {pos} yaw {yaw}{(locked ? " (verrouillée)" : "")}{(sceneToLoad != null ? " -> " + sceneToLoad : "")}");
+            return door;
+        }
+
+        /// <summary>AudioSource spatialisée (3D) sur un enfant de la charnière : ne tourne pas avec le battant.</summary>
+        static AudioSource DoorAudio(Transform hinge, string n, AudioClip clip, float volume)
+        {
+            var t = new GameObject(n).transform; t.SetParent(hinge.parent, false);
+            t.localPosition = hinge.localPosition + Vector3.up * 1.1f;
+            var a = t.gameObject.AddComponent<AudioSource>();
+            a.clip = clip; a.volume = volume; a.playOnAwake = false;
+            a.spatialBlend = 1f; a.rolloffMode = AudioRolloffMode.Logarithmic; a.minDistance = 1f; a.maxDistance = 15f;
+            a.pitch = Random.Range(0.92f, 1.08f); // chaque porte grince un peu différemment
+            return a;
+        }
+
+        // ------------------------------------------------------------------ message à l'écran (porte verrouillée, clé trouvée)
+        static void Messages()
+        {
+            var go = new GameObject("Messages", typeof(RectTransform));
+            var canvas = go.AddComponent<Canvas>(); canvas.renderMode = RenderMode.WorldSpace;
+            go.AddComponent<CanvasScaler>().dynamicPixelsPerUnit = 10;
+            var rt = (RectTransform)go.transform; rt.sizeDelta = new Vector2(900, 200); rt.localScale = Vector3.one * 0.001f;
+            go.AddComponent<CanvasGroup>().alpha = 0f;
+            go.AddComponent<FollowHead>();
+
+            var txtGo = new GameObject("Texte", typeof(RectTransform)); txtGo.transform.SetParent(go.transform, false);
+            var trt = (RectTransform)txtGo.transform; trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one; trt.offsetMin = trt.offsetMax = Vector2.zero;
+            var tmp = txtGo.AddComponent<TextMeshProUGUI>();
+            tmp.fontSize = 56; tmp.alignment = TextAlignmentOptions.Center; tmp.color = new Color(0.95f, 0.88f, 0.75f);
+            tmp.textWrappingMode = TextWrappingModes.Normal; tmp.text = "";
+            // shader « overlay » : le texte reste lisible même si on est collé à un mur
+            var font = TMP_Settings.defaultFontAsset;
+            var ov = Shader.Find("TextMeshPro/Mobile/Distance Field Overlay");
+            if (font != null && ov != null)
+            {
+                string path = $"{Dir}/M_Manoir_TexteOverlay.mat";
+                var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (m == null) { m = new Material(font.material) { shader = ov }; AssetDatabase.CreateAsset(m, path); }
+                tmp.font = font; tmp.fontSharedMaterial = m;
+            }
+
+            messageUI = go.AddComponent<MessageUI>();
+            var so = new SerializedObject(messageUI);
+            so.FindProperty("label").objectReferenceValue = tmp;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // ------------------------------------------------------------------ clé du bureau (modèle PROVISOIRE en primitives)
+        /// <summary>
+        /// Clé ancienne faite de primitives, posée sur un meuble : la ramasser déverrouille la porte du bureau.
+        /// Provisoire : à remplacer par le modèle Blender de l'équipe (garder KeyItem + XRGrabInteractable sur la racine).
+        /// </summary>
+        static void PlaceKey(GameObject support, float dx, float dz)
+        {
+            if (support == null || porteBureau == null) { rep.AppendLine("  ÉCHEC clé : support ou porte du bureau manquant"); return; }
+            string mpath = $"{Dir}/M_Manoir_Cle.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(mpath);
+            if (mat == null) { mat = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(mat, mpath); }
+            mat.SetColor("_BaseColor", new Color(0.78f, 0.6f, 0.25f)); mat.SetFloat("_Metallic", 0.9f); mat.SetFloat("_Smoothness", 0.6f);
+            mat.EnableKeyword("_EMISSION"); mat.SetColor("_EmissionColor", new Color(0.35f, 0.24f, 0.06f)); // léger éclat pour la repérer dans le noir
+            mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            EditorUtility.SetDirty(mat);
+
+            var key = new GameObject("Cle_Bureau");
+            key.transform.SetParent(grpObjets, false);
+            void Part(PrimitiveType p, Vector3 pos, Vector3 scale, Vector3 euler)
+            {
+                var g = GameObject.CreatePrimitive(p); g.name = p.ToString();
+                g.transform.SetParent(key.transform, false);
+                g.transform.localPosition = pos; g.transform.localScale = scale; g.transform.localEulerAngles = euler;
+                g.GetComponent<Renderer>().sharedMaterial = mat;
+            }
+            // anneau (disque aplati), tige, deux dents (couchée à plat : axe X)
+            Part(PrimitiveType.Cylinder, new Vector3(-0.055f, 0, 0), new Vector3(0.045f, 0.004f, 0.045f), Vector3.zero);
+            Part(PrimitiveType.Cylinder, new Vector3(0.01f, 0, 0), new Vector3(0.008f, 0.05f, 0.008f), new Vector3(0, 0, 90));
+            Part(PrimitiveType.Cube, new Vector3(0.05f, 0, -0.012f), new Vector3(0.008f, 0.006f, 0.018f), Vector3.zero);
+            Part(PrimitiveType.Cube, new Vector3(0.035f, 0, -0.009f), new Vector3(0.006f, 0.006f, 0.012f), Vector3.zero);
+
+            MakeGrabbable(key);
+            var bc = key.GetComponent<BoxCollider>(); bc.size = Vector3.Max(bc.size, new Vector3(0.14f, 0.03f, 0.06f)); // plus facile à attraper
+            key.GetComponent<Rigidbody>().mass = 0.1f;
+
+            var ki = key.AddComponent<KeyItem>();
+            var so = new SerializedObject(ki);
+            so.FindProperty("door").objectReferenceValue = porteBureau;
+            so.FindProperty("messageUI").objectReferenceValue = messageUI;
+            so.FindProperty("pickupMessage").stringValue = "You found a key. The study door is unlocked.";
+            so.FindProperty("pickupSound").objectReferenceValue = ManoirSons.Cle;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            key.transform.rotation = support.transform.rotation * Quaternion.Euler(0, 25, 0);
+            var sb = BoundsOf(support);
+            SetBottomCenter(key, new Vector3(sb.center.x, sb.max.y + 0.005f, sb.center.z) + support.transform.right * dx + support.transform.forward * dz);
+            rep.AppendLine($"  Cle_Bureau sur {support.name} @ {key.transform.position:F2} -> déverrouille {porteBureau.name}");
         }
 
         // ------------------------------------------------------------------ meubles et objets
@@ -316,6 +420,7 @@ namespace LastLight.Village.EditorTools
             Center("Furnitures/Carpet_2x2", 6.3f, 10.5f, 0);
             var ch = AgainstWall("Furnitures/GothicCommode", 'N', 13, 4.8f);
             On("Props/brass_candleholder_b", ch, 0.25f, 0, true); On("Props/brass_vase_c", ch, -0.2f, 0, true);
+            PlaceKey(ch, 0.02f, 0.08f); // la clé du bureau est dans la chambre
             AgainstWall("Furnitures/GothicCabinet", 'S', 8, 6.2f);
             Center("Furnitures/Rockingchair", 3.0f, 9.0f, 150);
             AgainstWall("Furnitures/chinese_screen_panels", 'S', 8, 3.0f);
@@ -665,6 +770,22 @@ namespace LastLight.Village.EditorTools
                 n++;
             }
             Debug.Log($"[Manoir] Test : {n} portes basculées (les verrouillées restent fermées).");
+        }
+
+        [MenuItem("Last Light/Manoir intérieur/Test : clé du bureau (Play)")]
+        public static void TestKey()
+        {
+            if (!Application.isPlaying) { Debug.LogWarning("[Manoir] Lance d'abord le mode Play."); return; }
+            var door = Object.FindObjectsByType<Door>(FindObjectsSortMode.None).FirstOrDefault(d => d.name == "Porte_Bureau");
+            var key = Object.FindAnyObjectByType<KeyItem>();
+            if (door == null || key == null) { Debug.LogError("[Manoir] Test clé : porte ou clé introuvable."); return; }
+            var sons = string.Join(", ", door.GetComponentsInChildren<AudioSource>().Select(a => $"{a.name}={(a.clip != null ? a.clip.name : "VIDE")}"));
+
+            door.Toggle(door.transform.position + door.transform.forward);
+            bool avant = door.IsOpen;
+            key.PickUp();
+            door.Toggle(door.transform.position + door.transform.forward);
+            Debug.Log($"[Manoir] Test clé : sans clé ouverte={avant} | clé prise (active={key.gameObject.activeSelf}) | verrouillée={door.IsLocked} ouverte={door.IsOpen} | sons : {sons}");
         }
 
         // ------------------------------------------------------------------ lien village -> manoir

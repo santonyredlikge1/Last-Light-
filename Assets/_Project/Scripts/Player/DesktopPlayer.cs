@@ -10,7 +10,7 @@ namespace LastLight
     /// <summary>
     /// Joueur simple clavier/souris (sans casque) : déplacement ZQSD/WASD (touches physiques), souris pour regarder,
     /// Maj pour courir, Espace pour sauter, Échap pour libérer la souris (clic pour la reprendre).
-    /// E : ouvrir/fermer la porte visée (Door), ou ramasser/lâcher l'objet visé (XRGrabInteractable).
+    /// E : ouvrir/fermer la porte visée (Door), prendre une clé (KeyItem), ou ramasser/lâcher l'objet visé (XRGrabInteractable).
     /// Si un casque VR est actif, ce joueur se désactive et laisse la place au XR Origin ; sinon c'est l'inverse.
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
@@ -116,6 +116,9 @@ namespace LastLight
 
             var door = hit.collider.GetComponentInParent<Door>();
             if (door != null) { door.Toggle(transform.position); return; }
+
+            var key = hit.collider.GetComponentInParent<KeyItem>();
+            if (key != null) { key.PickUp(); return; }
 
             var grab = hit.collider.GetComponentInParent<XRGrabInteractable>();
             if (grab != null && grab.TryGetComponent(out Rigidbody rb)) PickUp(rb);
