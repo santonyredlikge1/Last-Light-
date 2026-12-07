@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 86290bcc57df4e56908a75c265346113
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - slamClip: {fileID: 8300000, guid: 5382db6885a6abe449c8173a8dc68ab1, type: 3}
+  - demonIntro: {instanceID: 0}
+  - sceneLoader: {instanceID: 0}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
