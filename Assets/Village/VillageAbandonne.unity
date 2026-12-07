@@ -36628,6 +36628,17 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 420150, guid: f3d5432b8ff8c7e4e9aab8ca88060e47, type: 3}
   m_PrefabInstance: {fileID: 350285886}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &350967845 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8779152366968990033, guid: 87b22e69c315f46438e232ddc9cc6544, type: 3}
+  m_PrefabInstance: {fileID: 2845829}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e2b0786d5d7b83a408378be2d459d395, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LastLight.DemonIntro
 --- !u!1001 &351972889
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -44772,6 +44783,72 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 495364, guid: 01643aaa7b23a2a45a76b3dc86715fab, type: 3}
   m_PrefabInstance: {fileID: 427723383}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &428222748
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 428222750}
+  - component: {fileID: 428222749}
+  m_Layer: 0
+  m_Name: Entree Sequence
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &428222749
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 428222748}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 86290bcc57df4e56908a75c265346113, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LastLight.ManorEntrance
+  slamDistance: 3
+  demonDistance: 6
+  exitDistance: 10
+  width: 4
+  height: 3.5
+  blackCurtain: 1
+  curtainWidth: 3
+  curtainHeight: 6
+  darkOnEnter: 1
+  slamClip: {fileID: 8300000, guid: 5382db6885a6abe449c8173a8dc68ab1, type: 3}
+  slamVolume: 1
+  turnOffAllLights: 1
+  fogDensity: 0.6
+  demonIntro: {fileID: 350967845}
+  hideBrokenMaterials: 1
+  nextScene: ManoirInterieur
+  sceneLoader: {fileID: 0}
+  dotSize: 0.08
+  dotHeight: 1.5
+  onSlam:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!4 &428222750
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 428222748}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 1.96, y: 1.066, z: 56.8}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &428272050
 GameObject:
   m_ObjectHideFlags: 0
@@ -54879,7 +54956,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 495872, guid: 3fd2fe4dce6b88f4e9f2fc1dcd085960, type: 3}
       propertyPath: m_LocalRotation.w
-      value: -1.62920685e-07
+      value: -0.00000016292068
       objectReference: {fileID: 0}
     - target: {fileID: 495872, guid: 3fd2fe4dce6b88f4e9f2fc1dcd085960, type: 3}
       propertyPath: m_LocalRotation.x
@@ -135325,6 +135402,7 @@ MonoBehaviour:
   cameraTransform: {fileID: 1358255153}
   xrOrigin: {fileID: 962280609}
   config: {fileID: 0}
+  spawnAtXROrigin: 1
   walkSpeed: 3
   runSpeed: 6
   jumpHeight: 1
@@ -157255,6 +157333,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LastLight.SceneLoader
   fadeGroup: {fileID: 0}
   fadeDuration: 0.6
+  fadeInDuration: 3
 --- !u!4 &1513589836
 Transform:
   m_ObjectHideFlags: 0
@@ -223766,3 +223845,4 @@ SceneRoots:
   - {fileID: 1513589836}
   - {fileID: 790100891}
   - {fileID: 492989173}
+  - {fileID: 428222750}
