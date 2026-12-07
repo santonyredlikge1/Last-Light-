@@ -203,6 +203,9 @@ namespace LastLight
 
         private void PickUp(Rigidbody rb)
         {
+            // Lets objects react like a VR grab (flashlight starts draining, collectibles are collected...).
+            rb.SendMessage("OnDesktopPickup", SendMessageOptions.DontRequireReceiver);
+            if (rb == null || !rb.gameObject.activeInHierarchy) return;
             held = rb;
             heldParent = rb.transform.parent;
             rb.isKinematic = true;

@@ -1,4 +1,6 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
@@ -24,9 +26,24 @@ namespace LastLight
         [SerializeField] private float lowBatteryThreshold = 0.15f;
         [SerializeField] private bool startOn = false;
 
+        [Header("Before the player picks it up")]
+        [Tooltip("The battery only starts draining once the player has picked the flashlight up.")]
+        [SerializeField] private bool drainOnlyAfterPickup = true;
+        [Tooltip("Pulsing glow around the flashlight until it is picked up, so it is easy to spot.")]
+        [SerializeField] private bool highlightUntilPickedUp = true;
+        [SerializeField] private Color highlightColor = new Color(1f, 0.8f, 0.45f);
+
+        [Header("Debug / demo: drain the battery by hand")]
+        [Tooltip("B on the right controller (VR) or B on the keyboard drains part of the battery (only once picked up).")]
+        [SerializeField] private bool debugDrainButton = true;
+        [Range(0.05f, 1f)] [SerializeField] private float drainStep = 0.25f;
+
         private XRGrabInteractable _grab;
         private float _battery;
         private float _baseIntensity = 1f;
+        private bool _pickedUp;
+        private Light _highlight;
+        private bool _keyboardHandledElsewhere;
 
         public float Battery01 => _battery / batterySeconds;
 
@@ -47,12 +64,56 @@ namespace LastLight
             }
         }
 
-        private void OnEnable() => _grab.activated.AddListener(OnActivated);
-        private void OnDisable() => _grab.activated.RemoveListener(OnActivated);
+        private void Start()
+        {
+            // The PC test player of the demon sandbox already drains with B: avoid draining twice.
+            _keyboardHandledElsewhere = FindAnyObjectByType<DesktopTestPlayer>() != null;
+            if (highlightUntilPickedUp && !_pickedUp)
+            {
+                var go = new GameObject("Highlight Glow");
+                go.transform.SetParent(transform, false);
+                go.transform.localPosition = Vector3.zero;
+                _highlight = go.AddComponent<Light>();
+                _highlight.type = LightType.Point;
+                _highlight.color = highlightColor;
+                _highlight.range = 1.6f;
+                _highlight.shadows = LightShadows.None;
+            }
+        }
+
+        private void OnEnable()
+        {
+            _grab.activated.AddListener(OnActivated);
+            _grab.selectEntered.AddListener(OnPickedUp);
+        }
+
+        private void OnDisable()
+        {
+            _grab.activated.RemoveListener(OnActivated);
+            _grab.selectEntered.RemoveListener(OnPickedUp);
+        }
+
+        private void OnPickedUp(SelectEnterEventArgs args) => MarkPickedUp();
+
+        /// <summary>Called by DesktopPlayer (PC test mode) when it picks the flashlight up.</summary>
+        private void OnDesktopPickup() => MarkPickedUp();
+
+        private void MarkPickedUp()
+        {
+            if (_pickedUp) return;
+            _pickedUp = true;
+            if (_highlight != null) Destroy(_highlight.gameObject);
+        }
 
         private void Update()
         {
+            if (_highlight != null) _highlight.intensity = 0.6f + 0.5f * Mathf.Sin(Time.time * 3f);
+            if (debugDrainButton && _pickedUp && DrainPressed()) DrainBattery(drainStep);
+
             if (spotLight == null || !spotLight.enabled) return;
+
+            // IF the player has not picked the flashlight up yet THEN it stays lit for free, ELSE it drains.
+            if (drainOnlyAfterPickup && !_pickedUp) return;
 
             _battery -= Time.deltaTime;
             if (_battery <= 0f)
@@ -82,6 +143,21 @@ namespace LastLight
                 spotLight.enabled = !spotLight.enabled;
                 if (clickSound != null) clickSound.Play();
             }
+        }
+
+        private bool DrainPressed()
+        {
+            var right = UnityEngine.InputSystem.XR.XRController.rightHand;
+            if (right != null && right.TryGetChildControl<ButtonControl>("secondaryButton") is ButtonControl b && b.wasPressedThisFrame)
+                return true;
+            return !_keyboardHandledElsewhere && Keyboard.current != null && Keyboard.current.bKey.wasPressedThisFrame;
+        }
+
+        /// <summary>Removes part of the battery (0-1). Reaching 0 triggers the dead flashlight / game over.</summary>
+        public void DrainBattery(float fraction)
+        {
+            _battery = Mathf.Max(0f, _battery - fraction * batterySeconds);
+            if (_battery <= 0f && spotLight != null && !spotLight.enabled && deadSound != null) deadSound.Play();
         }
 
         /// <summary>Call from a battery pickup (UnityEvent) to recharge.</summary>
