@@ -4,7 +4,7 @@ namespace LastLight
 {
     /// <summary>
     /// Gollum-like creature: crouched, lurches on all fours, VERY fast.
-    /// It only reacts inside a zone around it ("senseRadius", 4 m, in every direction, even behind it):
+    /// It only reacts inside a zone around it ("senseRadius", 5.3 m, in every direction, even behind it):
     /// IF the player is in the zone AND his flashlight is on (or he runs) THEN it screams and chases him;
     /// ELSE (farther than the zone, whatever the light) it ignores him and keeps prowling.
     /// It stops chasing as soon as the player leaves the zone or switches the light off.
@@ -18,7 +18,7 @@ namespace LastLight
         [Tooltip("Petit temps de réaction (cri) avant de foncer.")]
         [SerializeField] private float reactionTime = 0.45f;
         [Tooltip("Zone autour de lui (m, dans toutes les directions) : il ne réagit au joueur qu'à l'intérieur.")]
-        [SerializeField] private float senseRadius = 4f;
+        [SerializeField] private float senseRadius = 5.3f;
 
         private enum Mode { Wander, React, Chase }
         private Mode mode = Mode.Wander;
