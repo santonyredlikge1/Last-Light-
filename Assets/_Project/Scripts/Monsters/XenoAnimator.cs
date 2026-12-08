@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -33,6 +34,14 @@ namespace LastLight
         [SerializeField] private float clawMaxTime = 1.1f;
         [SerializeField] private float fade = 0.15f;
 
+        [Header("Screamer")]
+        [Tooltip("Ouverture de la mâchoire pendant le cri (degrés).")]
+        [SerializeField] private float jawOpen = 35f;
+        [Tooltip("Sortie de la mâchoire intérieure (mètres).")]
+        [SerializeField] private float innerJawOut = 0.22f;
+        [Tooltip("Pieds jamais sous le sol : marge (mètres).")]
+        [SerializeField] private float footPad = 0.02f;
+
         private NavMeshAgent agent;
         private MonsterBase brain;
         private Transform modelRoot;
@@ -44,6 +53,10 @@ namespace LastLight
         private bool wasCatching;
         private Vector3 lastPos;
         private float speed;
+        private Transform jaw, innerJaw;
+        private Transform[] feet;
+        private Vector3 modelBaseLocal;
+        private float lift;
 
         private void Awake()
         {
@@ -72,6 +85,11 @@ namespace LastLight
             rootBones = System.Array.FindAll(rootBones, t => t != null);
             rootRest = new Vector3[rootBones.Length];
             for (int i = 0; i < rootBones.Length; i++) rootRest[i] = modelRoot.InverseTransformPoint(rootBones[i].position);
+
+            jaw = RigUtil.First(modelRoot, new[] { "jaw" }, "end", "nub");
+            innerJaw = RigUtil.First(modelRoot, new[] { "proboscis" }, "top", "bot", "end", "nub");
+            feet = RigUtil.Find(modelRoot, new[] { "toe", "ankle" }).ToArray();
+            modelBaseLocal = modelRoot.localPosition;
 
             lastPos = transform.position;
             Play("idle", 0f);
@@ -144,6 +162,7 @@ namespace LastLight
 
         private void LateUpdate()
         {
+            modelRoot.localPosition = modelBaseLocal;
             // in place: keep the root bones above the monster, only their height comes from the clip
             for (int i = 0; i < rootBones.Length; i++)
             {
@@ -151,6 +170,31 @@ namespace LastLight
                 p.x = rootRest[i].x;
                 p.z = rootRest[i].z;
                 rootBones[i].position = modelRoot.TransformPoint(p);
+            }
+
+            if (brain != null && brain.IsCatching) Scream();
+
+            // never through the floor: the lowest toe stays on the ground
+            if (feet.Length > 0 && !(brain != null && brain.IsCatching))
+            {
+                float minY = float.MaxValue;
+                foreach (var f in feet) minY = Mathf.Min(minY, f.position.y);
+                float need = Mathf.Max(0f, transform.position.y + footPad - minY);
+                lift = need > lift ? need : Mathf.Lerp(lift, need, 1f - Mathf.Exp(-6f * Time.deltaTime));
+                modelRoot.position += Vector3.up * lift;
+            }
+        }
+
+        private void Scream()
+        {
+            float t = Time.time;
+            if (jaw != null)
+                jaw.rotation = Quaternion.AngleAxis(jawOpen + 6f * Mathf.Sin(t * 40f), transform.right) * jaw.rotation;
+            // the inner jaw shoots out toward the player's face, again and again
+            if (innerJaw != null)
+            {
+                float punch = Mathf.Pow(Mathf.Abs(Mathf.Sin(t * 7f)), 3f);
+                innerJaw.position += transform.forward * innerJawOut * punch;
             }
         }
     }

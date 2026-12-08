@@ -18,7 +18,7 @@ namespace LastLight
         [SerializeField] private float shriekPause = 1.5f;
         [Tooltip("Vitesse bonus juste après le cri (secondes).")]
         [SerializeField] private float rageDuration = 6f;
-        [SerializeField] private float rageSpeed = 5f;
+        [SerializeField] private float rageSpeed = 6.5f;
 
         private enum Mode { Hunt, GoToLure, Guard, Shriek }
         private Mode mode = Mode.Hunt;
@@ -28,12 +28,13 @@ namespace LastLight
 
         public override void ApplyDefaults()
         {
-            walkSpeed = 1.4f;
-            chaseSpeed = 3.4f; // runs (and claws, see XenoAnimator): faster than the player walking, slower than running
+            walkSpeed = 1.6f;
+            chaseSpeed = 5.2f; // runs and claws (XenoAnimator): much faster than the player walking, a bit slower than running
             viewDistance = 30f;
             viewAngle = 360f;
             eyeHeight = 1.9f;
             cellsDrained = 1;
+            screamerDuration = 2f; // long enough to see the face scream
         }
 
         private void OnEnable()

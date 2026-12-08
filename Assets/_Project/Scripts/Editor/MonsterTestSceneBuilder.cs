@@ -69,6 +69,8 @@ namespace LastLight.EditorTools
             public Color PlaceholderColor;
             /// <summary>Skin colour used when the model comes without a colour texture.</summary>
             public Color SkinColor = new Color(0.6f, 0.4f, 0.38f);
+            /// <summary>0 = matte, 1 = wet / glossy skin.</summary>
+            public float Smoothness = 0.35f;
         }
 
         private static readonly Spec[] Specs =
@@ -85,7 +87,8 @@ namespace LastLight.EditorTools
                 Spotted = new[] { Scream + "04_Evil_Screech.ogg" },
                 Screamer = new[] { Scream + "02_HighPitch_Scream_Reverb.mp3" },
                 PlaceholderColor = new Color(0.08f, 0.06f, 0.05f),
-                SkinColor = new Color(0.78f, 0.52f, 0.52f)
+                SkinColor = new Color(0.78f, 0.52f, 0.52f),
+                Smoothness = 0.4f // moist organ skin
             },
             new Spec
             {
@@ -97,10 +100,11 @@ namespace LastLight.EditorTools
                 Steps = new[] { Gen + "Gollum_Step_01.wav", Gen + "Gollum_Step_02.wav", Gen + "Gollum_Step_03.wav" },
                 StepDistance = 0.45f, StepVolume = 0.55f,
                 Growls = new[] { Gen + "Gollum_Gurgle.wav", Scream + "10_Monster_Cry_B.ogg" },
-                Spotted = new[] { Scream + "01_HighPitch_Scream.mp3" },
-                Screamer = new[] { Scream + "13_Monster_Attack_B.ogg" },
+                Spotted = new[] { Scream + "06_Spirit_Shout.wav" },
+                Screamer = new[] { Scream + "03_Horror_Scream_Long.mp3" }, // a real scream in the face
                 PlaceholderColor = new Color(0.35f, 0.33f, 0.28f),
-                SkinColor = new Color(0.55f, 0.3f, 0.27f) // raw flesh (the Sketchfab download has no colour texture)
+                SkinColor = new Color(0.55f, 0.3f, 0.27f), // raw flesh (only used without a colour texture)
+                Smoothness = 0.45f // wet flesh
             },
             new Spec
             {
@@ -111,12 +115,13 @@ namespace LastLight.EditorTools
                 AgentRadius = 0.45f, AgentHeight = 2.1f,
                 Steps = new[] { Sfx + "Step_Wood_01.wav", Sfx + "Step_Wood_02.wav", Sfx + "Step_Wood_03.wav" },
                 StepDistance = 0.8f, StepVolume = 0.6f, PitchMin = 1.05f, PitchMax = 1.25f,
-                Growls = new[] { Gen + "Spider_Hiss.wav", Sfx + "Demon_Talk_Growl_01.wav" },
-                Spotted = new[] { Scream + "04_Evil_Screech.ogg" },
+                Growls = new[] { Gen + "Spider_Hiss.wav", Scream + "09_Monster_Cry_A.ogg" },
+                Spotted = new[] { Scream + "07_Creature_Roar_A.ogg" },
                 Special = new[] { Gen + "Creature_Shriek.wav" },
-                Screamer = new[] { Scream + "12_Monster_Attack_A.ogg" },
+                Screamer = new[] { Scream + "04_Evil_Screech.ogg" }, // shrill alien screech in the face
                 PlaceholderColor = new Color(0.03f, 0.03f, 0.04f),
-                SkinColor = new Color(0.08f, 0.08f, 0.1f)
+                SkinColor = new Color(0.08f, 0.08f, 0.1f),
+                Smoothness = 0.6f // glossy black carapace
             },
             new Spec
             {
@@ -164,11 +169,11 @@ namespace LastLight.EditorTools
 
             // lighting: dark night, the flashlight matters
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.07f, 0.07f, 0.09f);
+            RenderSettings.ambientLight = new Color(0.1f, 0.095f, 0.11f);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Exponential;
             RenderSettings.fogColor = new Color(0.02f, 0.02f, 0.03f);
-            RenderSettings.fogDensity = 0.035f;
+            RenderSettings.fogDensity = 0.022f;
             RenderSettings.skybox = null; // black night sky
             var moon = new GameObject("Lune").AddComponent<Light>();
             moon.type = LightType.Directional;
@@ -178,6 +183,7 @@ namespace LastLight.EditorTools
             moon.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
 
             BuildArena(spec);
+            BuildHorrorLights();
             var xrOrigin = BuildPlayer();
             var lamp = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(FlashlightPath));
             if (lamp != null)
@@ -237,6 +243,63 @@ namespace LastLight.EditorTools
                 float yaw = rnd.Next(3) switch { 0 => 0f, 1 => 90f, _ => (float)rnd.NextDouble() * 180f };
                 w.transform.SetPositionAndRotation(p + Vector3.up * 1.1f, Quaternion.Euler(0f, yaw, 0f));
                 placed++;
+            }
+        }
+
+        /// <summary>
+        /// Horror lighting of the test room: a few hanging bulbs (warm, sick green, red), some flickering, and a cold light
+        /// above the monster's start, to see the textures. Only scenery: the monsters react to the flashlight, not to these.
+        /// </summary>
+        private static void BuildHorrorLights()
+        {
+            var parent = new GameObject("Lumières (ambiance)").transform;
+            var warm = new Color(1f, 0.62f, 0.32f);
+            var sick = new Color(0.62f, 0.9f, 0.7f);
+            var red = new Color(0.85f, 0.12f, 0.08f);
+            var cold = new Color(0.55f, 0.65f, 1f);
+            Bulb(parent, new Vector3(0f, 2.6f, 3f), warm, 2f, 8f, 0.15f, true);      // near the player
+            Bulb(parent, new Vector3(0f, 3.2f, 22f), sick, 4.5f, 11f, 0.08f, true);  // above the monster's start
+            Bulb(parent, new Vector3(-10f, 2.4f, 12f), red, 3f, 9f, 0.6f, false);
+            Bulb(parent, new Vector3(10f, 2.6f, 14f), warm, 2.5f, 9f, 0.35f, false);
+            Bulb(parent, new Vector3(-14f, 2.6f, -6f), warm, 1.8f, 8f, 0.2f, false);
+            Bulb(parent, new Vector3(14f, 2.6f, -4f), sick, 1.8f, 8f, 0f, false);
+            Bulb(parent, new Vector3(0f, 2.6f, -14f), cold, 2f, 9f, 0.45f, false);
+            Bulb(parent, new Vector3(-7f, 2.6f, 27f), red, 2.2f, 8f, 0.3f, false);
+            Bulb(parent, new Vector3(8f, 2.6f, 27f), warm, 2.2f, 8f, 0f, false);
+        }
+
+        private static void Bulb(Transform parent, Vector3 pos, Color color, float intensity, float range, float flicker, bool shadows)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            go.name = "Ampoule";
+            UnityEngine.Object.DestroyImmediate(go.GetComponent<Collider>());
+            go.transform.SetParent(parent);
+            go.transform.position = pos;
+            go.transform.localScale = Vector3.one * 0.12f;
+            string key = "Ampoule_" + ColorUtility.ToHtmlStringRGB(color);
+            string path = $"{OutFolder}/Generated/{key}.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
+                mat.SetColor("_BaseColor", color);
+                mat.EnableKeyword("_EMISSION");
+                mat.SetColor("_EmissionColor", color * 2f);
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            go.GetComponent<Renderer>().sharedMaterial = mat;
+
+            var light = new GameObject("Lumière").AddComponent<Light>();
+            light.transform.SetParent(go.transform, false);
+            light.type = LightType.Point;
+            light.color = color;
+            light.intensity = intensity;
+            light.range = range;
+            light.shadows = shadows ? LightShadows.Soft : LightShadows.None;
+            if (flicker > 0f)
+            {
+                var f = go.AddComponent<HorrorLightFlicker>();
+                SetFloat(f, "amount", flicker);
             }
         }
 
@@ -572,10 +635,10 @@ namespace LastLight.EditorTools
             }
 
             mat.SetFloat("_Metallic", 0f);
-            mat.SetFloat("_Smoothness", 0.12f);
-            // matte skin: no white highlights / reflections under the flashlight
-            mat.SetFloat("_SpecularHighlights", 0f);
-            mat.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
+            // wet / glossy skin shows the relief under the lights (no emission: it never glows by itself)
+            mat.SetFloat("_Smoothness", spec.Smoothness);
+            mat.SetFloat("_SpecularHighlights", 1f);
+            mat.DisableKeyword("_SPECULARHIGHLIGHTS_OFF");
             mat.SetFloat("_EnvironmentReflections", 0f);
             mat.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
             mat.DisableKeyword("_EMISSION");

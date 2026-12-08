@@ -34,6 +34,8 @@ namespace LastLight
             cellsDrained = 2;
             wanderRadius = 15f;
             darkSightDistance = 4f;
+            faceDistance = 0.6f;
+            screamerDuration = 2f; // long enough to see the face scream // a bit further: the whole screaming face is visible
         }
 
         protected override void Think()

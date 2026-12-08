@@ -39,6 +39,9 @@ namespace LastLight
         [SerializeField] protected float afterCatchRest = 4f;
         [Tooltip("Point du visage (optionnel) : sert à centrer le screamer et la caméra PC.")]
         [SerializeField] protected Transform face;
+        [Tooltip("Lumière qui éclaire le visage du monstre pendant le screamer (pour bien le voir).")]
+        [SerializeField] protected float screamerLightIntensity = 3.5f;
+        [SerializeField] protected Color screamerLightColor = new Color(1f, 0.88f, 0.78f);
 
         [Header("Test")]
         [SerializeField] protected bool showDebug = true;
@@ -236,6 +239,7 @@ namespace LastLight
             }
             finally
             {
+                RemoveScreamerLight();
                 if (PlayerLock.IsLocked) PlayerLock.Set(false);
                 if (ScreenFader.Instance != null) ScreenFader.Instance.StartFadeIn(0.3f);
                 catching = false;
@@ -262,16 +266,32 @@ namespace LastLight
             // the face jumps in front of the eyes, shaking
             // (the face can be anywhere on the body: a head bone in front, low for a spider...)
             transform.rotation = Quaternion.LookRotation(-flat);
-            Vector3 faceOffset = face.position - transform.position;
+            // a light between the eyes and the face: the face is well lit during the screamer
+            if (screamerLight == null && screamerLightIntensity > 0f)
+            {
+                screamerLight = new GameObject("Screamer Light").AddComponent<Light>();
+                screamerLight.type = LightType.Point;
+                screamerLight.range = 2.5f;
+                screamerLight.color = screamerLightColor;
+                screamerLight.shadows = LightShadows.None;
+            }
             for (float t = 0f; t < screamerDuration; t += Time.deltaTime)
             {
                 if (head == null) break;
                 float lunge = Mathf.Lerp(faceDistance * 1.8f, faceDistance, Mathf.Clamp01(t / 0.12f));
                 Vector3 shake = Random.insideUnitSphere * 0.03f;
                 Vector3 facePoint = head.position + flat * lunge + shake;
+                // the face moves with the attack animation (mouth, head): follow it every frame
+                Vector3 faceOffset = face.position - transform.position;
                 transform.SetPositionAndRotation(facePoint - faceOffset, Quaternion.LookRotation(-flat));
+                if (screamerLight != null)
+                {
+                    screamerLight.transform.position = head.position + flat * (lunge * 0.35f) + Vector3.up * 0.2f;
+                    screamerLight.intensity = screamerLightIntensity * Random.Range(0.85f, 1.1f);
+                }
                 yield return null;
             }
+            RemoveScreamerLight();
 
             // blackout, battery lost, the monster goes away
             yield return ScreenFader.Instance.FadeOut(0.08f);
@@ -288,6 +308,14 @@ namespace LastLight
             restUntil = Time.time + afterCatchRest;
             catching = false;
             OnCatchEnd();
+        }
+
+        private Light screamerLight;
+
+        private void RemoveScreamerLight()
+        {
+            if (screamerLight != null) Destroy(screamerLight.gameObject);
+            screamerLight = null;
         }
 
         protected virtual void OnCatchStart() { }

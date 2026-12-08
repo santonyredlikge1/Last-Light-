@@ -53,6 +53,11 @@ namespace LastLight
         private float speed, phase;
         private bool ok;
         private Animator animator;
+        private MonsterBase brain;
+        private Transform jaw;
+        [Header("Screamer")]
+        [Tooltip("Ouverture de la mâchoire pendant le cri (degrés).")]
+        [SerializeField] private float jawOpen = 32f;
         private Transform[] posed;
         private Quaternion[] restRot;
 
@@ -105,7 +110,9 @@ namespace LastLight
 
             // without a playing Animator nothing resets the bones each frame: keep the rest pose to start from
             animator = modelRoot.GetComponent<Animator>();
-            posed = new[] { hips, chest, head, leftArm, leftFore, leftHand, rightArm, rightFore, rightHand,
+            brain = GetComponent<MonsterBase>();
+            jaw = RigUtil.First(modelRoot, new[] { "jaw" }, "ctrl", "control", "ik", "target", "end", "nub", "global");
+            posed = new[] { hips, chest, head, jaw, leftArm, leftFore, leftHand, rightArm, rightFore, rightHand,
                             leftThigh, leftCalf, leftFoot, rightThigh, rightCalf, rightFoot }.Where(t => t != null).Distinct().ToArray();
             restRot = posed.Select(t => t.localRotation).ToArray();
         }
@@ -240,11 +247,43 @@ namespace LastLight
             float ahead = Vector3.Dot((hips.position + chest.position) * 0.5f - transform.position, fwd);
             modelRoot.position -= fwd * ahead;
 
+            // screamer: it jumps on the player, grabs his head with both hands and screams, mouth wide open
+            if (brain != null && brain.IsCatching && PlayerTracker.Head != null)
+            {
+                Scream(PlayerTracker.Head);
+                PlaceLimb(rightThigh, rightCalf, rightFoot, phase, 1f, false, groundY, strideLen);
+                PlaceLimb(leftThigh, leftCalf, leftFoot, phase + Mathf.PI, -1f, false, groundY, strideLen);
+                return;
+            }
+
             // 4) hands and feet on the ground, diagonal gait (left hand with right foot)
             PlaceLimb(leftArm, leftFore, leftHand, phase, -1f, true, groundY, strideLen);
             PlaceLimb(rightArm, rightFore, rightHand, phase + Mathf.PI, 1f, true, groundY, strideLen);
             PlaceLimb(rightThigh, rightCalf, rightFoot, phase, 1f, false, groundY, strideLen);
             PlaceLimb(leftThigh, leftCalf, leftFoot, phase + Mathf.PI, -1f, false, groundY, strideLen);
+        }
+
+        private void Scream(Transform player)
+        {
+            Vector3 right = transform.right, up = transform.up;
+            float t = Time.time;
+            // head shaking with rage
+            if (head != null)
+                head.rotation = Quaternion.Euler(Random.Range(-4f, 4f), Random.Range(-6f, 6f), Random.Range(-5f, 5f)) * head.rotation;
+            // mouth wide open, trembling
+            if (jaw != null)
+                jaw.rotation = Quaternion.AngleAxis(jawOpen + 6f * Mathf.Sin(t * 45f), right) * jaw.rotation;
+            // hands on each side of the player's head, elbows out
+            float len = armLen;
+            for (int i = 0; i < 2; i++)
+            {
+                bool left = i == 0;
+                Transform a = left ? leftArm : rightArm, b = left ? leftFore : rightFore, c = left ? leftHand : rightHand;
+                float side = left ? -1f : 1f;
+                Vector3 grip = player.position + right * side * 0.17f - up * 0.04f + Random.insideUnitSphere * 0.01f;
+                Vector3 pole = a.position + right * side * len - up * len * 0.4f;
+                TwoBoneIK(a, b, c, grip, pole);
+            }
         }
 
         private void PlaceLimb(Transform a, Transform b, Transform c, float ph, float side, bool arm, float groundY, float strideLen)
