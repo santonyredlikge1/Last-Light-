@@ -70,9 +70,15 @@ namespace LastLight
                     Debug.Log($"[SpiderLegs] {name} : modèle retourné de 180° (il regardait en arrière).");
             }
 
-            IEnumerable<Transform> tips = legTips != null && legTips.Length > 0 && legTips.All(t => t != null)
-                ? (IEnumerable<Transform>)legTips : FindTips();
+            bool manual = legTips != null && legTips.Length > 0 && legTips.All(t => t != null);
+            IEnumerable<Transform> tips = manual ? (IEnumerable<Transform>)legTips : FindTips(0.3f, 0.2f);
             foreach (var tip in tips) AddLeg(tip);
+            if (!manual && legs.Count < 4)
+            {
+                // second try, more tolerant (legs higher / closer to the body)
+                legs.Clear();
+                foreach (var tip in FindTips(0.55f, 0.08f)) AddLeg(tip);
+            }
             AssignGroups();
             lastPos = transform.position;
 
@@ -81,7 +87,12 @@ namespace LastLight
                           string.Join(", ", legs.Select(l => string.Join(">", l.chain.Select(b => b.name)))));
             if (legs.Count == 0)
             {
-                Debug.LogWarning($"[SpiderLegs] {name} : aucune patte trouvée, pas d'animation des pattes.");
+                int skinned = GetComponentsInChildren<SkinnedMeshRenderer>().Length;
+                int meshes = GetComponentsInChildren<MeshRenderer>().Length;
+                Debug.LogWarning($"[SpiderLegs] {name} : aucune patte trouvée. Maillages avec squelette (Skinned) : {skinned}, " +
+                                 $"maillages rigides : {meshes}, os : {(boneSet != null ? boneSet.Count : 0)}. " +
+                                 (skinned == 0 ? "Le FBX n'a pas gardé son squelette : il faut le refaire (Blender)." :
+                                  "Os : " + string.Join(", ", boneSet.Take(60).Select(b => b.name))));
                 enabled = false;
             }
         }
@@ -94,7 +105,7 @@ namespace LastLight
         // ---------- detection ----------
 
         /// <summary>Leaf bones close to the ground and away from the body centre = feet.</summary>
-        private List<Transform> FindTips()
+        private List<Transform> FindTips(float lowFraction, float spreadFraction)
         {
             var bones = boneSet = new HashSet<Transform>();
             foreach (var smr in GetComponentsInChildren<SkinnedMeshRenderer>())
@@ -105,8 +116,8 @@ namespace LastLight
 
             Bounds bb = new Bounds(bones.First().position, Vector3.zero);
             foreach (var b in bones) bb.Encapsulate(b.position);
-            float low = bb.min.y + bb.size.y * 0.3f;
-            float minSpread = Mathf.Max(bb.size.x, bb.size.z) * 0.2f;
+            float low = bb.min.y + bb.size.y * lowFraction;
+            float minSpread = Mathf.Max(bb.size.x, bb.size.z) * spreadFraction;
 
             var result = new List<Transform>();
             foreach (var b in bones)

@@ -65,7 +65,7 @@ namespace LastLight
         {
             locked = isLocked;
             lockFocus = focus;
-            if (isLocked && held != null) Drop();
+            // the held object (flashlight...) stays in the hand during cutscenes / monster attacks
         }
 
         private IEnumerator Start()
@@ -208,6 +208,14 @@ namespace LastLight
 
             var grab = hit.collider.GetComponentInParent<XRGrabInteractable>();
             if (grab != null && grab.TryGetComponent(out Rigidbody rb)) PickUp(rb);
+        }
+
+        /// <summary>Puts an object in the hand (e.g. the flashlight at the start of a test scene).</summary>
+        public void Hold(Rigidbody rb)
+        {
+            if (rb == null || held == rb) return;
+            if (held != null) Drop();
+            PickUp(rb);
         }
 
         private void PickUp(Rigidbody rb)

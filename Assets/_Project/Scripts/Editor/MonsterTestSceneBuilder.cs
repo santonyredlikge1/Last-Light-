@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Unity.AI.Navigation;
@@ -37,7 +38,12 @@ namespace LastLight.EditorTools
             }
         }
         private const string ModelsRoot = "Assets/Monsters";
-        private const string XrOriginPath = "Assets/Samples/XR Interaction Toolkit/3.7.0/Starter Assets/Prefabs/XR Origin (XR Rig).prefab";
+        // the XR Origin prefab moved on main (out of Samples): try both places
+        private static readonly string[] XrOriginPaths =
+        {
+            "Assets/Samples/XR Interaction Toolkit/3.7.0/Starter Assets/Prefabs/XR Origin (XR Rig).prefab",
+            "Assets/XR Interaction Toolkit/3.7.0/Starter Assets/Prefabs/XR Origin (XR Rig).prefab",
+        };
         private const string FlashlightPath = "Assets/_Project/Prefabs/Interactables/Flashlight.prefab";
         private const string Gen = "Assets/_Project/Audio/Generated/Monsters/";
         private const string Scream = "Assets/_Project/Audio/Scream/";
@@ -167,6 +173,8 @@ namespace LastLight.EditorTools
             {
                 lamp.transform.position = new Vector3(0f, 0.1f, 1f);
                 if (lamp.GetComponent<PlaceInFrontOfPlayer>() == null) lamp.AddComponent<PlaceInFrontOfPlayer>();
+                // test: infinite battery, and on PC the lamp starts in the hand, lit
+                if (lamp.GetComponent<TestLampStart>() == null) lamp.AddComponent<TestLampStart>();
             }
             else Debug.LogWarning("Lampe introuvable : " + FlashlightPath);
 
@@ -236,13 +244,13 @@ namespace LastLight.EditorTools
         private static GameObject BuildPlayer()
         {
             GameObject xr = null;
-            var xrPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(XrOriginPath);
+            var xrPrefab = XrOriginPaths.Select(AssetDatabase.LoadAssetAtPath<GameObject>).FirstOrDefault(g => g != null);
             if (xrPrefab != null)
             {
                 xr = (GameObject)PrefabUtility.InstantiatePrefab(xrPrefab);
                 xr.tag = "Player";
             }
-            else Debug.LogWarning("XR Origin introuvable : " + XrOriginPath);
+            else Debug.LogWarning("XR Origin introuvable : " + string.Join(" ou ", XrOriginPaths));
 
             var pc = new GameObject("Joueur") { tag = "Player" };
             var cc = pc.AddComponent<CharacterController>();
@@ -369,6 +377,7 @@ namespace LastLight.EditorTools
             var model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(modelPath));
             model.transform.SetParent(visual, false);
             modelRoot = model.transform;
+            RebuildMaterials(spec, model);
             Debug.Log($"[Monstres] {spec.Name} : modèle {modelPath}");
 
             // animation: play the model's own clip(s) in a loop
@@ -400,6 +409,117 @@ namespace LastLight.EditorTools
                 model.transform.position -= offset;
             }
             return visual;
+        }
+
+        // ---------------- materials ----------------
+
+        private enum TexKind { None, Base, Normal, Emissive }
+
+        private static TexKind KindOf(string texPath)
+        {
+            string n = RigUtil.Norm(Path.GetFileNameWithoutExtension(texPath));
+            if (n.Contains("normal") || n.Contains("nrm") || n.EndsWith("nor")) return TexKind.Normal;
+            if (n.Contains("emiss") || n.Contains("emit") || n.Contains("glow")) return TexKind.Emissive;
+            if (n.Contains("basecolor") || n.Contains("albedo") || n.Contains("diffuse") || n.Contains("color")
+                || n.Contains("colour") || n.Contains("diff") || n.Contains("col")) return TexKind.Base;
+            if (n.Contains("rough") || n.Contains("metal") || n.Contains("occlusion") || n.Contains("ao") || n.Contains("spec")
+                || n.Contains("height") || n.Contains("disp") || n.Contains("opacity")) return TexKind.None;
+            return TexKind.Base; // a lone texture with an unknown name: most likely the colour
+        }
+
+        /// <summary>
+        /// Rebuilds clean URP Lit materials for the monster from the textures found next to the model
+        /// (Sketchfab FBX often come with wrong materials: normal map used as colour = bluish, or emission on = glowing).
+        /// Colour texture -> Base Map, normal map -> Normal Map, never any emission (a monster must not glow in the dark).
+        /// </summary>
+        private static void RebuildMaterials(Spec spec, GameObject model)
+        {
+            string folder = $"{ModelsRoot}/{spec.Folder}";
+            var textures = AssetDatabase.FindAssets("t:Texture2D", new[] { folder })
+                .Select(AssetDatabase.GUIDToAssetPath).Distinct().ToList();
+            var byKind = textures.GroupBy(KindOf).ToDictionary(g => g.Key, g => g.ToList());
+            List<string> Of(TexKind k) => byKind.TryGetValue(k, out var l) ? l : new List<string>();
+
+            // normal maps must be imported as normal maps
+            foreach (var t in Of(TexKind.Normal))
+                if (AssetImporter.GetAtPath(t) is TextureImporter ti && ti.textureType != TextureImporterType.NormalMap)
+                {
+                    ti.textureType = TextureImporterType.NormalMap;
+                    ti.SaveAndReimport();
+                }
+
+            Debug.Log($"[Monstres] {spec.Name} : textures trouvées : couleur={Of(TexKind.Base).Count}, normal={Of(TexKind.Normal).Count}, " +
+                      $"émission={Of(TexKind.Emissive).Count} (ignorée) ; " + string.Join(", ", textures.Select(Path.GetFileName)));
+
+            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            var made = new Dictionary<string, Material>();
+            foreach (var r in model.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    var orig = mats[i];
+                    string key = orig != null ? orig.name : "Default";
+                    if (!made.TryGetValue(key, out var mat))
+                    {
+                        mat = MakeMaterial(spec, shader, orig, key, Pick(Of(TexKind.Base), key), Pick(Of(TexKind.Normal), key));
+                        made[key] = mat;
+                    }
+                    mats[i] = mat;
+                }
+                r.sharedMaterials = mats;
+            }
+        }
+
+        /// <summary>The texture whose name matches the material name, else the only / first one.</summary>
+        private static string Pick(List<string> paths, string materialName)
+        {
+            if (paths.Count == 0) return null;
+            string m = RigUtil.Norm(materialName).Replace("material", "").Replace("mat", "");
+            if (m.Length >= 2)
+            {
+                var match = paths.FirstOrDefault(p => RigUtil.Norm(Path.GetFileNameWithoutExtension(p)).Contains(m));
+                if (match != null) return match;
+            }
+            return paths[0];
+        }
+
+        private static Material MakeMaterial(Spec spec, Shader shader, Material orig, string key, string basePath, string normalPath)
+        {
+            string safe = new string(key.Where(char.IsLetterOrDigit).ToArray());
+            string path = $"{OutFolder}/Generated/{spec.Folder}_{safe}.mat";
+            AssetDatabase.DeleteAsset(path);
+            var mat = new Material(shader);
+
+            Color color = Color.white;
+            if (basePath == null && orig != null)
+                color = orig.HasProperty("_BaseColor") ? orig.GetColor("_BaseColor") : orig.HasProperty("_Color") ? orig.color : Color.gray;
+            color.a = 1f;
+            mat.SetColor("_BaseColor", color);
+            mat.color = color;
+
+            var baseTex = basePath != null ? AssetDatabase.LoadAssetAtPath<Texture2D>(basePath) : null;
+            if (baseTex == null && orig != null && orig.HasProperty("_BaseMap")) baseTex = orig.GetTexture("_BaseMap") as Texture2D;
+            if (baseTex == null && orig != null && orig.HasProperty("_MainTex")) baseTex = orig.GetTexture("_MainTex") as Texture2D;
+            if (baseTex != null) { mat.SetTexture("_BaseMap", baseTex); mat.mainTexture = baseTex; }
+
+            var normal = normalPath != null ? AssetDatabase.LoadAssetAtPath<Texture2D>(normalPath) : null;
+            if (normal != null)
+            {
+                mat.SetTexture("_BumpMap", normal);
+                mat.EnableKeyword("_NORMALMAP");
+            }
+
+            mat.SetFloat("_Metallic", 0f);
+            mat.SetFloat("_Smoothness", 0.35f);
+            mat.DisableKeyword("_EMISSION");
+            mat.SetColor("_EmissionColor", Color.black);
+            mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+
+            AssetDatabase.CreateAsset(mat, path);
+            Debug.Log($"[Monstres] {spec.Name} : matériau {key} -> couleur={(baseTex != null ? baseTex.name : "aucune (couleur unie)")}, " +
+                      $"normal={(normal != null ? normal.name : "aucune")}");
+            return mat;
         }
 
         private static string FindModel(string folder)

@@ -23,6 +23,10 @@ namespace LastLight
         [Range(0f, 1f)]
         [SerializeField] private float lowBatteryThreshold = 0.15f;
         [SerializeField] private bool startOn = false;
+        [Tooltip("Phase de test : la batterie ne baisse jamais (ni avec le temps, ni quand un monstre attrape le joueur).")]
+        [SerializeField] private bool infiniteBattery = false;
+
+        public bool InfiniteBattery { get => infiniteBattery; set => infiniteBattery = value; }
 
         private XRGrabInteractable _grab;
         private float _battery;
@@ -54,7 +58,7 @@ namespace LastLight
 
         private void Update()
         {
-            if (spotLight == null || !spotLight.enabled) return;
+            if (spotLight == null || !spotLight.enabled || infiniteBattery) return;
 
             _battery -= Time.deltaTime;
             if (_battery <= 0f)
@@ -71,6 +75,12 @@ namespace LastLight
         }
 
         private void OnActivated(ActivateEventArgs args) => Toggle();
+
+        /// <summary>Turns the light on or off without the click sound (e.g. lamp already on at the start of a test).</summary>
+        public void SetOn(bool on)
+        {
+            if (spotLight != null && (_battery > 0f || infiniteBattery)) spotLight.enabled = on;
+        }
 
         /// <summary>Same as the trigger on the held flashlight (used by the PC player, key F).</summary>
         public void Toggle()
@@ -95,6 +105,7 @@ namespace LastLight
         /// </summary>
         public void DrainCells(int cells, int totalCells = 4)
         {
+            if (infiniteBattery) return;
             _battery = Mathf.Max(0f, _battery - batterySeconds * cells / Mathf.Max(1, totalCells));
             if (_battery <= 0f && spotLight != null && spotLight.enabled)
             {
