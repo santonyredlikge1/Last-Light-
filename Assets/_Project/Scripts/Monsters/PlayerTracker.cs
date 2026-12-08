@@ -56,12 +56,19 @@ namespace LastLight
 
         public static bool IsLampOn => Lamp != null && Lamp.IsOn;
 
+        private static DesktopPlayer cachedPc;
+        private static int pcSearchFrame = -1000;
+
         public static bool IsPcMode
         {
             get
             {
-                var pc = Object.FindAnyObjectByType<DesktopPlayer>();
-                return pc != null && pc.isActiveAndEnabled;
+                if (cachedPc == null && Time.frameCount - pcSearchFrame > 60)
+                {
+                    pcSearchFrame = Time.frameCount;
+                    cachedPc = Object.FindAnyObjectByType<DesktopPlayer>();
+                }
+                return cachedPc != null && cachedPc.isActiveAndEnabled;
             }
         }
 

@@ -54,6 +54,9 @@ namespace LastLight
         private Vector3 wanderTarget;
         private float nextWanderPick;
 
+        /// <summary>Point used for the screamer (a head bone of the model).</summary>
+        public Transform Face { get => face; set => face = value; }
+
         protected bool IsBusy => catching || Time.time < restUntil;
         protected Vector3 PlayerFeet => PlayerTracker.Feet;
         protected float DistanceToPlayer
@@ -224,14 +227,16 @@ namespace LastLight
             flat.Normalize();
 
             // the face jumps in front of the eyes, shaking
-            float faceUp = face.position.y - transform.position.y;
+            // (the face can be anywhere on the body: a head bone in front, low for a spider...)
+            transform.rotation = Quaternion.LookRotation(-flat);
+            Vector3 faceOffset = face.position - transform.position;
             for (float t = 0f; t < screamerDuration; t += Time.deltaTime)
             {
                 if (head == null) break;
                 float lunge = Mathf.Lerp(faceDistance * 1.8f, faceDistance, Mathf.Clamp01(t / 0.12f));
                 Vector3 shake = Random.insideUnitSphere * 0.03f;
                 Vector3 facePoint = head.position + flat * lunge + shake;
-                transform.SetPositionAndRotation(facePoint - Vector3.up * faceUp, Quaternion.LookRotation(-flat));
+                transform.SetPositionAndRotation(facePoint - faceOffset, Quaternion.LookRotation(-flat));
                 yield return null;
             }
 

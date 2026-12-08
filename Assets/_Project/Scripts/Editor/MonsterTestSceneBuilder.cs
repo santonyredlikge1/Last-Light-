@@ -30,6 +30,7 @@ namespace LastLight.EditorTools
         private const string Sfx = "Assets/_Project/Audio/SFX/";
 
         private enum Fit { Height, Length }
+        private enum BoneAnim { None, SpiderLegs, Crawl }
 
         private class Spec
         {
@@ -37,6 +38,8 @@ namespace LastLight.EditorTools
             public Type Brain;
             public MonsterGait.Style Gait;
             public float GaitFullSpeed;
+            public float GaitAmountWithModel = 1f;
+            public BoneAnim Bones;
             public Fit FitMode;
             public float Size;
             public float AgentRadius, AgentHeight;
@@ -52,6 +55,7 @@ namespace LastLight.EditorTools
             {
                 Name = "Araignee", Folder = "Spider", Scene = "Test_Araignee", Brain = typeof(SpiderMonster),
                 Gait = MonsterGait.Style.InsectCrawl, GaitFullSpeed = 4.5f, FitMode = Fit.Length, Size = 1.8f,
+                Bones = BoneAnim.SpiderLegs, GaitAmountWithModel = 0.6f,
                 AgentRadius = 0.6f, AgentHeight = 0.8f,
                 Steps = new[] { Gen + "Spider_Skitter_01.wav", Gen + "Spider_Skitter_02.wav", Gen + "Spider_Skitter_03.wav", Gen + "Spider_Skitter_04.wav" },
                 StepDistance = 0.3f, StepVolume = 0.5f,
@@ -63,8 +67,10 @@ namespace LastLight.EditorTools
             new Spec
             {
                 Name = "Gollum", Folder = "Gollum", Scene = "Test_Gollum", Brain = typeof(GollumMonster),
-                Gait = MonsterGait.Style.Gollum, GaitFullSpeed = 7f, FitMode = Fit.Height, Size = 1.3f,
-                AgentRadius = 0.4f, AgentHeight = 1.3f,
+                // Size = standing height of the model; it then runs crouched on all fours (about 0.9 m high)
+                Gait = MonsterGait.Style.Gollum, GaitFullSpeed = 7f, FitMode = Fit.Height, Size = 1.7f,
+                Bones = BoneAnim.Crawl, GaitAmountWithModel = 0.5f,
+                AgentRadius = 0.4f, AgentHeight = 1.0f,
                 Steps = new[] { Gen + "Gollum_Step_01.wav", Gen + "Gollum_Step_02.wav", Gen + "Gollum_Step_03.wav" },
                 StepDistance = 0.45f, StepVolume = 0.55f,
                 Growls = new[] { Gen + "Gollum_Gurgle.wav", Scream + "10_Monster_Cry_B.ogg" },
@@ -100,17 +106,26 @@ namespace LastLight.EditorTools
             },
         };
 
-        [MenuItem("Last Light/Monstres/Créer les scènes de test")]
-        public static void BuildAll()
+        [MenuItem("Last Light/Monstres/Créer les scènes de test (toutes)")]
+        public static void BuildAll() => BuildSome(Specs);
+
+        [MenuItem("Last Light/Monstres/Créer la scène Araignée")]
+        public static void BuildSpider() => BuildSome(Specs.Where(s => s.Folder == "Spider").ToArray());
+
+        [MenuItem("Last Light/Monstres/Créer la scène Gollum")]
+        public static void BuildGollum() => BuildSome(Specs.Where(s => s.Folder == "Gollum").ToArray());
+
+        private static void BuildSome(Spec[] specs)
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             EnsureFolder(OutFolder);
             EnsureFolder(OutFolder + "/Generated");
-            foreach (var spec in Specs) Build(spec);
+            foreach (var spec in specs) Build(spec);
             AssetDatabase.SaveAssets();
-            EditorSceneManager.OpenScene($"{OutFolder}/{Specs[0].Scene}.unity");
+            EditorSceneManager.OpenScene($"{OutFolder}/{specs[0].Scene}.unity");
             EditorUtility.DisplayDialog("Scènes de test",
-                "4 scènes créées dans " + OutFolder + ".\nOuvre-en une et appuie sur Play.", "OK");
+                string.Join(", ", specs.Select(s => s.Scene)) + " : créée(s) dans " + OutFolder +
+                ".\nAppuie sur Play pour tester.", "OK");
         }
 
         private static void Build(Spec spec)
@@ -272,7 +287,7 @@ namespace LastLight.EditorTools
             var root = new GameObject("Monstre_" + spec.Name);
             root.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, 180f, 0f));
 
-            var visual = BuildVisual(spec, root.transform);
+            var visual = BuildVisual(spec, root.transform, out var model);
 
             var agent = root.AddComponent<NavMeshAgent>();
             agent.radius = spec.AgentRadius;
@@ -302,11 +317,29 @@ namespace LastLight.EditorTools
             var gso = new SerializedObject(gait);
             gso.FindProperty("style").enumValueIndex = (int)spec.Gait;
             gso.FindProperty("fullSpeed").floatValue = spec.GaitFullSpeed;
+            if (model != null) gso.FindProperty("amount").floatValue = spec.GaitAmountWithModel;
             gso.ApplyModifiedPropertiesWithoutUndo();
+
+            if (model == null) return; // placeholder: no bones
+
+            // bone animation on top of the model's own clip
+            if (spec.Bones == BoneAnim.SpiderLegs) Set(root.AddComponent<SpiderLegs>(), "modelRoot", model);
+            else if (spec.Bones == BoneAnim.Crawl)
+            {
+                var crawl = root.AddComponent<CrawlPose>();
+                Set(crawl, "modelRoot", model);
+                SetFloat(crawl, "fullSpeed", spec.GaitFullSpeed);
+            }
+
+            // screamer: the real head of the model jumps in front of the eyes
+            var head = RigUtil.FindHead(model);
+            if (head != null) Set(brain, "face", head);
+            else Debug.Log($"[Monstres] {spec.Name} : pas d'os de tête trouvé, le screamer utilise un point par défaut.");
         }
 
-        private static Transform BuildVisual(Spec spec, Transform root)
+        private static Transform BuildVisual(Spec spec, Transform root, out Transform modelRoot)
         {
+            modelRoot = null;
             var visual = new GameObject("Visual").transform;
             visual.SetParent(root, false);
 
@@ -321,6 +354,8 @@ namespace LastLight.EditorTools
             SetupAnimations(modelPath);
             var model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(modelPath));
             model.transform.SetParent(visual, false);
+            modelRoot = model.transform;
+            Debug.Log($"[Monstres] {spec.Name} : modèle {modelPath}");
 
             // animation: play the model's own clip(s) in a loop
             var clips = AssetDatabase.LoadAllAssetsAtPath(modelPath).OfType<AnimationClip>()
