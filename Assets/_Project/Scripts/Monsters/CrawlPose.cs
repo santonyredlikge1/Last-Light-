@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 
 namespace LastLight
@@ -120,17 +121,20 @@ namespace LastLight
                 if (rightThigh == null) rightThigh = animator.GetBoneTransform(HumanBodyBones.RightUpperLeg);
             }
 
-            if (hips == null) hips = RigUtil.First(modelRoot, new[] { "hips", "pelvis" });
-            if (hips == null) hips = RigUtil.First(modelRoot, new[] { "hip" }, "thigh", "leg");
+            // helper bones (IK targets, controllers, poles) are never the real body
+            string[] helpers = { "ctrl", "control", "ik", "target", "rotation", "locator", "pole", "end", "nub", "twist", "roll" };
+            if (hips == null) hips = RigUtil.First(modelRoot, new[] { "hips", "pelvis" }, helpers);
+            if (hips == null) hips = RigUtil.First(modelRoot, new[] { "hip" }, helpers.Concat(new[] { "thigh", "leg" }).ToArray());
             if (chest == null && hips != null)
             {
-                var spines = RigUtil.Find(hips, new[] { "chest", "spine" }, "end", "nub");
+                var spines = RigUtil.Find(hips, new[] { "chest", "spine" }, helpers);
                 chest = spines.Count > 0 ? spines[spines.Count - 1] : null; // the highest one
             }
             if (head == null) head = RigUtil.FindHead(modelRoot);
 
-            var arms = RigUtil.Find(modelRoot, new[] { "upperarm", "uparm", "arm" }, "fore", "lower", "twist", "roll", "end", "nub", "armature");
-            var legs = RigUtil.Find(modelRoot, new[] { "thigh", "upleg", "upperleg", "legupper" }, "twist", "roll", "end", "nub");
+            var arms = RigUtil.Find(modelRoot, new[] { "upperarm", "uparm", "arm" },
+                helpers.Concat(new[] { "fore", "lower", "down", "armature" }).ToArray());
+            var legs = RigUtil.Find(modelRoot, new[] { "thigh", "upleg", "upperleg", "legupper" }, helpers);
             if (leftArm == null) leftArm = Side(arms, true);
             if (rightArm == null) rightArm = Side(arms, false);
             if (leftThigh == null) leftThigh = Side(legs, true);

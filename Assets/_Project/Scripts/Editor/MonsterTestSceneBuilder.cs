@@ -67,6 +67,8 @@ namespace LastLight.EditorTools
             public float StepDistance, StepVolume = 0.6f, PitchMin = 0.92f, PitchMax = 1.08f;
             public Vector2 GrowlInterval = new Vector2(4f, 9f);
             public Color PlaceholderColor;
+            /// <summary>Skin colour used when the model comes without a colour texture.</summary>
+            public Color SkinColor = new Color(0.6f, 0.4f, 0.38f);
         }
 
         private static readonly Spec[] Specs =
@@ -82,7 +84,8 @@ namespace LastLight.EditorTools
                 Growls = new[] { Gen + "Spider_Hiss.wav" },
                 Spotted = new[] { Scream + "04_Evil_Screech.ogg" },
                 Screamer = new[] { Scream + "02_HighPitch_Scream_Reverb.mp3" },
-                PlaceholderColor = new Color(0.08f, 0.06f, 0.05f)
+                PlaceholderColor = new Color(0.08f, 0.06f, 0.05f),
+                SkinColor = new Color(0.78f, 0.52f, 0.52f)
             },
             new Spec
             {
@@ -96,7 +99,8 @@ namespace LastLight.EditorTools
                 Growls = new[] { Gen + "Gollum_Gurgle.wav", Scream + "10_Monster_Cry_B.ogg" },
                 Spotted = new[] { Scream + "01_HighPitch_Scream.mp3" },
                 Screamer = new[] { Scream + "13_Monster_Attack_B.ogg" },
-                PlaceholderColor = new Color(0.35f, 0.33f, 0.28f)
+                PlaceholderColor = new Color(0.35f, 0.33f, 0.28f),
+                SkinColor = new Color(0.55f, 0.3f, 0.27f) // raw flesh (the Sketchfab download has no colour texture)
             },
             new Spec
             {
@@ -380,6 +384,7 @@ namespace LastLight.EditorTools
             var model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(modelPath));
             model.transform.SetParent(visual, false);
             modelRoot = model.transform;
+            CleanModel(spec, model);
             RebuildMaterials(spec, model);
             Debug.Log($"[Monstres] {spec.Name} : modèle {modelPath}");
 
@@ -412,20 +417,43 @@ namespace LastLight.EditorTools
             return visual;
         }
 
+        /// <summary>Removes what is not the monster: cameras, lights, and props of the author's scene (floor plane, cube...).</summary>
+        private static void CleanModel(Spec spec, GameObject model)
+        {
+            foreach (var c in model.GetComponentsInChildren<Camera>(true)) UnityEngine.Object.DestroyImmediate(c.gameObject);
+            foreach (var l in model.GetComponentsInChildren<Light>(true)) UnityEngine.Object.DestroyImmediate(l.gameObject);
+            bool rigged = model.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length > 0;
+            foreach (var mr in model.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                string n = RigUtil.Norm(mr.name);
+                bool prop = n.StartsWith("plane") || n.StartsWith("cube") || n.Contains("floor") || n.Contains("ground") || n.Contains("backdrop");
+                if (rigged && prop)
+                {
+                    Debug.Log($"[Monstres] {spec.Name} : objet « {mr.name} » retiré (décor du fichier, pas le monstre).");
+                    mr.gameObject.SetActive(false);
+                }
+            }
+            Debug.Log($"[Monstres] {spec.Name} : maillages = " + string.Join(", ",
+                model.GetComponentsInChildren<Renderer>(false).Select(r => $"{r.name} ({(r is SkinnedMeshRenderer ? "squelette" : "rigide")})")));
+        }
+
         // ---------------- materials ----------------
 
         private enum TexKind { None, Base, Normal, Emissive }
 
         private static TexKind KindOf(string texPath)
         {
-            string n = RigUtil.Norm(Path.GetFileNameWithoutExtension(texPath));
-            if (n.Contains("normal") || n.Contains("nrm") || n.EndsWith("nor")) return TexKind.Normal;
-            if (n.Contains("emiss") || n.Contains("emit") || n.Contains("glow")) return TexKind.Emissive;
-            if (n.Contains("basecolor") || n.Contains("albedo") || n.Contains("diffuse") || n.Contains("color")
-                || n.Contains("colour") || n.Contains("diff") || n.Contains("col")) return TexKind.Base;
-            if (n.Contains("rough") || n.Contains("metal") || n.Contains("occlusion") || n.Contains("ao") || n.Contains("spec")
-                || n.Contains("height") || n.Contains("disp") || n.Contains("opacity")) return TexKind.None;
-            return TexKind.Base; // a lone texture with an unknown name: most likely the colour
+            // words of the file name: "Skin_ZSphere_2-NM_u0_v0" -> skin, zsphere, 2, nm, u0, v0
+            var words = System.Text.RegularExpressions.Regex.Split(Path.GetFileNameWithoutExtension(texPath).ToLowerInvariant(), "[^a-z0-9]+")
+                .Where(w => w.Length > 0).ToList();
+            bool Any(params string[] keys) => words.Any(w => keys.Any(k => w == k || (k.Length > 3 && w.Contains(k))));
+
+            if (Any("normal", "nrm", "nm", "nor", "bump")) return TexKind.Normal;
+            if (Any("emissive", "emission", "emit", "glow")) return TexKind.Emissive;
+            // ZBrush / Substance colour names: TM (texture map), CV is cavity, not colour
+            if (Any("basecolor", "albedo", "albedotransparency", "diffuse", "color", "colour", "col", "diff", "tm", "base", "basemap"))
+                return TexKind.Base;
+            return TexKind.None; // AO, cavity, roughness, metallic, subsurface... and unknown names
         }
 
         /// <summary>
@@ -492,16 +520,13 @@ namespace LastLight.EditorTools
             AssetDatabase.DeleteAsset(path);
             var mat = new Material(shader);
 
-            Color color = Color.white;
-            if (basePath == null && orig != null)
-                color = orig.HasProperty("_BaseColor") ? orig.GetColor("_BaseColor") : orig.HasProperty("_Color") ? orig.color : Color.gray;
+            Color color = basePath != null ? Color.white : spec.SkinColor;
             color.a = 1f;
             mat.SetColor("_BaseColor", color);
             mat.color = color;
 
+            // only a real colour texture (the FBX material often points to the wrong one, e.g. the normal map)
             var baseTex = basePath != null ? AssetDatabase.LoadAssetAtPath<Texture2D>(basePath) : null;
-            if (baseTex == null && orig != null && orig.HasProperty("_BaseMap")) baseTex = orig.GetTexture("_BaseMap") as Texture2D;
-            if (baseTex == null && orig != null && orig.HasProperty("_MainTex")) baseTex = orig.GetTexture("_MainTex") as Texture2D;
             if (baseTex != null) { mat.SetTexture("_BaseMap", baseTex); mat.mainTexture = baseTex; }
 
             var normal = normalPath != null ? AssetDatabase.LoadAssetAtPath<Texture2D>(normalPath) : null;
@@ -563,10 +588,19 @@ namespace LastLight.EditorTools
             return guids.Length == 0 ? null : AssetDatabase.GUIDToAssetPath(guids[0]);
         }
 
-        /// <summary>Every animation clip of the model loops.</summary>
+        /// <summary>
+        /// Model import: no cameras / lights (some FBX contain the author's camera and lights: the camera took over
+        /// the view and the lights made the monster glow), and every animation clip loops.
+        /// </summary>
         private static void SetupAnimations(string modelPath)
         {
             if (!(AssetImporter.GetAtPath(modelPath) is ModelImporter importer)) return;
+            if (importer.importCameras || importer.importLights)
+            {
+                importer.importCameras = false;
+                importer.importLights = false;
+                importer.SaveAndReimport();
+            }
             var clips = importer.clipAnimations.Length > 0 ? importer.clipAnimations : importer.defaultClipAnimations;
             if (clips.Length == 0 || clips.All(c => c.loopTime)) return;
             foreach (var c in clips) c.loopTime = true;
