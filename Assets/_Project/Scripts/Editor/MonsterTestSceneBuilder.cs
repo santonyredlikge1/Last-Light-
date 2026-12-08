@@ -388,10 +388,16 @@ namespace LastLight.EditorTools
             RebuildMaterials(spec, model);
             Debug.Log($"[Monstres] {spec.Name} : modèle {modelPath}");
 
-            // animation: play the model's own clip(s) in a loop
+            // animation: play the model's own clip(s) in a loop, unless the bones are driven by code
+            // (SpiderLegs / CrawlPose). The author's clips can also carry scale keys that blow the model up.
             var clips = AssetDatabase.LoadAllAssetsAtPath(modelPath).OfType<AnimationClip>()
                 .Where(c => !c.name.StartsWith("__preview__")).ToArray();
-            if (clips.Length > 0)
+            if (spec.Bones != BoneAnim.None)
+            {
+                foreach (var a in model.GetComponentsInChildren<Animator>(true)) a.enabled = false;
+                Debug.Log($"[Monstres] {spec.Name} : animation procédurale ({spec.Bones}), clips du modèle ignorés ({clips.Length})");
+            }
+            else if (clips.Length > 0)
             {
                 string ctrlPath = $"{OutFolder}/Generated/{spec.Folder}_Auto.controller";
                 AssetDatabase.DeleteAsset(ctrlPath);
@@ -566,11 +572,7 @@ namespace LastLight.EditorTools
             foreach (var smr in go.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
                 if (smr.sharedMesh == null) continue;
-                var baked = new Mesh();
-                smr.BakeMesh(baked, true);
-                var m = Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
-                foreach (var v in baked.vertices) Add(m.MultiplyPoint3x4(v));
-                UnityEngine.Object.DestroyImmediate(baked);
+                foreach (var v in RigUtil.SkinnedVertices(smr, out _)) Add(v);
             }
             foreach (var mf in go.GetComponentsInChildren<MeshFilter>(true))
             {

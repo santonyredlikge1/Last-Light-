@@ -65,6 +65,34 @@ namespace LastLight
         }
 
         /// <summary>
+        /// World position of every vertex of a skinned mesh in its current pose, skinned by hand with its main bone
+        /// (bone matrix x bind pose). Works in the editor too, unlike renderer bounds / BakeMesh which are often wrong
+        /// for FBX exported with a scale. mainBone[i] = index in smr.bones of the bone that moves vertex i (-1 = none).
+        /// </summary>
+        public static Vector3[] SkinnedVertices(SkinnedMeshRenderer smr, out int[] mainBone)
+        {
+            var mesh = smr.sharedMesh;
+            var verts = mesh.vertices;
+            var weights = mesh.boneWeights;
+            var binds = mesh.bindposes;
+            var bones = smr.bones;
+            var result = new Vector3[verts.Length];
+            mainBone = new int[verts.Length];
+            var cache = new Matrix4x4?[bones.Length];
+            Matrix4x4 meshToWorld = smr.transform.localToWorldMatrix;
+            for (int i = 0; i < verts.Length; i++)
+            {
+                int bi = i < weights.Length ? weights[i].boneIndex0 : -1;
+                bool ok = bi >= 0 && bi < bones.Length && bi < binds.Length && bones[bi] != null;
+                mainBone[i] = ok ? bi : -1;
+                if (!ok) { result[i] = meshToWorld.MultiplyPoint3x4(verts[i]); continue; }
+                if (cache[bi] == null) cache[bi] = bones[bi].localToWorldMatrix * binds[bi];
+                result[i] = cache[bi].Value.MultiplyPoint3x4(verts[i]);
+            }
+            return result;
+        }
+
+        /// <summary>
         /// If the model looks backwards (its "front" point is behind its centre), turn it 180° around the monster.
         /// </summary>
         public static bool FaceForward(Transform monster, Transform model, Vector3 frontWorld, Vector3 centreWorld)

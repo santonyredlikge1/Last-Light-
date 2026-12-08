@@ -123,26 +123,20 @@ namespace LastLight
                 foreach (var b in bones) if (b != null) boneSet.Add(b);
                 if (smr.sharedMesh == null) continue;
 
-                var baked = new Mesh();
-                smr.BakeMesh(baked, true);
-                var verts = baked.vertices;
+                var verts = RigUtil.SkinnedVertices(smr, out var mainBone);
                 var weights = smr.sharedMesh.boneWeights;
-                var m = Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
                 for (int i = 0; i < verts.Length; i++)
                 {
-                    Vector3 w = m.MultiplyPoint3x4(verts[i]);
+                    Vector3 w = verts[i];
                     if (!hasBounds) { meshBounds = new Bounds(w, Vector3.zero); hasBounds = true; }
                     else meshBounds.Encapsulate(w);
-                    if (i >= weights.Length) continue;
-                    var bw = weights[i];
-                    int bi = bw.boneIndex0;
-                    if (bi < 0 || bi >= bones.Length || bones[bi] == null || bw.weight0 < 0.5f) continue;
+                    int bi = mainBone[i];
+                    if (bi < 0 || i >= weights.Length || weights[i].weight0 < 0.5f) continue;
                     var bone = bones[bi];
                     if (!farthest.TryGetValue(bone, out var best)
                         || (w - bone.position).sqrMagnitude > (best - bone.position).sqrMagnitude)
                         farthest[bone] = w;
                 }
-                Destroy(baked);
             }
             if (boneSet.Count == 0 || !hasBounds) return;
 

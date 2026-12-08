@@ -52,6 +52,9 @@ namespace LastLight
         private Vector3 lastPos;
         private float speed, phase;
         private bool ok;
+        private Animator animator;
+        private Transform[] posed;
+        private Quaternion[] restRot;
 
         private void Awake()
         {
@@ -99,6 +102,12 @@ namespace LastLight
             legLen = Vector3.Distance(leftThigh.position, leftCalf.position) + Vector3.Distance(leftCalf.position, leftFoot.position);
             rootBaseLocal = modelRoot.localPosition;
             lastPos = transform.position;
+
+            // without a playing Animator nothing resets the bones each frame: keep the rest pose to start from
+            animator = modelRoot.GetComponent<Animator>();
+            posed = new[] { hips, chest, head, leftArm, leftFore, leftHand, rightArm, rightFore, rightHand,
+                            leftThigh, leftCalf, leftFoot, rightThigh, rightCalf, rightFoot }.Where(t => t != null).Distinct().ToArray();
+            restRot = posed.Select(t => t.localRotation).ToArray();
         }
 
         private static string N(Transform t) => t != null ? t.name : "?";
@@ -182,6 +191,10 @@ namespace LastLight
 
             Vector3 up = transform.up, fwd = transform.forward, right = transform.right;
             float groundY = transform.position.y;
+
+            // 0) start from the rest pose when no clip is playing (otherwise the bends add up every frame)
+            if (animator == null || !animator.isActiveAndEnabled || animator.runtimeAnimatorController == null)
+                for (int i = 0; i < posed.Length; i++) posed[i].localRotation = restRot[i];
 
             // 1) back bent forward: shoulders and hips at their crawling heights
             modelRoot.localPosition = rootBaseLocal;
