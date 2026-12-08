@@ -24,20 +24,20 @@ namespace LastLight
         {
             // IF a hand grabbed it THEN attach it to that hand, ELSE (socket, table...) do nothing
             if (_attached || args.interactorObject is XRSocketInteractor) return;
+            if (args.interactorObject is XRGazeInteractor) return;
             if (args.interactorObject is XRBaseInputInteractor hand) StartCoroutine(Attach(hand));
         }
 
         private IEnumerator Attach(XRBaseInputInteractor hand)
         {
-            // let the grab put the object in the hand first
-            yield return null;
             yield return null;
             if (hand == null || !_grab.isSelected) yield break;
 
             _hand = hand;
             _attached = true;
-            Vector3 localPos = hand.transform.InverseTransformPoint(transform.position);
-            Quaternion localRot = Quaternion.Inverse(hand.transform.rotation) * transform.rotation;
+            // grip point of the object (its "Attach" child), relative to the object
+            Transform grip = _grab.attachTransform != null ? _grab.attachTransform : transform;
+            Quaternion gripRelRot = Quaternion.Inverse(transform.rotation) * grip.rotation;
 
             var grabSound = GetComponent("GrabSound") as Behaviour;
             if (grabSound != null) grabSound.enabled = false; // no "release" sound
@@ -50,13 +50,16 @@ namespace LastLight
             var rb = GetComponent<Rigidbody>();
             if (rb != null)
             {
+                if (!rb.isKinematic) { rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; }
                 rb.isKinematic = true;
-                rb.linearVelocity = Vector3.zero;
-                rb.angularVelocity = Vector3.zero;
+                rb.interpolation = RigidbodyInterpolation.None; // otherwise the physics keeps it where it was
+                rb.detectCollisions = false;
             }
-            transform.SetParent(hand.transform, false);
-            transform.localPosition = localPos;
-            transform.localRotation = localRot;
+            // snap the object INTO the hand (even if it was grabbed from far away with the ray)
+            Transform handT = hand.transform;
+            transform.SetParent(handT, true);
+            transform.rotation = handT.rotation * Quaternion.Inverse(gripRelRot);
+            transform.position += handT.position - grip.position;
         }
 
         private void Update()
