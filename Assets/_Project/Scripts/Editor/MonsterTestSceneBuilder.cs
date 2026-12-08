@@ -397,7 +397,7 @@ namespace LastLight.EditorTools
             SetClips(sounds, "growls", spec.Growls);
             SetClips(sounds, "spotted", spec.Spotted);
             SetClips(sounds, "special", spec.Special);
-            SetClips(sounds, "screamer", spec.Screamer);
+            SetClips(sounds, "screamer", ChosenScreamer(spec));
             SetFloat(sounds, "stepDistance", spec.StepDistance);
             SetFloat(sounds, "stepVolume", spec.StepVolume);
             SetFloat(sounds, "pitchMin", spec.PitchMin);
@@ -434,6 +434,22 @@ namespace LastLight.EditorTools
             var head = RigUtil.FindHead(model);
             if (head != null) Set(brain, "face", head);
             else Debug.Log($"[Monstres] {spec.Name} : pas d'os de tête trouvé, le screamer utilise un point par défaut.");
+        }
+
+        /// <summary>
+        /// Scream of the screamer: Assets/Monsters/&lt;monster&gt;/Cris holds the candidates; the team picks one by renaming it
+        /// "CHOIX_..." (several CHOIX = one at random each time). No CHOIX: the default scream of the spec.
+        /// </summary>
+        private static string[] ChosenScreamer(Spec spec)
+        {
+            string folder = $"{ModelsRoot}/{spec.Folder}/Cris";
+            if (!AssetDatabase.IsValidFolder(folder)) return spec.Screamer;
+            var all = AssetDatabase.FindAssets("t:AudioClip", new[] { folder }).Select(AssetDatabase.GUIDToAssetPath).Distinct().ToArray();
+            var chosen = all.Where(p => Path.GetFileName(p).StartsWith("CHOIX", StringComparison.OrdinalIgnoreCase)).ToArray();
+            Debug.Log($"[Monstres] {spec.Name} : cri du screamer = " +
+                      (chosen.Length > 0 ? string.Join(", ", chosen.Select(Path.GetFileName))
+                                         : $"{string.Join(", ", (spec.Screamer ?? Array.Empty<string>()).Select(Path.GetFileName))} (par défaut : renomme un fichier de {folder} en CHOIX_... pour le changer)"));
+            return chosen.Length > 0 ? chosen : spec.Screamer;
         }
 
         private static Transform BuildVisual(Spec spec, Transform root, out Transform modelRoot)

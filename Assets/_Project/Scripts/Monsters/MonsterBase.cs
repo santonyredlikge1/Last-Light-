@@ -275,14 +275,23 @@ namespace LastLight
                 screamerLight.color = screamerLightColor;
                 screamerLight.shadows = LightShadows.None;
             }
+            Vector3 faceOffset = face.position - transform.position;
+            nearCam = Camera.main;
+            if (nearCam != null)
+            {
+                nearBefore = nearCam.nearClipPlane;
+                nearCam.nearClipPlane = Mathf.Min(nearBefore, 0.02f); // the face is never cut by the camera
+            }
             for (float t = 0f; t < screamerDuration; t += Time.deltaTime)
             {
                 if (head == null) break;
                 float lunge = Mathf.Lerp(faceDistance * 1.8f, faceDistance, Mathf.Clamp01(t / 0.12f));
-                Vector3 shake = Random.insideUnitSphere * 0.03f;
+                // smooth shaking (random every frame looked broken / "split" on screen)
+                float n = Time.time * 14f;
+                Vector3 shake = new Vector3(Mathf.PerlinNoise(n, 0.3f) - 0.5f, Mathf.PerlinNoise(0.7f, n) - 0.5f, Mathf.PerlinNoise(n, n * 0.5f) - 0.5f) * 0.05f;
                 Vector3 facePoint = head.position + flat * lunge + shake;
-                // the face moves with the attack animation (mouth, head): follow it every frame
-                Vector3 faceOffset = face.position - transform.position;
+                // the face moves with the attack animation (mouth, head): follow it, smoothly
+                faceOffset = Vector3.Lerp(faceOffset, face.position - transform.position, 1f - Mathf.Exp(-6f * Time.deltaTime));
                 transform.SetPositionAndRotation(facePoint - faceOffset, Quaternion.LookRotation(-flat));
                 if (screamerLight != null)
                 {
@@ -312,8 +321,13 @@ namespace LastLight
 
         private Light screamerLight;
 
+        private Camera nearCam;
+        private float nearBefore;
+
         private void RemoveScreamerLight()
         {
+            if (nearCam != null) nearCam.nearClipPlane = nearBefore;
+            nearCam = null;
             if (screamerLight != null) Destroy(screamerLight.gameObject);
             screamerLight = null;
         }

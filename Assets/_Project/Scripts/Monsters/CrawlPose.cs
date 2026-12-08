@@ -211,7 +211,9 @@ namespace LastLight
             Vector3 d = transform.position - lastPos;
             d.y = 0f;
             lastPos = transform.position;
-            if (d.magnitude < 2f) speed = Mathf.Lerp(speed, d.magnitude / dt, 1f - Mathf.Exp(-8f * dt));
+            bool catching = brain != null && brain.IsCatching;
+            if (catching) speed = 0f; // moved to the player's face: not running
+            else if (d.magnitude < 2f) speed = Mathf.Lerp(speed, d.magnitude / dt, 1f - Mathf.Exp(-8f * dt));
             float k = Mathf.Clamp01(speed / Mathf.Max(0.01f, fullSpeed));
             float strideLen = legLen * stride * Mathf.Lerp(0.25f, 1f, k);
             // one full cycle = two strides travelled
@@ -269,7 +271,9 @@ namespace LastLight
             float t = Time.time;
             // head shaking with rage
             if (head != null)
-                head.rotation = Quaternion.Euler(Random.Range(-4f, 4f), Random.Range(-6f, 6f), Random.Range(-5f, 5f)) * head.rotation;
+                head.rotation = Quaternion.Euler((Mathf.PerlinNoise(t * 9f, 0.1f) - 0.5f) * 10f,
+                                                 (Mathf.PerlinNoise(0.4f, t * 9f) - 0.5f) * 14f,
+                                                 (Mathf.PerlinNoise(t * 9f, 0.8f) - 0.5f) * 10f) * head.rotation;
             // mouth wide open, trembling
             if (jaw != null)
                 jaw.rotation = Quaternion.AngleAxis(jawOpen + 6f * Mathf.Sin(t * 45f), right) * jaw.rotation;
@@ -280,7 +284,7 @@ namespace LastLight
                 bool left = i == 0;
                 Transform a = left ? leftArm : rightArm, b = left ? leftFore : rightFore, c = left ? leftHand : rightHand;
                 float side = left ? -1f : 1f;
-                Vector3 grip = player.position + right * side * 0.17f - up * 0.04f + Random.insideUnitSphere * 0.01f;
+                Vector3 grip = player.position + right * side * 0.17f - up * 0.04f;
                 Vector3 pole = a.position + right * side * len - up * len * 0.4f;
                 TwoBoneIK(a, b, c, grip, pole);
             }

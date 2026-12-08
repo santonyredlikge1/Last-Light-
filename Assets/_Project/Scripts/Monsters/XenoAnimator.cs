@@ -114,9 +114,9 @@ namespace LastLight
             d.y = 0f;
             lastPos = transform.position;
             // teleports (after a catch) are not a speed
-            if (d.magnitude < 2f) speed = Mathf.Lerp(speed, d.magnitude / dt, 1f - Mathf.Exp(-10f * dt));
-
             bool catching = brain != null && brain.IsCatching;
+            if (catching) speed = 0f;
+            else if (d.magnitude < 2f) speed = Mathf.Lerp(speed, d.magnitude / dt, 1f - Mathf.Exp(-10f * dt));
             if (catching)
             {
                 if (!wasCatching) { current = null; Play(Has("kill1") ? (Random.value < 0.5f || !Has("kill2") ? "kill1" : "kill2") : "attack1", 0.05f); }
