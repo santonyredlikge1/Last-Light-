@@ -73,6 +73,8 @@ namespace LastLight.EditorTools
             public float Smoothness = 0.35f;
             /// <summary>The special sound (shriek when the radio stops) is the same scream as the screamer.</summary>
             public bool SpecialIsScreamer;
+            /// <summary>Adds ScreamFace: mouth wide open during the screamer.</summary>
+            public bool OpenMouth;
         }
 
         private static readonly Spec[] Specs =
@@ -129,7 +131,8 @@ namespace LastLight.EditorTools
             new Spec
             {
                 Name = "Ombre", Folder = "Shadow", Scene = "Test_Ombre", Brain = typeof(ShadowMonster),
-                Gait = MonsterGait.Style.Glide, GaitFullSpeed = 0.7f, FitMode = Fit.Height, Size = 2.7f,
+                Gait = MonsterGait.Style.Glide, GaitFullSpeed = 0.7f, FitMode = Fit.Height, Size = 2.4f,
+                GaitAmountWithModel = 0.5f, OpenMouth = true, Smoothness = 0.3f,
                 AgentRadius = 0.4f, AgentHeight = 2.6f,
                 Steps = new[] { Gen + "Shadow_Drag.wav" },
                 StepDistance = 1.2f, StepVolume = 0.35f, PitchMin = 0.8f, PitchMax = 0.9f,
@@ -152,6 +155,9 @@ namespace LastLight.EditorTools
 
         [MenuItem("Last Light/Monstres/Créer la scène Xénomorphe (monstre de la radio)")]
         public static void BuildXeno() => BuildSome(Specs.Where(s => s.Folder == "Xenomorph").ToArray());
+
+        [MenuItem("Last Light/Monstres/Créer la scène Ombre")]
+        public static void BuildShadow() => BuildSome(Specs.Where(s => s.Folder == "Shadow").ToArray());
 
         private static void BuildSome(Spec[] specs)
         {
@@ -432,6 +438,8 @@ namespace LastLight.EditorTools
                 Set(crawl, "modelRoot", model);
                 SetFloat(crawl, "fullSpeed", spec.GaitFullSpeed);
             }
+
+            if (spec.OpenMouth) root.AddComponent<ScreamFace>();
 
             // screamer: the real head of the model jumps in front of the eyes
             var head = RigUtil.FindHead(model);

@@ -35,6 +35,8 @@ namespace LastLight
         [SerializeField] protected float screamerDuration = 1.4f;
         [Tooltip("Le cri du screamer part ce nombre de secondes AVANT l'attaque (quand le monstre va t'atteindre).")]
         [SerializeField] protected float screamerLead = 0f;
+        [Tooltip("Saut sur le joueur avant le screamer (secondes, 0 = pas de saut).")]
+        [SerializeField] protected float pounceTime = 0f;
         [Tooltip("Distance du visage devant les yeux pendant le screamer.")]
         [SerializeField] protected float faceDistance = 0.45f;
         [Tooltip("Pause après une attaque avant de chasser à nouveau.")]
@@ -280,6 +282,22 @@ namespace LastLight
             agent.enabled = false;
 
             var head = PlayerTracker.Head;
+
+            // leap onto the player (very fast arc), then the screamer
+            if (pounceTime > 0f && head != null)
+            {
+                Vector3 from = transform.position;
+                Vector3 to = PlayerFeet - (PlayerFeet - from).normalized * 0.3f;
+                to.y = from.y;
+                Vector3 look = PlayerFeet - from; look.y = 0f;
+                if (look.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(look);
+                if (!preScreamed) { sounds.PlayScreamer(); preScreamed = true; }
+                for (float p = 0f; p < 1f; p += Time.deltaTime / pounceTime)
+                {
+                    transform.position = Vector3.Lerp(from, to, p) + Vector3.up * (Mathf.Sin(p * Mathf.PI) * 0.6f);
+                    yield return null;
+                }
+            }
             PlayerLock.Set(true, face);
             if (!preScreamed) sounds.PlayScreamer();
             preScreamed = false;
