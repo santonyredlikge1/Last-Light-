@@ -44,7 +44,7 @@ namespace LastLight
             switch (mode)
             {
                 case Mode.Wander:
-                    bool sensesPlayer = PlayerTracker.isRunning;// && DistanceToPlayer <= wanderRadius;
+                    bool sensesPlayer = PlayerTracker.isRunning && DistanceToPlayer <= wanderRadius;
                     state = lamp ? "rôde (lampe allumée !)" : "rôde (ne voit pas dans le noir)";
                     Wander();
                     if (seesPlayer || sensesPlayer)
