@@ -44,8 +44,8 @@ namespace LastLight
             eyeHeight = 0.6f;
             cellsDrained = 1;
             faceDistance = 0.95f;
-            catchDistance = 1.4f; // about 50 cm in front of its head: it does not need to touch the player
-            pounceTime = 0.18f;   // and it leaps on him // big body: further away, so the whole face is in view
+            catchDistance = 1.9f; // about 1 m in front of its head: it does not need to touch the player
+            pounceTime = 0.07f;   // and it leaps on his head, almost instantly // big body: further away, so the whole face is in view
         }
 
         protected override void Think()
