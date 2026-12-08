@@ -263,6 +263,7 @@ namespace LastLight
             finally
             {
                 RemoveScreamerLight();
+                ShowAgain();
                 if (PlayerLock.IsLocked) PlayerLock.Set(false);
                 if (ScreenFader.Instance != null) ScreenFader.Instance.StartFadeIn(0.3f);
                 catching = false;
@@ -306,16 +307,24 @@ namespace LastLight
                 nearBefore = nearCam.nearClipPlane;
                 nearCam.nearClipPlane = Mathf.Min(nearBefore, 0.02f); // the face is never cut by the camera
             }
-            for (float t = 0f; t < screamerDuration; t += Time.deltaTime)
+            // invisible for the first frames, while it is put in place and its attack pose settles:
+            // it appears INSTANTLY in front of the eyes, at its real size (no visible "arrival")
+            hidden = GetComponentsInChildren<Renderer>();
+            foreach (var r in hidden) r.forceRenderingOff = true;
+            int frame = 0;
+            for (float t = 0f; t < screamerDuration; t += Time.deltaTime, frame++)
             {
                 if (head == null) break;
-                float lunge = Mathf.Lerp(faceDistance * 1.8f, faceDistance, Mathf.Clamp01(t / 0.12f));
+                bool settling = frame < 3;
+                if (frame == 3) ShowAgain();
+                float lunge = faceDistance;
                 // smooth shaking (random every frame looked broken / "split" on screen)
                 float n = Time.time * 14f;
                 Vector3 shake = new Vector3(Mathf.PerlinNoise(n, 0.3f) - 0.5f, Mathf.PerlinNoise(0.7f, n) - 0.5f, Mathf.PerlinNoise(n, n * 0.5f) - 0.5f) * 0.05f;
                 Vector3 facePoint = head.position + flat * lunge + shake;
                 // the face moves with the attack animation (mouth, head): follow it, smoothly
-                faceOffset = Vector3.Lerp(faceOffset, face.position - transform.position, 1f - Mathf.Exp(-6f * Time.deltaTime));
+                Vector3 offsetNow = face.position - transform.position;
+                faceOffset = settling ? offsetNow : Vector3.Lerp(faceOffset, offsetNow, 1f - Mathf.Exp(-6f * Time.deltaTime));
                 transform.SetPositionAndRotation(facePoint - faceOffset, Quaternion.LookRotation(-flat));
                 if (screamerLight != null)
                 {
@@ -325,6 +334,7 @@ namespace LastLight
                 yield return null;
             }
             RemoveScreamerLight();
+            ShowAgain();
 
             // blackout, battery lost, the monster goes away
             yield return ScreenFader.Instance.FadeOut(0.08f);
@@ -344,6 +354,14 @@ namespace LastLight
         }
 
         private Light screamerLight;
+
+        private Renderer[] hidden;
+
+        private void ShowAgain()
+        {
+            if (hidden != null) foreach (var r in hidden) if (r != null) r.forceRenderingOff = false;
+            hidden = null;
+        }
 
         private Camera nearCam;
         private float nearBefore;

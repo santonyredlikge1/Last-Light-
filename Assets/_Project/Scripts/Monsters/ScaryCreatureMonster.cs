@@ -38,6 +38,7 @@ namespace LastLight
             eyeHeight = 1.9f;
             cellsDrained = 1;
             screamerDuration = 2.5f; // the whole screech
+            faceDistance = 0.8f;     // a bit further back: its long head fits in the view
         }
 
         private void OnEnable()
