@@ -63,7 +63,7 @@ namespace LastLight
                     state = "POURSUITE";
                     if (seesPlayer) lastSeenTime = Time.time;
                     MoveTo(PlayerFeet, chaseSpeed);
-                    if (Time.time - lastSeenTime > loseAfter) mode = Mode.Wander;
+                    if (!seesPlayer || Time.time - lastSeenTime > loseAfter) mode = Mode.Wander;
                     break;
             }
         }
