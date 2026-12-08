@@ -7,3 +7,22 @@
     align-self: auto;
     align-items: center;
 }
+
+.top-bar {
+    flex-grow: 1;
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    height: 0%;
+    margin-top: 2%;
+    margin-bottom: 2%;
+    margin-right: 3%;
+    margin-left: 3%;
+}
+
+.score {
+    flex-grow: 0;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+}
