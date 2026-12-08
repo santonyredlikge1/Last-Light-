@@ -26,7 +26,7 @@ namespace LastLight
         [Tooltip("Vitesse de poursuite en VR (le joueur VR va moins vite qu'au PC).")]
         [SerializeField] private float vrChaseSpeed = 2.3f;
         [Tooltip("Elle saute sur le joueur dès qu'il est à cette distance de sa tête (m).")]
-        [SerializeField] private float jumpRange = 1.5f;
+        [SerializeField] private float jumpRange = 4f;
 
         private enum Mode { Wander, Chase, Search }
         private Mode mode = Mode.Wander;
@@ -50,6 +50,10 @@ namespace LastLight
             Debug.Log($"[Araignée] saute à {jumpRange:0.0} m de sa tête (tête à {headAhead:0.00} m du centre).");
         }
 
+        /// <summary>Jumps only on a player it can reach in a straight line (not through a wall).</summary>
+        protected override bool CanCatch() =>
+            mode == Mode.Chase && PlayerTracker.Head != null && HasLineOfSight(Eyes, PlayerTracker.Head.position);
+
         public override void ApplyDefaults()
         {
             walkSpeed = 1.6f;
@@ -60,7 +64,7 @@ namespace LastLight
             eyeHeight = 0.6f;
             cellsDrained = 1;
             faceDistance = 0.95f;
-            pounceTime = 0.07f;   // leaps on the player's head, almost instantly (range: jumpRange, from its head) // big body: further away, so the whole face is in view
+            pounceTime = 0.1f;    // leaps on the player's head, almost instantly (range: jumpRange, from its head) // big body: further away, so the whole face is in view
         }
 
         protected override void Think()
