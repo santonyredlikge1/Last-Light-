@@ -191,6 +191,7 @@ namespace LastLight
         {
             if (held != null) { Drop(); return; }
             if (cameraTransform == null) return;
+            if (RadioInteractive.EssayerInteraction(cameraTransform)) return; // fenêtre d'aide affichée = E agit sur la radio
             if (!Physics.Raycast(cameraTransform.position, cameraTransform.forward, out var hit, interactDistance, ~0, QueryTriggerInteraction.Ignore)) return;
 
             var door = hit.collider.GetComponentInParent<Door>();
@@ -200,6 +201,9 @@ namespace LastLight
 
             var key = hit.collider.GetComponentInParent<KeyItem>();
             if (key != null) { key.PickUp(); return; }
+
+            var radio = hit.collider.GetComponentInParent<RadioInteractive>();
+            if (radio != null) { radio.Appuyer(); return; }
 
             var grab = hit.collider.GetComponentInParent<XRGrabInteractable>();
             if (grab != null && grab.TryGetComponent(out Rigidbody rb)) PickUp(rb);

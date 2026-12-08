@@ -17,7 +17,9 @@ namespace LastLight
         public enum Condition { None, RequiresScore, RequiresUnlocked }
 
         [SerializeField] private Condition condition = Condition.None;
-        [Tooltip("Used when Condition = RequiresScore.")]
+        [Tooltip("Optional: if assigned, requiredScore is read from it (Condition = RequiresScore).")]
+        [SerializeField] private GameConfig config;
+        [Tooltip("Used when Condition = RequiresScore (ignored if a GameConfig is assigned).")]
         [SerializeField] private int requiredScore = 1;
         [Tooltip("Used when Condition = RequiresUnlocked. Call Unlock() from elsewhere.")]
         [SerializeField] private bool unlocked = false;
@@ -27,6 +29,7 @@ namespace LastLight
         [SerializeField] private AudioSource successSound;
         [SerializeField] private AudioSource failSound;
         [SerializeField] private MessageUI messageUI;
+        [Tooltip("{0} = current score, {1} = required score.")]
         [SerializeField] private string failMessage = "It's locked.";
 
         [Header("Events")]
@@ -37,7 +40,13 @@ namespace LastLight
         private XRSimpleInteractable _interactable;
         private bool _isOn;
 
-        private void Awake() => _interactable = GetComponent<XRSimpleInteractable>();
+        public bool IsOn => _isOn;
+
+        private void Awake()
+        {
+            _interactable = GetComponent<XRSimpleInteractable>();
+            if (config != null) requiredScore = config.requiredScore;
+        }
         private void OnEnable() => _interactable.selectEntered.AddListener(OnPoked);
         private void OnDisable() => _interactable.selectEntered.RemoveListener(OnPoked);
 
@@ -56,7 +65,10 @@ namespace LastLight
             }
         }
 
-        private void OnPoked(SelectEnterEventArgs args)
+        private void OnPoked(SelectEnterEventArgs args) => Press();
+
+        /// <summary>Same as a poke: for a UnityEvent, the PC test player or a test.</summary>
+        public void Press()
         {
             if (ConditionMet())
             {
@@ -75,7 +87,15 @@ namespace LastLight
             else
             {
                 if (failSound != null) failSound.Play();
-                if (messageUI != null) messageUI.Show(failMessage);
+                int score = ScoreManager.Instance != null ? ScoreManager.Instance.Score : 0;
+                string text = string.Format(failMessage, score, requiredScore);
+                // IF a MessageUI is wired THEN use it, ELSE fall back to the scene's MessageUI / the HUD
+                if (messageUI != null) messageUI.Show(text);
+                else
+                {
+                    Messages.Show(text);
+                    GameHUD.SetObjective(text, 3f);
+                }
                 onFail?.Invoke();
             }
         }

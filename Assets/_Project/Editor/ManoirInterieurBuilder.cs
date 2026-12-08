@@ -25,8 +25,8 @@ namespace LastLight.Village.EditorTools
     /// </summary>
     public static class ManoirInterieurBuilder
     {
-        public const string ScenePath = "Assets/_Project/Scenes/ManoirInterieur.unity";
-        public const string SceneName = "ManoirInterieur";
+        public const string ScenePath = "Assets/_Project/Scenes/Manor_GroundFloor.unity";
+        public const string SceneName = "Manor_GroundFloor";
         const string Dir = "Assets/_Project/Materials/Manoir";
         const string Kit = "Assets/ThirdParty/FpsHorrorKit/Prefabs/";
         const string DoorPrefab = Kit + "Doors/GothicDoor.prefab";

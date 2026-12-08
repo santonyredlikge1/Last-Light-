@@ -11,7 +11,7 @@ namespace LastLight
     [RequireComponent(typeof(Collider))]
     public class SceneTrigger : MonoBehaviour
     {
-        [SerializeField] private string sceneToLoad = "ManoirInterieur";
+        [SerializeField] private string sceneToLoad = "Manor_GroundFloor";
         [SerializeField] private SceneLoader sceneLoader;
 
         private bool triggered;

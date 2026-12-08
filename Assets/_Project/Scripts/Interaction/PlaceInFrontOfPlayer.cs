@@ -5,7 +5,7 @@ namespace LastLight
 {
     /// <summary>
     /// Au début de la scène, pose cet objet au sol juste devant le joueur (XR Origin ou joueur clavier/souris).
-    /// Ex. : la lampe torche dans ManoirInterieur. Peu importe où l'objet est placé dans la scène.
+    /// Ex. : la lampe torche dans Manor_GroundFloor. Peu importe où l'objet est placé dans la scène.
     /// </summary>
     public class PlaceInFrontOfPlayer : MonoBehaviour
     {

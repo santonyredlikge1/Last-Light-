@@ -45302,7 +45302,7 @@ MonoBehaviour:
   demonIntro: {fileID: 350967845}
   loadWhenDemonGone: 1
   hideBrokenMaterials: 1
-  nextScene: ManoirInterieur
+  nextScene: Manor_GroundFloor
   sceneLoader: {fileID: 0}
   dotSize: 0.08
   dotHeight: 1.5
@@ -207505,7 +207505,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9ebba8582b4ba704d9aa905805a45077, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LastLight.SceneTrigger
-  sceneToLoad: ManoirInterieur
+  sceneToLoad: Manor_GroundFloor
   sceneLoader: {fileID: 1513589835}
 --- !u!54 &1949316056
 Rigidbody:
