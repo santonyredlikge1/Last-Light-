@@ -34,18 +34,21 @@ namespace LastLight
 
         private class Leg
         {
-            public Transform[] chain;          // joints..., tip (last)
-            public Quaternion[] rest;          // local rotations at start
-            public Vector3 home;               // tip rest position, in monster space
+            public Transform[] chain;          // joints that bend (all rotate)
+            public Quaternion[] rest;          // their local rotations at start
+            public Transform tipBone;          // the foot = tipBone.TransformPoint(tipLocal)
+            public Vector3 tipLocal;
+            public Vector3 home;               // foot rest position, in monster space
             public float reach;
             public int group;
             public Vector3 planted, from, to;
             public float t = 1f;               // 1 = on the ground
             public bool Stepping => t < 1f;
+            public Vector3 Tip => tipBone.TransformPoint(tipLocal);
         }
 
         private readonly List<Leg> legs = new List<Leg>();
-        private HashSet<Transform> boneSet; // skinned bones (null = every transform counts as a bone)
+        private HashSet<Transform> boneSet; // skinned bones
         private Vector3 lastPos;
         private Vector3 velocity;
 
@@ -71,13 +74,11 @@ namespace LastLight
             }
 
             bool manual = legTips != null && legTips.Length > 0 && legTips.All(t => t != null);
-            IEnumerable<Transform> tips = manual ? (IEnumerable<Transform>)legTips : FindTips(0.3f, 0.2f);
-            foreach (var tip in tips) AddLeg(tip);
-            if (!manual && legs.Count < 4)
+            if (manual) foreach (var tip in legTips) AddLeg(tip, Vector3.zero, false);
+            else
             {
-                // second try, more tolerant (legs higher / closer to the body)
-                legs.Clear();
-                foreach (var tip in FindTips(0.55f, 0.08f)) AddLeg(tip);
+                FindLegs(0.35f, 0.15f);
+                if (legs.Count < 4) { legs.Clear(); FindLegs(0.6f, 0.05f); } // more tolerant
             }
             AssignGroups();
             lastPos = transform.position;
@@ -91,7 +92,7 @@ namespace LastLight
                 int meshes = GetComponentsInChildren<MeshRenderer>().Length;
                 Debug.LogWarning($"[SpiderLegs] {name} : aucune patte trouvée. Maillages avec squelette (Skinned) : {skinned}, " +
                                  $"maillages rigides : {meshes}, os : {(boneSet != null ? boneSet.Count : 0)}. " +
-                                 (skinned == 0 ? "Le FBX n'a pas gardé son squelette : il faut le refaire (Blender)." :
+                                 (skinned == 0 || boneSet == null ? "Le FBX n'a pas gardé son squelette." :
                                   "Os : " + string.Join(", ", boneSet.Take(60).Select(b => b.name))));
                 enabled = false;
             }
@@ -104,60 +105,98 @@ namespace LastLight
 
         // ---------- detection ----------
 
-        /// <summary>Leaf bones close to the ground and away from the body centre = feet.</summary>
-        private List<Transform> FindTips(float lowFraction, float spreadFraction)
+        /// <summary>
+        /// Legs = end bones of the skeleton (no child bone). The foot is the far end of the mesh part that this
+        /// bone moves (found from the skin weights), so legs made of only 2 bones (thigh > shin) work too.
+        /// Kept: feet close to the ground and away from the body centre, with at least 2 bones.
+        /// </summary>
+        private void FindLegs(float lowFraction, float spreadFraction)
         {
-            var bones = boneSet = new HashSet<Transform>();
+            boneSet = new HashSet<Transform>();
+            var farthest = new Dictionary<Transform, Vector3>(); // bone -> farthest vertex it moves (world)
+            Bounds meshBounds = default;
+            bool hasBounds = false;
+
             foreach (var smr in GetComponentsInChildren<SkinnedMeshRenderer>())
-                foreach (var b in smr.bones) if (b != null) bones.Add(b);
-            if (bones.Count == 0 && modelRoot != null)
-                foreach (var t in modelRoot.GetComponentsInChildren<Transform>()) bones.Add(t);
-            if (bones.Count == 0) return new List<Transform>();
-
-            Bounds bb = new Bounds(bones.First().position, Vector3.zero);
-            foreach (var b in bones) bb.Encapsulate(b.position);
-            float low = bb.min.y + bb.size.y * lowFraction;
-            float minSpread = Mathf.Max(bb.size.x, bb.size.z) * spreadFraction;
-
-            var result = new List<Transform>();
-            foreach (var b in bones)
             {
-                if (b.Cast<Transform>().Any(c => bones.Contains(c))) continue;     // not a leaf
-                if (b.position.y > low) continue;                                  // not near the ground
-                Vector3 flat = b.position - bb.center; flat.y = 0f;
-                if (flat.magnitude < minSpread) continue;                           // under the body (tail, jaw...)
-                if (ChainOf(b, bones).Count < 3) continue;                          // not a real leg
-                result.Add(b);
+                var bones = smr.bones;
+                foreach (var b in bones) if (b != null) boneSet.Add(b);
+                if (smr.sharedMesh == null) continue;
+
+                var baked = new Mesh();
+                smr.BakeMesh(baked, true);
+                var verts = baked.vertices;
+                var weights = smr.sharedMesh.boneWeights;
+                var m = Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
+                for (int i = 0; i < verts.Length; i++)
+                {
+                    Vector3 w = m.MultiplyPoint3x4(verts[i]);
+                    if (!hasBounds) { meshBounds = new Bounds(w, Vector3.zero); hasBounds = true; }
+                    else meshBounds.Encapsulate(w);
+                    if (i >= weights.Length) continue;
+                    var bw = weights[i];
+                    int bi = bw.boneIndex0;
+                    if (bi < 0 || bi >= bones.Length || bones[bi] == null || bw.weight0 < 0.5f) continue;
+                    var bone = bones[bi];
+                    if (!farthest.TryGetValue(bone, out var best)
+                        || (w - bone.position).sqrMagnitude > (best - bone.position).sqrMagnitude)
+                        farthest[bone] = w;
+                }
+                Destroy(baked);
             }
-            return result;
+            if (boneSet.Count == 0 || !hasBounds) return;
+
+            float low = meshBounds.min.y + meshBounds.size.y * lowFraction;
+            float minSpread = Mathf.Max(meshBounds.size.x, meshBounds.size.z) * spreadFraction;
+
+            foreach (var b in boneSet)
+            {
+                if (b.Cast<Transform>().Any(c => boneSet.Contains(c))) continue;   // not an end bone
+                if (RigUtil.Has(b, "spine", "tail", "head", "neck", "jaw", "root", "ik", "pole", "eye", "fang", "abdomen", "body"))
+                    continue;                                                       // not a leg (IK helpers, spine...)
+                bool skinnedTip = farthest.TryGetValue(b, out var foot);
+                if (!skinnedTip) foot = b.position;                                // "_end" bone: the bone itself
+                if (foot.y > low) continue;                                         // not near the ground
+                Vector3 flat = foot - meshBounds.center; flat.y = 0f;
+                if (flat.magnitude < minSpread) continue;                           // under the body (tail, jaw...)
+                AddLeg(b, b.InverseTransformPoint(foot), skinnedTip);
+            }
         }
 
-        /// <summary>The tip and its parents, up to jointsPerLeg joints, stopping at a bone that splits (the body).</summary>
-        private List<Transform> ChainOf(Transform tip, HashSet<Transform> bones)
+        /// <summary>The bone and its parents, up to jointsPerLeg, stopping at a bone that splits (the body).</summary>
+        private List<Transform> ChainOf(Transform end)
         {
-            var chain = new List<Transform> { tip };
-            Transform p = tip.parent;
-            while (p != null && chain.Count <= jointsPerLeg && (bones == null || bones.Contains(p)) && p != transform)
+            var chain = new List<Transform> { end };
+            Transform p = end.parent;
+            while (p != null && chain.Count < jointsPerLeg + 1 && p != transform && (boneSet == null || boneSet.Contains(p)))
             {
+                int boneChildren = p.Cast<Transform>().Count(c => boneSet == null || boneSet.Contains(c));
+                if (boneChildren > 1) break; // p is the body: stays fixed
                 chain.Insert(0, p);
-                int boneChildren = p.Cast<Transform>().Count(c => bones == null || bones.Contains(c));
-                if (boneChildren > 1) { chain.RemoveAt(0); break; } // p is the body: keep it fixed
                 p = p.parent;
             }
             return chain;
         }
 
-        private void AddLeg(Transform tip)
+        /// <param name="endBone">End bone of the leg.</param>
+        /// <param name="tipLocal">Foot position in endBone space.</param>
+        /// <param name="endBends">True if endBone itself is a joint (the foot is beyond it).</param>
+        private void AddLeg(Transform endBone, Vector3 tipLocal, bool endBends)
         {
-            var chain = ChainOf(tip, boneSet != null && boneSet.Count > 0 ? boneSet : null);
-            if (chain.Count < 3) return;
+            var chain = ChainOf(endBone);
+            if (!endBends) chain.RemoveAt(chain.Count - 1);
+            if (chain.Count < 2) return; // 1 bone = not a leg (IK helper, tail...)
             var leg = new Leg
             {
                 chain = chain.ToArray(),
                 rest = chain.Select(c => c.localRotation).ToArray(),
-                home = transform.InverseTransformPoint(tip.position)
+                tipBone = endBone,
+                tipLocal = tipLocal,
             };
+            Vector3 foot = leg.Tip;
+            leg.home = transform.InverseTransformPoint(foot);
             for (int i = 0; i < chain.Count - 1; i++) leg.reach += Vector3.Distance(chain[i].position, chain[i + 1].position);
+            leg.reach += Vector3.Distance(chain[chain.Count - 1].position, foot);
             legs.Add(leg);
         }
 
@@ -235,22 +274,21 @@ namespace LastLight
             return point;
         }
 
-        /// <summary>CCD IK: from the rest pose, bend the joints so that the tip reaches the target.</summary>
+        /// <summary>CCD IK: from the rest pose, bend the joints so that the foot reaches the target.</summary>
         private void Solve(Leg l, Vector3 target)
         {
             var c = l.chain;
             for (int i = 0; i < c.Length; i++) c[i].localRotation = l.rest[i];
-            Transform tip = c[c.Length - 1];
             for (int it = 0; it < ikIterations; it++)
             {
-                for (int j = c.Length - 2; j >= 0; j--)
+                for (int j = c.Length - 1; j >= 0; j--)
                 {
-                    Vector3 toTip = tip.position - c[j].position;
+                    Vector3 toTip = l.Tip - c[j].position;
                     Vector3 toTarget = target - c[j].position;
                     if (toTip.sqrMagnitude < 1e-6f || toTarget.sqrMagnitude < 1e-6f) continue;
                     c[j].rotation = Quaternion.FromToRotation(toTip, toTarget) * c[j].rotation;
                 }
-                if ((tip.position - target).sqrMagnitude < 0.0001f) break;
+                if ((l.Tip - target).sqrMagnitude < 0.0001f) break;
             }
         }
 

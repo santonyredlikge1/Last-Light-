@@ -210,7 +210,38 @@ namespace LastLight
 
         // ---------- catch / screamer ----------
 
-        protected virtual IEnumerator Catch()
+        /// <summary>Runs the attack; whatever happens (error, object destroyed), the player is freed at the end.</summary>
+        private IEnumerator Catch()
+        {
+            try
+            {
+                var routine = CatchSequence();
+                while (true)
+                {
+                    object current;
+                    try
+                    {
+                        if (!routine.MoveNext()) break;
+                        current = routine.Current;
+                    }
+                    catch (System.Exception e)
+                    {
+                        Debug.LogException(e);
+                        break;
+                    }
+                    yield return current;
+                }
+            }
+            finally
+            {
+                if (PlayerLock.IsLocked) PlayerLock.Set(false);
+                if (ScreenFader.Instance != null) ScreenFader.Instance.StartFadeIn(0.3f);
+                catching = false;
+                if (!agent.enabled) { agent.enabled = true; agent.Warp(spawnPos); }
+            }
+        }
+
+        protected virtual IEnumerator CatchSequence()
         {
             catching = true;
             state = "ATTAQUE";

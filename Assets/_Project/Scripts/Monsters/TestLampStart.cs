@@ -20,12 +20,16 @@ namespace LastLight
             // wait until the active player is chosen and PlaceInFrontOfPlayer has run
             for (int i = 0; i < 4; i++) yield return null;
 
-            if (PlayerTracker.IsPcMode)
+            var pc = FindAnyObjectByType<DesktopPlayer>();
+            var rb = GetComponent<Rigidbody>();
+            if (pc != null && pc.isActiveAndEnabled && rb != null)
             {
-                var pc = FindAnyObjectByType<DesktopPlayer>();
-                var rb = GetComponent<Rigidbody>();
-                if (pc != null && rb != null) pc.Hold(rb);
+                pc.Hold(rb);
+                Debug.Log("[Lampe test] lampe mise en main (F = allumer/éteindre, E = lâcher/reprendre), batterie infinie.");
             }
+            else
+                Debug.Log($"[Lampe test] pas mise en main : joueur PC {(pc == null ? "absent" : pc.isActiveAndEnabled ? "actif" : "désactivé (mode VR)")}, " +
+                          $"Rigidbody {(rb == null ? "absent" : "ok")}. Batterie infinie.");
             if (startOn) lamp.SetOn(true);
         }
     }

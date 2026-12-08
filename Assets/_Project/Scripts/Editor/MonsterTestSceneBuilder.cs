@@ -159,6 +159,7 @@ namespace LastLight.EditorTools
             RenderSettings.fogMode = FogMode.Exponential;
             RenderSettings.fogColor = new Color(0.02f, 0.02f, 0.03f);
             RenderSettings.fogDensity = 0.035f;
+            RenderSettings.skybox = null; // black night sky
             var moon = new GameObject("Lune").AddComponent<Light>();
             moon.type = LightType.Directional;
             moon.intensity = 0.12f;
@@ -262,6 +263,8 @@ namespace LastLight.EditorTools
             camGo.transform.localPosition = new Vector3(0f, 1.6f, 0f);
             var cam = camGo.AddComponent<Camera>();
             cam.nearClipPlane = 0.05f;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = Color.black;
             camGo.AddComponent<AudioListener>();
             var desktop = pc.AddComponent<DesktopPlayer>();
             Set(desktop, "cameraTransform", camGo.transform);
@@ -395,18 +398,16 @@ namespace LastLight.EditorTools
                 animator.applyRootMotion = false;
             }
 
-            // size + put on the floor, centred
-            var renderers = model.GetComponentsInChildren<Renderer>();
-            if (renderers.Length > 0)
+            // size + put on the floor, centred (real mesh size: skinned bounds are often wrong in FBX from Sketchfab)
+            if (MeshBounds(model, out var b))
             {
-                Bounds b = renderers[0].bounds;
-                foreach (var r in renderers) b.Encapsulate(r.bounds);
                 float current = spec.FitMode == Fit.Height ? b.size.y : Mathf.Max(b.size.x, b.size.z);
                 if (current > 0.0001f) model.transform.localScale *= spec.Size / current;
-                b = renderers[0].bounds;
-                foreach (var r in renderers) b.Encapsulate(r.bounds);
+                MeshBounds(model, out b);
                 Vector3 offset = new Vector3(b.center.x - root.position.x, b.min.y - root.position.y, b.center.z - root.position.z);
                 model.transform.position -= offset;
+                MeshBounds(model, out b);
+                Debug.Log($"[Monstres] {spec.Name} : taille finale {b.size.x:0.00} x {b.size.y:0.00} x {b.size.z:0.00} m");
             }
             return visual;
         }
@@ -511,7 +512,12 @@ namespace LastLight.EditorTools
             }
 
             mat.SetFloat("_Metallic", 0f);
-            mat.SetFloat("_Smoothness", 0.35f);
+            mat.SetFloat("_Smoothness", 0.12f);
+            // matte skin: no white highlights / reflections under the flashlight
+            mat.SetFloat("_SpecularHighlights", 0f);
+            mat.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
+            mat.SetFloat("_EnvironmentReflections", 0f);
+            mat.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
             mat.DisableKeyword("_EMISSION");
             mat.SetColor("_EmissionColor", Color.black);
             mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
@@ -520,6 +526,34 @@ namespace LastLight.EditorTools
             Debug.Log($"[Monstres] {spec.Name} : matériau {key} -> couleur={(baseTex != null ? baseTex.name : "aucune (couleur unie)")}, " +
                       $"normal={(normal != null ? normal.name : "aucune")}");
             return mat;
+        }
+
+        /// <summary>World bounds of the real vertices (skinned meshes baked in their current pose).</summary>
+        private static bool MeshBounds(GameObject go, out Bounds bounds)
+        {
+            Bounds acc = default;
+            bool any = false;
+            void Add(Vector3 p)
+            {
+                if (!any) { acc = new Bounds(p, Vector3.zero); any = true; }
+                else acc.Encapsulate(p);
+            }
+            foreach (var smr in go.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (smr.sharedMesh == null) continue;
+                var baked = new Mesh();
+                smr.BakeMesh(baked, true);
+                var m = Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
+                foreach (var v in baked.vertices) Add(m.MultiplyPoint3x4(v));
+                UnityEngine.Object.DestroyImmediate(baked);
+            }
+            foreach (var mf in go.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mf.sharedMesh == null) continue;
+                foreach (var v in mf.sharedMesh.vertices) Add(mf.transform.TransformPoint(v));
+            }
+            bounds = acc;
+            return any;
         }
 
         private static string FindModel(string folder)
