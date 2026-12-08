@@ -24,6 +24,10 @@ namespace LastLight
             yield return null;
             yield return null;
 
+            // IF the player already took it THEN leave it alone
+            var g = GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
+            if (g != null && (!g.enabled || g.isSelected)) yield break;
+
             var cam = Camera.main;
             if (cam == null) yield break;
 
