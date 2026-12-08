@@ -15888,8 +15888,8 @@ GameObject:
   - component: {fileID: 1486805349}
   - component: {fileID: 1486805348}
   - component: {fileID: 1486805352}
-  - component: {fileID: 1486805351}
   - component: {fileID: 1486805350}
+  - component: {fileID: 1486805353}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -15951,32 +15951,6 @@ MonoBehaviour:
     To be continued...'
   winScreenSeconds: 10
   sceneAfterWin: VillageAbandonne
---- !u!114 &1486805351
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1486805347}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: eb7af860387534fcdb971c3723b8dfdc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LastLight.GameHUD
-  startObjective: Take the lamp to light up the house while you walk
-  startObjectiveSeconds: 0
-  afterLampObjective: Find the 5 relics before your battery dies!
-  afterLampSeconds: 8
-  showRelics: 1
-  relicsFormat: Relics  {0} / {1}
-  showBattery: 1
-  batteryFormat: Battery  {0}:{1:00}
-  warningSeconds: 30
-  distance: 1.2
-  mapArea: {fileID: 1646417924}
-  relicsRoot: {fileID: 1105500813}
-  mapCellSize: 0.15
-  mapPixels: 250
 --- !u!114 &1486805352
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16004,6 +15978,32 @@ MonoBehaviour:
   onWin:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &1486805353
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1486805347}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb7af860387534fcdb971c3723b8dfdc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LastLight.GameHUD
+  startObjective: Take the lamp to light up the house while you walk
+  startObjectiveSeconds: 0
+  afterLampObjective: Find the 5 relics before your battery dies!
+  afterLampSeconds: 8
+  showRelics: 0
+  relicsFormat: Relics  {0} / {1}
+  showBattery: 0
+  batteryFormat: Battery  {0}:{1:00}
+  warningSeconds: 30
+  distance: 1.2
+  mapArea: {fileID: 0}
+  relicsRoot: {fileID: 0}
+  mapCellSize: 0.15
+  mapPixels: 250
 --- !u!1 &1489229692 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 1999466808679822561, guid: b35f708ab5be044f39ef5d4bde97a904, type: 3}

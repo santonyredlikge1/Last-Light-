@@ -52258,7 +52258,7 @@ MonoBehaviour:
   startObjective: Find and enter the SOLD mansion
   startObjectiveSeconds: 20
   afterLampObjective: 
-  afterLampSeconds: 6
+  afterLampSeconds: 8
   showRelics: 0
   relicsFormat: Relics  {0} / {1}
   showBattery: 0
@@ -52268,7 +52268,7 @@ MonoBehaviour:
   mapArea: {fileID: 0}
   relicsRoot: {fileID: 0}
   mapCellSize: 0.15
-  mapPixels: 300
+  mapPixels: 250
 --- !u!1001 &493938711
 PrefabInstance:
   m_ObjectHideFlags: 0
