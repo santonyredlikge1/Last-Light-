@@ -1,21 +1,26 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/_Project/UI/GameplayUI.uss?fileID=7433441132597879392&amp;guid=042b44bc9f839d01bb63482c8d2f09c8&amp;type=3#GameplayUI"/>
-    <ui:VisualElement name="TopBar" class="top-bar" style="height: auto;">
-        <ui:VisualElement name="ScoreUI" class="score">
-            <ui:Image source="project://database/Assets/_Project/UI/flashlight.png?fileID=2800000&amp;guid=eeefc492d5d8be509a055e3a11a2be1c&amp;type=3#flashlight" style="align-items: auto; justify-content: flex-start; width: 48px; height: 48px;"/>
-            <ui:VisualElement name="ScoreLabel" style="flex-grow: 0; flex-direction: row; justify-content: space-around; width: auto;">
-                <ui:Label text="0" name="Current"/>
-                <ui:Label text="/" name="Slash"/>
-                <ui:Label text="5&#10;" name="Target"/>
+    <ui:VisualElement name="" style="flex-grow: 1; justify-content: space-between; margin-top: 2%; margin-bottom: 2%; margin-right: 3%; margin-left: 3%;">
+        <ui:VisualElement name="Top" class="top-bar" style="height: auto; margin-top: 0%; margin-right: 0%; margin-bottom: 0%; margin-left: 0%; align-items: center; flex-grow: 0;">
+            <ui:VisualElement name="ScoreUI" class="score" style="width: 25%;">
+                <ui:Image source="project://database/Assets/_Project/UI/flashlight.png?fileID=2800000&amp;guid=eeefc492d5d8be509a055e3a11a2be1c&amp;type=3#flashlight" style="align-items: auto; justify-content: flex-start; width: 48px; height: 48px;"/>
+                <ui:VisualElement name="ScoreLabel" style="flex-grow: 0; flex-direction: row; justify-content: space-around; width: auto;">
+                    <ui:Label text="0" name="Current"/>
+                    <ui:Label text="/" name="Slash"/>
+                    <ui:Label text="5&#10;" name="Target"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Label text="00:00" name="Timer" style="height: auto; font-size: 20px;"/>
+            <ui:VisualElement name="FlashlightUI" class="flashlight-ui" style="align-items: center; align-self: auto; align-content: flex-start; width: 25%; justify-content: center; flex-grow: 0;">
+                <ui:Image source="project://database/Assets/_Project/UI/flashlight.png?fileID=2800000&amp;guid=eeefc492d5d8be509a055e3a11a2be1c&amp;type=3#flashlight" style="align-items: auto; justify-content: flex-start; width: 48px; height: 48px; min-width: 48px; max-height: none; max-width: none;"/>
+                <ui:ProgressBar value="22" title="" name="" style="width: 80%; flex-shrink: 1;"/>
             </ui:VisualElement>
         </ui:VisualElement>
-        <ui:VisualElement name="Timer" style="flex-grow: 1; flex-direction: row; justify-content: center; align-items: center; width: 50%;">
-            <ui:Image source="project://database/Assets/_Project/UI/flashlight.png?fileID=2800000&amp;guid=eeefc492d5d8be509a055e3a11a2be1c&amp;type=3#flashlight" style="align-items: auto; justify-content: flex-start; width: 48px; height: 48px;"/>
-            <ui:Label text="00:00"/>
-        </ui:VisualElement>
-        <ui:VisualElement name="FlashlightUI" class="flashlight-ui" style="align-items: center; align-self: auto; align-content: flex-start; width: auto; justify-content: center; flex-grow: 1;">
-            <ui:Image source="project://database/Assets/_Project/UI/flashlight.png?fileID=2800000&amp;guid=eeefc492d5d8be509a055e3a11a2be1c&amp;type=3#flashlight" style="align-items: auto; justify-content: flex-start; width: 48px; height: 48px; min-width: 48px; max-height: none; max-width: none;"/>
-            <ui:ProgressBar value="22" title="" name="" style="width: 80%; flex-shrink: 1;"/>
+        <ui:VisualElement name="Bottom" style="flex-grow: 1; justify-content: flex-end;">
+            <ui:VisualElement name="StaminaUI" class="flashlight-ui" style="align-items: center; align-self: flex-end; align-content: flex-start; width: 25%; justify-content: center; flex-grow: 0;">
+                <ui:Image source="project://database/Assets/_Project/UI/energy.png?fileID=2800000&amp;guid=4519794710a2976f384c297d7595f971&amp;type=3#energy" style="align-items: auto; justify-content: flex-start; width: 48px; height: 48px; min-width: 48px; max-height: none; max-width: none;"/>
+                <ui:ProgressBar value="22" title="" name="" style="width: 80%; flex-shrink: 1;"/>
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>
