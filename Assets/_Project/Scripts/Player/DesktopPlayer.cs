@@ -44,6 +44,8 @@ namespace LastLight
         private Transform lockFocus;
         private string aimHint;
 
+        public bool isRunning() => controller.velocity.magnitude == runSpeed;
+
         private void Awake()
         {
             controller = GetComponent<CharacterController>();

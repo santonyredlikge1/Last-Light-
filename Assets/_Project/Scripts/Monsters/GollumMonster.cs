@@ -43,9 +43,10 @@ namespace LastLight
             switch (mode)
             {
                 case Mode.Wander:
+                    bool sensesPlayer = PlayerTracker.isRunning;// && DistanceToPlayer <= wanderRadius;
                     state = lamp ? "rôde (lampe allumée !)" : "rôde (ne voit pas dans le noir)";
                     Wander();
-                    if (seesPlayer)
+                    if (seesPlayer || sensesPlayer)
                     {
                         mode = Mode.React;
                         reactUntil = Time.time + reactionTime;
@@ -62,9 +63,11 @@ namespace LastLight
 
                 case Mode.Chase:
                     state = "POURSUITE";
-                    if (seesPlayer) lastSeenTime = Time.time;
                     MoveTo(PlayerFeet, chaseSpeed);
-                    if (!seesPlayer || Time.time - lastSeenTime > loseAfter) mode = Mode.Wander;
+                    if (!seesPlayer || Time.time - lastSeenTime > loseAfter)
+                        mode = Mode.Wander;
+                    else
+                        lastSeenTime = Time.time;
                     break;
             }
         }
