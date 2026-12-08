@@ -61,7 +61,7 @@ namespace LastLight.Village.EditorTools
 
             // Prefabs de maisons (Flooded_Grounds) : meubles imbriqués ?
             int nested = 0;
-            foreach (var guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Flooded_Grounds/Prefabs/Buildings" }))
+            foreach (var guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/ThirdParty/Flooded_Grounds/Prefabs/Buildings" }))
             {
                 string p = AssetDatabase.GUIDToAssetPath(guid);
                 if (AssetDatabase.GetDependencies(p, true).Any(d => ManoirAnalyse.FurnitureFolders.Any(f => d.StartsWith(f)))) { nested++; sb.AppendLine("Prefab avec meuble imbriqué : " + p); }
