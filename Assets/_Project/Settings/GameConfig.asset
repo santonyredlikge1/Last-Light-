@@ -17,5 +17,5 @@ MonoBehaviour:
   lowBatteryThreshold: 0.15
   masterVolume: 1
   moveSpeed: 1.5
-  entranceScene: 01_Entrance
-  basementScene: 02_Basement
+  entranceScene: VillageAbandonne
+  basementScene: Manor_GroundFloor
