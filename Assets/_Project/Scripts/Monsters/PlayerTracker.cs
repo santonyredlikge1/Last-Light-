@@ -62,6 +62,15 @@ namespace LastLight
         private static DesktopPlayer cachedPc;
         private static int pcSearchFrame = -1000;
 
+        public static bool isRunning {
+            get {
+                if (cachedPc == null) {
+                    cachedPc = Object.FindAnyObjectByType<DesktopPlayer>();
+                }
+                return cachedPc != null && cachedPc.isRunning();
+            }
+        }
+
         public static bool IsPcMode
         {
             get
