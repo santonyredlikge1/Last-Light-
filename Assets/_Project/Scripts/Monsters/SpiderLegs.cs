@@ -70,7 +70,8 @@ namespace LastLight
                     Debug.Log($"[SpiderLegs] {name} : modèle retourné de 180° (il regardait en arrière).");
             }
 
-            var tips = legTips != null && legTips.Length > 0 && legTips.All(t => t != null) ? legTips : FindTips();
+            IEnumerable<Transform> tips = legTips != null && legTips.Length > 0 && legTips.All(t => t != null)
+                ? (IEnumerable<Transform>)legTips : FindTips();
             foreach (var tip in tips) AddLeg(tip);
             AssignGroups();
             lastPos = transform.position;

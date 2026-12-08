@@ -24,13 +24,16 @@ namespace LastLight
         {
             get
             {
-                if (cachedController != null && cachedController.isActiveAndEnabled) return cachedController;
+                if (IsActive(cachedController)) return cachedController;
                 cachedController = null;
                 foreach (var cc in Object.FindObjectsByType<CharacterController>(FindObjectsSortMode.None))
-                    if (cc.isActiveAndEnabled) { cachedController = cc; break; }
+                    if (IsActive(cc)) { cachedController = cc; break; }
                 return cachedController;
             }
         }
+
+        // CharacterController is a Collider: it has no isActiveAndEnabled
+        private static bool IsActive(CharacterController cc) => cc != null && cc.enabled && cc.gameObject.activeInHierarchy;
 
         /// <summary>Feet position (on the ground) of the player.</summary>
         public static Vector3 Feet
