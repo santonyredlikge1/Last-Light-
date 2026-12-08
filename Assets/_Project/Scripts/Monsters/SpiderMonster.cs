@@ -25,6 +25,8 @@ namespace LastLight
         [SerializeField] private float reacquireDistance = 9f;
         [Tooltip("Vitesse de poursuite en VR (le joueur VR va moins vite qu'au PC).")]
         [SerializeField] private float vrChaseSpeed = 2.3f;
+        [Tooltip("Elle saute sur le joueur dès qu'il est à cette distance de sa tête (m).")]
+        [SerializeField] private float jumpRange = 4f;
 
         private enum Mode { Wander, Chase, Search }
         private Mode mode = Mode.Wander;
@@ -33,6 +35,24 @@ namespace LastLight
         private float chaseRun;
         private Vector3 lastPos;
         private float ignoreUntil;
+
+        protected override void Start()
+        {
+            base.Start();
+            // the jump range counts from its head, not from the middle of its (long) body
+            float headAhead = 0f;
+            if (face != null)
+            {
+                Vector3 d = face.position - transform.position;
+                headAhead = Mathf.Max(0f, Vector3.Dot(new Vector3(d.x, 0f, d.z), transform.forward));
+            }
+            catchDistance = jumpRange + headAhead;
+            Debug.Log($"[Araignée] saute à {jumpRange:0.0} m de sa tête (tête à {headAhead:0.00} m du centre).");
+        }
+
+        /// <summary>Jumps only on a player it can reach in a straight line (not through a wall).</summary>
+        protected override bool CanCatch() =>
+            mode == Mode.Chase && PlayerTracker.Head != null && HasLineOfSight(Eyes, PlayerTracker.Head.position);
 
         public override void ApplyDefaults()
         {
@@ -44,8 +64,7 @@ namespace LastLight
             eyeHeight = 0.6f;
             cellsDrained = 1;
             faceDistance = 0.95f;
-            catchDistance = 1.4f; // about 50 cm in front of its head: it does not need to touch the player
-            pounceTime = 0.18f;   // and it leaps on him // big body: further away, so the whole face is in view
+            pounceTime = 0.1f;    // leaps on the player's head, almost instantly (range: jumpRange, from its head) // big body: further away, so the whole face is in view
         }
 
         protected override void Think()

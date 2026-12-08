@@ -57,6 +57,7 @@ namespace LastLight
         private void LateUpdate()
         {
             // screamer: the monster is moved to the player's face every frame, that is not walking
+            if (brain != null && brain.IsFrozen) { lastPos = transform.position; return; } // stuck as it is
             if (brain != null && brain.IsCatching)
             {
                 visual.localPosition = basePos;

@@ -35,6 +35,8 @@ namespace LastLight
         public float Battery01 => _battery / batterySeconds;
         /// <summary>True while the light is on (used by monsters that react to the light).</summary>
         public bool IsOn => spotLight != null && spotLight.enabled;
+        /// <summary>The light of the beam (direction, angle, range): used by monsters that react to being lit.</summary>
+        public Light Beam => spotLight;
 
         private void Awake()
         {

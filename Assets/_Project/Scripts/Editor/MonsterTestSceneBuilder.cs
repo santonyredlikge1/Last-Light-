@@ -50,7 +50,7 @@ namespace LastLight.EditorTools
         private const string Sfx = "Assets/_Project/Audio/SFX/";
 
         private enum Fit { Height, Length }
-        private enum BoneAnim { None, SpiderLegs, Crawl, Xeno }
+        private enum BoneAnim { None, SpiderLegs, Crawl, Xeno, Walk }
 
         private class Spec
         {
@@ -130,16 +130,14 @@ namespace LastLight.EditorTools
             },
             new Spec
             {
+                // frozen by the flashlight beam, silent otherwise; huge scream on the screamer
                 Name = "Ombre", Folder = "Shadow", Scene = "Test_Ombre", Brain = typeof(ShadowMonster),
-                Gait = MonsterGait.Style.Glide, GaitFullSpeed = 0.7f, FitMode = Fit.Height, Size = 2.4f,
-                GaitAmountWithModel = 0.5f, OpenMouth = true, Smoothness = 0.3f,
-                AgentRadius = 0.4f, AgentHeight = 2.6f,
-                Steps = new[] { Gen + "Shadow_Drag.wav" },
-                StepDistance = 1.2f, StepVolume = 0.35f, PitchMin = 0.8f, PitchMax = 0.9f,
-                Growls = new[] { Scream + "05_Demon_Call_Long.wav", Sfx + "Demon_Roar_Deep.wav" },
-                GrowlInterval = new Vector2(10f, 18f),
-                Special = new[] { Gen + "Shadow_Teleport.wav" },
-                Screamer = new[] { Scream + "16_Deep_Monster_Roar.wav" },
+                Gait = MonsterGait.Style.Glide, GaitFullSpeed = 1.5f, FitMode = Fit.Height, Size = 2.3f,
+                Bones = BoneAnim.Walk, GaitAmountWithModel = 0f, OpenMouth = true, Smoothness = 0.3f,
+                AgentRadius = 0.4f, AgentHeight = 2.2f,
+                Steps = null, Growls = null, Special = null, // total silence while it approaches
+                Spotted = new[] { Scream + "10_Monster_Cry_B.ogg" },        // reaction when lit (default)
+                Screamer = new[] { Scream + "16_Deep_Monster_Roar.wav" },   // default; Cris/choix_screamer_ombre is used
                 PlaceholderColor = new Color(0.01f, 0.01f, 0.01f)
             },
         };
@@ -432,6 +430,12 @@ namespace LastLight.EditorTools
             // bone animation on top of the model's own clip
             if (spec.Bones == BoneAnim.SpiderLegs) Set(root.AddComponent<SpiderLegs>(), "modelRoot", model);
             else if (spec.Bones == BoneAnim.Xeno) root.AddComponent<XenoAnimator>();
+            else if (spec.Bones == BoneAnim.Walk)
+            {
+                var walk = root.AddComponent<WalkPose>();
+                Set(walk, "modelRoot", model);
+                SetFloat(walk, "fullSpeed", spec.GaitFullSpeed);
+            }
             else if (spec.Bones == BoneAnim.Crawl)
             {
                 var crawl = root.AddComponent<CrawlPose>();
@@ -456,9 +460,9 @@ namespace LastLight.EditorTools
         {
             string folder = $"{ModelsRoot}/{spec.Folder}/Cris";
             string[] fallback = chase ? spec.Spotted : spec.Screamer;
-            string label = chase ? "son de poursuite" : "cri du screamer";
+            string label = chase ? "son de poursuite / réaction" : "cri du screamer";
             if (!AssetDatabase.IsValidFolder(folder)) return fallback;
-            bool IsChase(string n) => n.Contains("chas") || n.Contains("poursuite") || n.Contains("spotted");
+            bool IsChase(string n) => n.Contains("chas") || n.Contains("poursuite") || n.Contains("spotted") || n.Contains("reaction") || n.Contains("lumiere");
             var chosen = AssetDatabase.FindAssets("t:AudioClip", new[] { folder }).Select(AssetDatabase.GUIDToAssetPath).Distinct()
                 .Where(p => Path.GetFileName(p).StartsWith("CHOIX", StringComparison.OrdinalIgnoreCase))
                 .Where(p => IsChase(Path.GetFileName(p).ToLowerInvariant()) == chase).ToArray();

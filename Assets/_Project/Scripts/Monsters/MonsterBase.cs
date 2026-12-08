@@ -69,6 +69,8 @@ namespace LastLight
         public bool IsCatching => catching;
         /// <summary>True while the monster stands and roars (e.g. the Xenomorph when the radio stops): animation scripts.</summary>
         public virtual bool IsRoaring => false;
+        /// <summary>True while the monster is frozen in place (e.g. the Shadow in the light): animations stop too.</summary>
+        public virtual bool IsFrozen => false;
         private bool preScreamed;
         private float preScreamAt;
         protected Vector3 PlayerFeet => PlayerTracker.Feet;
@@ -287,14 +289,15 @@ namespace LastLight
             if (pounceTime > 0f && head != null)
             {
                 Vector3 from = transform.position;
-                Vector3 to = PlayerFeet - (PlayerFeet - from).normalized * 0.3f;
-                to.y = from.y;
+                Vector3 toward = PlayerFeet - from; toward.y = 0f;
+                // up to the player's head (a bit in front of it)
+                Vector3 to = PlayerFeet - toward.normalized * 0.35f + Vector3.up * Mathf.Max(0f, head.position.y - PlayerFeet.y - 0.6f);
                 Vector3 look = PlayerFeet - from; look.y = 0f;
                 if (look.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(look);
                 if (!preScreamed) { sounds.PlayScreamer(); preScreamed = true; }
                 for (float p = 0f; p < 1f; p += Time.deltaTime / pounceTime)
                 {
-                    transform.position = Vector3.Lerp(from, to, p) + Vector3.up * (Mathf.Sin(p * Mathf.PI) * 0.6f);
+                    transform.position = Vector3.Lerp(from, to, p) + Vector3.up * (Mathf.Sin(p * Mathf.PI) * 0.25f);
                     yield return null;
                 }
             }
