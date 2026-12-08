@@ -151,27 +151,27 @@ MonoBehaviour:
   m_Name: Standalone
   m_EditorClassIdentifier: Unity.XR.OpenXR::UnityEngine.XR.OpenXR.OpenXRSettings
   features:
-  - {fileID: 1146115932213555945}
-  - {fileID: 2143717600104208820}
-  - {fileID: -5754243323805359133}
-  - {fileID: -4235458271835274706}
-  - {fileID: -1296410533593832226}
   - {fileID: -6378206525540543604}
-  - {fileID: -1130959384596329910}
-  - {fileID: -3638773014309110511}
-  - {fileID: -2631053165106027478}
-  - {fileID: -5253651359592684452}
-  - {fileID: 392746971827272756}
-  - {fileID: 8843841896434365883}
-  - {fileID: -8401262739145715994}
+  - {fileID: -5754243323805359133}
   - {fileID: -6293849743936115559}
-  - {fileID: 990320747345970818}
-  - {fileID: 5597907619208633778}
-  - {fileID: -4489097118238673688}
+  - {fileID: 392746971827272756}
   - {fileID: 8018530026419495435}
+  - {fileID: -1130959384596329910}
   - {fileID: -6648985348912119984}
-  - {fileID: 2775384394383510349}
+  - {fileID: 8843841896434365883}
   - {fileID: -2040766715721441748}
+  - {fileID: -1296410533593832226}
+  - {fileID: -2631053165106027478}
+  - {fileID: 5597907619208633778}
+  - {fileID: -3638773014309110511}
+  - {fileID: -5253651359592684452}
+  - {fileID: 2775384394383510349}
+  - {fileID: 2143717600104208820}
+  - {fileID: -4489097118238673688}
+  - {fileID: -4235458271835274706}
+  - {fileID: 1146115932213555945}
+  - {fileID: 990320747345970818}
+  - {fileID: -8401262739145715994}
   - {fileID: -5795634014187820990}
   - {fileID: -2297406312207824970}
   customLoaderName: 
@@ -384,7 +384,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f6a75d1f5ff90154ea2a8e58222a1f59, type: 3}
   m_Name: FoveatedRenderingFeature Android
   m_EditorClassIdentifier: Unity.XR.OpenXR::UnityEngine.XR.OpenXR.Features.FoveatedRenderingFeature
-  m_enabled: 0
+  m_enabled: 1
   nameUi: Foveated Rendering
   version: 1
   featureIdInternal: com.unity.openxr.feature.foveatedrendering
@@ -1008,7 +1008,7 @@ MonoBehaviour:
     m_List: 00000000
   m_depthSubmissionMode: 0
   m_spacewarpMotionVectorTextureFormat: 0
-  m_optimizeBufferDiscards: 0
+  m_optimizeBufferDiscards: 1
   m_symmetricProjection: 0
   m_optimizeMultiviewRenderRegions: 0
   m_multiviewRenderRegionsOptimizationMode: 0
