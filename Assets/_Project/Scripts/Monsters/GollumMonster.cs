@@ -16,7 +16,6 @@ namespace LastLight
         [SerializeField] private float loseAfter = 0.6f;
         [Tooltip("Petit temps de réaction (cri) avant de foncer.")]
         [SerializeField] private float reactionTime = 0.45f;
-        [Tooltip("Lampe éteinte pendant la poursuite : il ne te voit plus qu'à cette distance (m). Éteindre la lampe permet donc de le semer.")]
 
         private enum Mode { Wander, React, Chase }
         private Mode mode = Mode.Wander;
@@ -32,6 +31,8 @@ namespace LastLight
             eyeHeight = 0.8f;
             cellsDrained = 2;
             wanderRadius = 15f;
+            faceDistance = 0.6f;      // a bit further: the whole screaming face is visible
+            screamerDuration = 2f;    // long enough to see the face scream
         }
 
         protected override void Think()

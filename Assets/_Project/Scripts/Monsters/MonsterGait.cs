@@ -38,10 +38,13 @@ namespace LastLight
         /// <summary>Current horizontal speed (m/s), smoothed.</summary>
         public float Speed => speed;
 
+        private MonsterBase brain;
+
         private void Awake()
         {
             if (visual == null && transform.childCount > 0) visual = transform.GetChild(0);
             if (visual == null) { enabled = false; return; }
+            brain = GetComponent<MonsterBase>();
             basePos = visual.localPosition;
             baseRot = visual.localRotation;
             lastPos = transform.position;
@@ -53,6 +56,14 @@ namespace LastLight
 
         private void LateUpdate()
         {
+            // screamer: the monster is moved to the player's face every frame, that is not walking
+            if (brain != null && brain.IsCatching)
+            {
+                visual.localPosition = basePos;
+                visual.localRotation = baseRot;
+                lastPos = transform.position;
+                return;
+            }
             float dt = Mathf.Max(Time.deltaTime, 0.0001f);
             Vector3 d = transform.position - lastPos;
             d.y = 0f;
