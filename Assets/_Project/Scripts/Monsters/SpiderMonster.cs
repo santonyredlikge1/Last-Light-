@@ -43,6 +43,7 @@ namespace LastLight
             viewAngle = 120f;
             eyeHeight = 0.6f;
             cellsDrained = 1;
+            faceDistance = 0.95f; // big body: further away, so the whole face is in view
         }
 
         protected override void Think()
