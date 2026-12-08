@@ -14,14 +14,28 @@ namespace LastLight.EditorTools
 {
     /// <summary>
     /// Menu "Last Light > Monstres > Créer les scènes de test" : builds one test scene per monster in
-    /// Assets/_Project/Scenes/Monstres/ (floor, small walls, an object to activate, VR + PC player,
+    /// Assets/_Project/Scenes/Monstres Test/ (floor, small walls, an object to activate, VR + PC player,
     /// the flashlight, the monster with its sounds). The monster model is taken from Assets/Monsters/&lt;Name&gt;/
     /// (first .fbx / model found); if there is none yet, a dark placeholder is used.
     /// Run it again after importing / changing a model: the scenes are rebuilt.
     /// </summary>
     public static class MonsterTestSceneBuilder
     {
-        private const string OutFolder = "Assets/_Project/Scenes/Monstres";
+        private const string ScenesRoot = "Assets/_Project/Scenes";
+
+        /// <summary>
+        /// Scenes go in Assets/_Project/Scenes/Monstres Test/ (or in an existing folder of Scenes/ whose name
+        /// starts with "Monstre", if someone already created it with another spelling).
+        /// </summary>
+        private static string OutFolder
+        {
+            get
+            {
+                foreach (var sub in AssetDatabase.GetSubFolders(ScenesRoot))
+                    if (Path.GetFileName(sub).StartsWith("monstre", StringComparison.OrdinalIgnoreCase)) return sub;
+                return ScenesRoot + "/Monstres Test";
+            }
+        }
         private const string ModelsRoot = "Assets/Monsters";
         private const string XrOriginPath = "Assets/Samples/XR Interaction Toolkit/3.7.0/Starter Assets/Prefabs/XR Origin (XR Rig).prefab";
         private const string FlashlightPath = "Assets/_Project/Prefabs/Interactables/Flashlight.prefab";
