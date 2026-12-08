@@ -4,9 +4,10 @@ namespace LastLight
 {
     /// <summary>
     /// Gollum-like creature: crouched, lurches on all fours, VERY fast.
-    /// IF it sees the player AND his flashlight is on THEN it screams and chases him;
-    /// ELSE (light off) it ignores him. It stops chasing as soon as it no longer sees him
-    /// (behind a wall, or light switched off).
+    /// It only reacts inside a zone around it ("senseRadius", 3 m, in every direction, even behind it):
+    /// IF the player is in the zone AND his flashlight is on (or he runs) THEN it screams and chases him;
+    /// ELSE (farther than the zone, whatever the light) it ignores him and keeps prowling.
+    /// It stops chasing as soon as the player leaves the zone or switches the light off.
     /// Catch: face screamer, -2 battery notches.
     /// </summary>
     public class GollumMonster : MonsterBase
@@ -16,6 +17,8 @@ namespace LastLight
         [SerializeField] private float loseAfter = 0.6f;
         [Tooltip("Petit temps de réaction (cri) avant de foncer.")]
         [SerializeField] private float reactionTime = 0.45f;
+        [Tooltip("Zone autour de lui (m, dans toutes les directions) : il ne réagit au joueur qu'à l'intérieur.")]
+        [SerializeField] private float senseRadius = 3f;
 
         private enum Mode { Wander, React, Chase }
         private Mode mode = Mode.Wander;
@@ -33,21 +36,22 @@ namespace LastLight
             wanderRadius = 15f;
             faceDistance = 0.6f;      // a bit further: the whole screaming face is visible
             screamerDuration = 2f;
-            screamerLead = 0.5f;      // its scream starts half a second before it jumps on the player    // long enough to see the face scream
+            screamerLead = 0.5f;      // its scream starts half a second before it jumps on the player
         }
 
         protected override void Think()
         {
             bool lamp = PlayerTracker.IsLampOn;
-            bool seesPlayer = lamp && CanSeePlayer();
+            // real distance (height included: not through a floor), any direction, even behind it
+            bool inZone = Vector3.Distance(transform.position, PlayerFeet) <= senseRadius;
+            bool triggered = inZone && (lamp || PlayerTracker.isRunning);
 
             switch (mode)
             {
                 case Mode.Wander:
-                    bool sensesPlayer = PlayerTracker.isRunning && DistanceToPlayer <= wanderRadius;
-                    state = lamp ? "rôde (lampe allumée !)" : "rôde (ne voit pas dans le noir)";
+                    state = inZone ? (lamp ? "TE SENT (lampe allumée)" : "tout près... (lampe éteinte)") : "rôde";
                     Wander();
-                    if (seesPlayer || sensesPlayer)
+                    if (triggered)
                     {
                         mode = Mode.React;
                         reactUntil = Time.time + reactionTime;
@@ -56,19 +60,17 @@ namespace LastLight
                     break;
 
                 case Mode.React:
-                    state = "T'A VU";
+                    state = "T'A SENTI";
                     Stop();
                     FacePlayer(900f);
-                    if (Time.time >= reactUntil) { mode = Mode.Chase; lastSeenTime = Time.time; }
+                    if (Time.time >= reactUntil) { mode = triggered ? Mode.Chase : Mode.Wander; lastSeenTime = Time.time; }
                     break;
 
                 case Mode.Chase:
                     state = "POURSUITE";
                     MoveTo(PlayerFeet, chaseSpeed);
-                    if (!seesPlayer || Time.time - lastSeenTime > loseAfter)
-                        mode = Mode.Wander;
-                    else
-                        lastSeenTime = Time.time;
+                    if (triggered) lastSeenTime = Time.time;
+                    else if (Time.time - lastSeenTime > loseAfter) mode = Mode.Wander; // left the zone / light off
                     break;
             }
         }
