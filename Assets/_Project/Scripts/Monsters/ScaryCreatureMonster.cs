@@ -25,6 +25,9 @@ namespace LastLight
         private LureObject lure;
         private float shriekUntil;
         private float rageUntil;
+        private float nextChaseCry;
+        [Tooltip("Délai minimum entre deux cris de poursuite (secondes).")]
+        [SerializeField] private float chaseCryEvery = 9f;
 
         public override void ApplyDefaults()
         {
@@ -34,7 +37,7 @@ namespace LastLight
             viewAngle = 360f;
             eyeHeight = 1.9f;
             cellsDrained = 1;
-            screamerDuration = 2f; // long enough to see the face scream
+            screamerDuration = 2.5f; // the whole screech
         }
 
         private void OnEnable()
@@ -104,6 +107,12 @@ namespace LastLight
                     bool rage = Time.time < rageUntil;
                     state = rage ? "POURSUITE (furieux)" : "poursuit";
                     MoveTo(PlayerFeet, rage ? rageSpeed : chaseSpeed);
+                    // chase cry when it sees its prey (not more often than every few seconds)
+                    if (Time.time >= nextChaseCry && CanSeePlayer())
+                    {
+                        sounds.PlaySpotted();
+                        nextChaseCry = Time.time + chaseCryEvery;
+                    }
                     break;
             }
         }

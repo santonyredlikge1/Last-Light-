@@ -395,9 +395,9 @@ namespace LastLight.EditorTools
             var sounds = root.AddComponent<MonsterSounds>();
             SetClips(sounds, "footsteps", spec.Steps);
             SetClips(sounds, "growls", spec.Growls);
-            SetClips(sounds, "spotted", spec.Spotted);
+            SetClips(sounds, "spotted", Chosen(spec, true));
             SetClips(sounds, "special", spec.Special);
-            SetClips(sounds, "screamer", ChosenScreamer(spec));
+            SetClips(sounds, "screamer", Chosen(spec, false));
             SetFloat(sounds, "stepDistance", spec.StepDistance);
             SetFloat(sounds, "stepVolume", spec.StepVolume);
             SetFloat(sounds, "pitchMin", spec.PitchMin);
@@ -437,19 +437,23 @@ namespace LastLight.EditorTools
         }
 
         /// <summary>
-        /// Scream of the screamer: Assets/Monsters/&lt;monster&gt;/Cris holds the candidates; the team picks one by renaming it
-        /// "CHOIX_..." (several CHOIX = one at random each time). No CHOIX: the default scream of the spec.
+        /// Sounds chosen by the team in Assets/Monsters/&lt;monster&gt;/Cris: a file renamed "CHOIX_..." is used.
+        /// Name with "chas" / "poursuite" / "spotted" = sound when it starts chasing; otherwise = scream of the screamer.
+        /// Several = one at random each time. None: the default sound of the spec.
         /// </summary>
-        private static string[] ChosenScreamer(Spec spec)
+        private static string[] Chosen(Spec spec, bool chase)
         {
             string folder = $"{ModelsRoot}/{spec.Folder}/Cris";
-            if (!AssetDatabase.IsValidFolder(folder)) return spec.Screamer;
-            var all = AssetDatabase.FindAssets("t:AudioClip", new[] { folder }).Select(AssetDatabase.GUIDToAssetPath).Distinct().ToArray();
-            var chosen = all.Where(p => Path.GetFileName(p).StartsWith("CHOIX", StringComparison.OrdinalIgnoreCase)).ToArray();
-            Debug.Log($"[Monstres] {spec.Name} : cri du screamer = " +
-                      (chosen.Length > 0 ? string.Join(", ", chosen.Select(Path.GetFileName))
-                                         : $"{string.Join(", ", (spec.Screamer ?? Array.Empty<string>()).Select(Path.GetFileName))} (par défaut : renomme un fichier de {folder} en CHOIX_... pour le changer)"));
-            return chosen.Length > 0 ? chosen : spec.Screamer;
+            string[] fallback = chase ? spec.Spotted : spec.Screamer;
+            string label = chase ? "son de poursuite" : "cri du screamer";
+            if (!AssetDatabase.IsValidFolder(folder)) return fallback;
+            bool IsChase(string n) => n.Contains("chas") || n.Contains("poursuite") || n.Contains("spotted");
+            var chosen = AssetDatabase.FindAssets("t:AudioClip", new[] { folder }).Select(AssetDatabase.GUIDToAssetPath).Distinct()
+                .Where(p => Path.GetFileName(p).StartsWith("CHOIX", StringComparison.OrdinalIgnoreCase))
+                .Where(p => IsChase(Path.GetFileName(p).ToLowerInvariant()) == chase).ToArray();
+            Debug.Log($"[Monstres] {spec.Name} : {label} = " + (chosen.Length > 0 ? string.Join(", ", chosen.Select(Path.GetFileName))
+                : $"{string.Join(", ", (fallback ?? Array.Empty<string>()).Select(Path.GetFileName))} (par défaut)"));
+            return chosen.Length > 0 ? chosen : fallback;
         }
 
         private static Transform BuildVisual(Spec spec, Transform root, out Transform modelRoot)
