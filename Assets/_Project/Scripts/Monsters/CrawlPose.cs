@@ -153,6 +153,27 @@ namespace LastLight
             Limb(rightArm, out rightFore, out rightHand);
             Limb(leftThigh, out leftCalf, out leftFoot);
             Limb(rightThigh, out rightCalf, out rightFoot);
+            AttachFoot(leftCalf, true);
+            AttachFoot(rightCalf, false);
+        }
+
+        /// <summary>
+        /// Rigs made with IK in Blender often keep the foot under a controller, not under the shin:
+        /// the shin would move without its foot. Put the foot back under the shin.
+        /// </summary>
+        private void AttachFoot(Transform calf, bool left)
+        {
+            if (calf == null) return;
+            string[] helpers = { "ctrl", "control", "ik", "target", "rotation", "locator", "pole", "end", "nub", "roll", "heel" };
+            var feet = RigUtil.Find(modelRoot, new[] { "foot" }, helpers);
+            foreach (var f in feet)
+            {
+                if (f.IsChildOf(calf)) return; // already attached
+                if (Side(new System.Collections.Generic.List<Transform> { f }, left) != f) continue;
+                f.SetParent(calf, true);
+                Debug.Log($"[CrawlPose] {name} : pied {f.name} rattaché à {calf.name}.");
+                return;
+            }
         }
 
         /// <summary>Left = on the monster's left (negative x), using the rest pose.</summary>

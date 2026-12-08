@@ -39,6 +39,7 @@ namespace LastLight
         private float verticalVelocity;
         private Rigidbody held;
         private Transform heldParent;
+        private RigidbodyInterpolation heldInterpolation;
         private bool locked;
         private Transform lockFocus;
         private string aimHint;
@@ -223,6 +224,10 @@ namespace LastLight
             held = rb;
             heldParent = rb.transform.parent;
             rb.isKinematic = true;
+            // the interpolation would put the object back at its last physics position every frame:
+            // it would stay where it was picked up instead of following the camera
+            heldInterpolation = rb.interpolation;
+            rb.interpolation = RigidbodyInterpolation.None;
             SetCollidersEnabled(rb, false); // sinon l'objet tenu bloque le CharacterController
             rb.transform.SetParent(cameraTransform, true);
             rb.transform.localPosition = new Vector3(0.25f, -0.25f, holdDistance);
@@ -240,6 +245,7 @@ namespace LastLight
             held.transform.SetParent(heldParent, true);
             SetCollidersEnabled(held, true);
             held.isKinematic = false;
+            held.interpolation = heldInterpolation;
             held.linearVelocity = cameraTransform.forward * 1.5f; // petit lancer vers l'avant
             held = null;
         }
