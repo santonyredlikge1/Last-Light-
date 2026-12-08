@@ -16,9 +16,9 @@ namespace LastLight
         [Tooltip("Secondes sans voir le joueur (caché derrière un mur) avant d'abandonner.")]
         [SerializeField] private float loseAfter = 1.5f;
         [Tooltip("Si le joueur a pris cette avance (m), elle abandonne.")]
-        [SerializeField] private float loseGap = 7f;
+        [SerializeField] private float loseGap = 9f;
         [Tooltip("Distance max qu'elle court en poursuite avant d'abandonner, essoufflée (m).")]
-        [SerializeField] private float maxChaseRun = 14f;
+        [SerializeField] private float maxChaseRun = 18f;
         [Tooltip("Après avoir perdu le joueur, elle l'ignore pendant ces secondes.")]
         [SerializeField] private float ignoreAfterLost = 5f;
         [Tooltip("Pour reprendre la chasse, le joueur doit être devant elle à moins de cette distance (m).")]
@@ -43,6 +43,9 @@ namespace LastLight
             viewAngle = 120f;
             eyeHeight = 0.6f;
             cellsDrained = 1;
+            faceDistance = 0.95f;
+            catchDistance = 1.4f; // about 50 cm in front of its head: it does not need to touch the player
+            pounceTime = 0.18f;   // and it leaps on him // big body: further away, so the whole face is in view
         }
 
         protected override void Think()

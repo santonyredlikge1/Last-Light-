@@ -33,6 +33,10 @@ namespace LastLight
         [SerializeField] protected int cellsDrained = 1;
         [Tooltip("Durée du screamer (visage devant les yeux).")]
         [SerializeField] protected float screamerDuration = 1.4f;
+        [Tooltip("Le cri du screamer part ce nombre de secondes AVANT l'attaque (quand le monstre va t'atteindre).")]
+        [SerializeField] protected float screamerLead = 0f;
+        [Tooltip("Saut sur le joueur avant le screamer (secondes, 0 = pas de saut).")]
+        [SerializeField] protected float pounceTime = 0f;
         [Tooltip("Distance du visage devant les yeux pendant le screamer.")]
         [SerializeField] protected float faceDistance = 0.45f;
         [Tooltip("Pause après une attaque avant de chasser à nouveau.")]
@@ -63,6 +67,10 @@ namespace LastLight
         protected bool IsBusy => catching || Time.time < restUntil;
         /// <summary>True during the attack (screamer): used by the animation scripts.</summary>
         public bool IsCatching => catching;
+        /// <summary>True while the monster stands and roars (e.g. the Xenomorph when the radio stops): animation scripts.</summary>
+        public virtual bool IsRoaring => false;
+        private bool preScreamed;
+        private float preScreamAt;
         protected Vector3 PlayerFeet => PlayerTracker.Feet;
         protected float DistanceToPlayer
         {
@@ -111,6 +119,23 @@ namespace LastLight
             }
 
             Think();
+
+            // scream a bit before the catch (it is about to reach the player)
+            if (screamerLead > 0f && PlayerTracker.Head != null)
+            {
+                float reach = catchDistance + agent.velocity.magnitude * screamerLead;
+                if (!preScreamed && CanCatch() && DistanceToPlayer <= reach)
+                {
+                    sounds.PlayScreamer();
+                    preScreamed = true;
+                    preScreamAt = Time.time;
+                }
+                else if (preScreamed && Time.time - preScreamAt > screamerLead + 0.6f)
+                {
+                    sounds.StopScreamer(); // the player escaped at the last moment
+                    preScreamed = false;
+                }
+            }
 
             if (PlayerTracker.Head != null && DistanceToPlayer <= catchDistance
                 && Mathf.Abs(PlayerFeet.y - transform.position.y) < 2f && CanCatch())
@@ -240,6 +265,7 @@ namespace LastLight
             finally
             {
                 RemoveScreamerLight();
+                ShowAgain();
                 if (PlayerLock.IsLocked) PlayerLock.Set(false);
                 if (ScreenFader.Instance != null) ScreenFader.Instance.StartFadeIn(0.3f);
                 catching = false;
@@ -256,8 +282,25 @@ namespace LastLight
             agent.enabled = false;
 
             var head = PlayerTracker.Head;
+
+            // leap onto the player (very fast arc), then the screamer
+            if (pounceTime > 0f && head != null)
+            {
+                Vector3 from = transform.position;
+                Vector3 to = PlayerFeet - (PlayerFeet - from).normalized * 0.3f;
+                to.y = from.y;
+                Vector3 look = PlayerFeet - from; look.y = 0f;
+                if (look.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(look);
+                if (!preScreamed) { sounds.PlayScreamer(); preScreamed = true; }
+                for (float p = 0f; p < 1f; p += Time.deltaTime / pounceTime)
+                {
+                    transform.position = Vector3.Lerp(from, to, p) + Vector3.up * (Mathf.Sin(p * Mathf.PI) * 0.6f);
+                    yield return null;
+                }
+            }
             PlayerLock.Set(true, face);
-            sounds.PlayScreamer();
+            if (!preScreamed) sounds.PlayScreamer();
+            preScreamed = false;
 
             Vector3 flat = head != null ? new Vector3(head.forward.x, 0f, head.forward.z) : transform.forward;
             if (flat.sqrMagnitude < 0.01f) flat = -transform.forward;
@@ -282,16 +325,24 @@ namespace LastLight
                 nearBefore = nearCam.nearClipPlane;
                 nearCam.nearClipPlane = Mathf.Min(nearBefore, 0.02f); // the face is never cut by the camera
             }
-            for (float t = 0f; t < screamerDuration; t += Time.deltaTime)
+            // invisible for the first frames, while it is put in place and its attack pose settles:
+            // it appears INSTANTLY in front of the eyes, at its real size (no visible "arrival")
+            hidden = GetComponentsInChildren<Renderer>();
+            foreach (var r in hidden) r.forceRenderingOff = true;
+            int frame = 0;
+            for (float t = 0f; t < screamerDuration; t += Time.deltaTime, frame++)
             {
                 if (head == null) break;
-                float lunge = Mathf.Lerp(faceDistance * 1.8f, faceDistance, Mathf.Clamp01(t / 0.12f));
+                bool settling = frame < 3;
+                if (frame == 3) ShowAgain();
+                float lunge = faceDistance;
                 // smooth shaking (random every frame looked broken / "split" on screen)
                 float n = Time.time * 14f;
                 Vector3 shake = new Vector3(Mathf.PerlinNoise(n, 0.3f) - 0.5f, Mathf.PerlinNoise(0.7f, n) - 0.5f, Mathf.PerlinNoise(n, n * 0.5f) - 0.5f) * 0.05f;
                 Vector3 facePoint = head.position + flat * lunge + shake;
                 // the face moves with the attack animation (mouth, head): follow it, smoothly
-                faceOffset = Vector3.Lerp(faceOffset, face.position - transform.position, 1f - Mathf.Exp(-6f * Time.deltaTime));
+                Vector3 offsetNow = face.position - transform.position;
+                faceOffset = settling ? offsetNow : Vector3.Lerp(faceOffset, offsetNow, 1f - Mathf.Exp(-6f * Time.deltaTime));
                 transform.SetPositionAndRotation(facePoint - faceOffset, Quaternion.LookRotation(-flat));
                 if (screamerLight != null)
                 {
@@ -301,6 +352,7 @@ namespace LastLight
                 yield return null;
             }
             RemoveScreamerLight();
+            ShowAgain();
 
             // blackout, battery lost, the monster goes away
             yield return ScreenFader.Instance.FadeOut(0.08f);
@@ -320,6 +372,14 @@ namespace LastLight
         }
 
         private Light screamerLight;
+
+        private Renderer[] hidden;
+
+        private void ShowAgain()
+        {
+            if (hidden != null) foreach (var r in hidden) if (r != null) r.forceRenderingOff = false;
+            hidden = null;
+        }
 
         private Camera nearCam;
         private float nearBefore;
