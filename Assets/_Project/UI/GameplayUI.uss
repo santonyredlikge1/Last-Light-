@@ -1,3 +1,9 @@
 :root {
+}
 
+.flashlight-ui {
+    flex-grow: 1;
+    flex-direction: row;
+    align-self: auto;
+    align-items: center;
 }
