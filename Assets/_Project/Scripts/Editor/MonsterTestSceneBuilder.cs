@@ -50,7 +50,7 @@ namespace LastLight.EditorTools
         private const string Sfx = "Assets/_Project/Audio/SFX/";
 
         private enum Fit { Height, Length }
-        private enum BoneAnim { None, SpiderLegs, Crawl }
+        private enum BoneAnim { None, SpiderLegs, Crawl, Xeno }
 
         private class Spec
         {
@@ -104,16 +104,19 @@ namespace LastLight.EditorTools
             },
             new Spec
             {
-                Name = "ScaryCreature", Folder = "ScaryCreature", Scene = "Test_ScaryCreature", Brain = typeof(ScaryCreatureMonster),
-                Gait = MonsterGait.Style.HeavyWalk, GaitFullSpeed = 1.8f, FitMode = Fit.Height, Size = 2.4f,
-                AgentRadius = 0.45f, AgentHeight = 2.3f,
+                // the "radio" monster (goes to the LureObject): Xenomorph model with its own clips
+                Name = "Xenomorphe", Folder = "Xenomorph", Scene = "Test_Xenomorphe", Brain = typeof(ScaryCreatureMonster),
+                Gait = MonsterGait.Style.HeavyWalk, GaitFullSpeed = 4f, FitMode = Fit.Height, Size = 2.3f,
+                Bones = BoneAnim.Xeno, GaitAmountWithModel = 0f,
+                AgentRadius = 0.45f, AgentHeight = 2.1f,
                 Steps = new[] { Sfx + "Step_Wood_01.wav", Sfx + "Step_Wood_02.wav", Sfx + "Step_Wood_03.wav" },
-                StepDistance = 0.9f, StepVolume = 0.8f, PitchMin = 0.6f, PitchMax = 0.72f,
-                Growls = new[] { Sfx + "Demon_Talk_Growl_01.wav", Sfx + "Demon_Talk_Growl_02.wav", Sfx + "Demon_Talk_Growl_03.wav" },
-                Spotted = new[] { Scream + "14_Beast_Roar.wav" },
+                StepDistance = 0.8f, StepVolume = 0.6f, PitchMin = 1.05f, PitchMax = 1.25f,
+                Growls = new[] { Gen + "Spider_Hiss.wav", Sfx + "Demon_Talk_Growl_01.wav" },
+                Spotted = new[] { Scream + "04_Evil_Screech.ogg" },
                 Special = new[] { Gen + "Creature_Shriek.wav" },
                 Screamer = new[] { Scream + "12_Monster_Attack_A.ogg" },
-                PlaceholderColor = new Color(0.25f, 0.12f, 0.1f)
+                PlaceholderColor = new Color(0.03f, 0.03f, 0.04f),
+                SkinColor = new Color(0.08f, 0.08f, 0.1f)
             },
             new Spec
             {
@@ -138,6 +141,9 @@ namespace LastLight.EditorTools
 
         [MenuItem("Last Light/Monstres/Créer la scène Gollum")]
         public static void BuildGollum() => BuildSome(Specs.Where(s => s.Folder == "Gollum").ToArray());
+
+        [MenuItem("Last Light/Monstres/Créer la scène Xénomorphe (monstre de la radio)")]
+        public static void BuildXeno() => BuildSome(Specs.Where(s => s.Folder == "Xenomorph").ToArray());
 
         private static void BuildSome(Spec[] specs)
         {
@@ -353,6 +359,7 @@ namespace LastLight.EditorTools
 
             // bone animation on top of the model's own clip
             if (spec.Bones == BoneAnim.SpiderLegs) Set(root.AddComponent<SpiderLegs>(), "modelRoot", model);
+            else if (spec.Bones == BoneAnim.Xeno) root.AddComponent<XenoAnimator>();
             else if (spec.Bones == BoneAnim.Crawl)
             {
                 var crawl = root.AddComponent<CrawlPose>();
@@ -392,7 +399,27 @@ namespace LastLight.EditorTools
             // (SpiderLegs / CrawlPose). The author's clips can also carry scale keys that blow the model up.
             var clips = AssetDatabase.LoadAllAssetsAtPath(modelPath).OfType<AnimationClip>()
                 .Where(c => !c.name.StartsWith("__preview__")).ToArray();
-            if (spec.Bones != BoneAnim.None)
+            if (spec.Bones == BoneAnim.Xeno && clips.Length > 0)
+            {
+                // one state per clip, named after the clip ("...|run1" -> "run1"): XenoAnimator picks them by name
+                string ctrlPath = $"{OutFolder}/Generated/{spec.Folder}_Auto.controller";
+                AssetDatabase.DeleteAsset(ctrlPath);
+                var ctrl = AnimatorController.CreateAnimatorControllerAtPath(ctrlPath);
+                var sm = ctrl.layers[0].stateMachine;
+                foreach (var c in clips)
+                {
+                    string shortName = c.name.Substring(c.name.LastIndexOf('|') + 1);
+                    var st = sm.AddState(shortName);
+                    st.motion = c;
+                    if (shortName == "idle") sm.defaultState = st;
+                }
+                var animator = model.GetComponent<Animator>();
+                if (animator == null) animator = model.AddComponent<Animator>();
+                animator.runtimeAnimatorController = ctrl;
+                animator.applyRootMotion = false;
+                Debug.Log($"[Monstres] {spec.Name} : animations " + string.Join(", ", clips.Select(c => c.name.Substring(c.name.LastIndexOf('|') + 1))));
+            }
+            else if (spec.Bones != BoneAnim.None)
             {
                 foreach (var a in model.GetComponentsInChildren<Animator>(true)) a.enabled = false;
                 Debug.Log($"[Monstres] {spec.Name} : animation procédurale ({spec.Bones}), clips du modèle ignorés ({clips.Length})");
@@ -454,7 +481,9 @@ namespace LastLight.EditorTools
                 .Where(w => w.Length > 0).ToList();
             bool Any(params string[] keys) => words.Any(w => keys.Any(k => w == k || (k.Length > 3 && w.Contains(k))));
 
-            if (Any("normal", "nrm", "nm", "nor", "bump")) return TexKind.Normal;
+            if (Any("normal", "nrm", "nm", "nor", "bump", "n")) return TexKind.Normal;
+            // packed maps that are not colours (even when named "..._BaseColor_metallicRoughness")
+            if (Any("metallic", "roughness", "smoothness", "occlusion", "ao", "specular", "orm", "mask")) return TexKind.None;
             if (Any("emissive", "emission", "emit", "glow")) return TexKind.Emissive;
             // ZBrush / Substance colour names: TM (texture map), CV is cavity, not colour
             if (Any("basecolor", "albedo", "albedotransparency", "diffuse", "color", "colour", "col", "diff", "tm", "base", "basemap"))

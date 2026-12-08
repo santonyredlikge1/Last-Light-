@@ -3,7 +3,7 @@ using UnityEngine;
 namespace LastLight
 {
     /// <summary>
-    /// Scary Creature: walks slowly on its legs (its hands / face animation keeps playing) and always hunts the player.
+    /// "Radio" monster (Xenomorph model): always hunts the player, running and clawing (XenoAnimator).
     /// IF the player activates the object on the floor (LureObject) THEN it goes to the object and stays next to it
     /// while it is active; ELSE it chases the player.
     /// When the object's life is over: shrill shriek, then it hunts the player again (a bit faster for a moment).
@@ -18,7 +18,7 @@ namespace LastLight
         [SerializeField] private float shriekPause = 1.5f;
         [Tooltip("Vitesse bonus juste après le cri (secondes).")]
         [SerializeField] private float rageDuration = 6f;
-        [SerializeField] private float rageSpeed = 2.6f;
+        [SerializeField] private float rageSpeed = 5f;
 
         private enum Mode { Hunt, GoToLure, Guard, Shriek }
         private Mode mode = Mode.Hunt;
@@ -28,8 +28,8 @@ namespace LastLight
 
         public override void ApplyDefaults()
         {
-            walkSpeed = 1.2f;
-            chaseSpeed = 1.6f;
+            walkSpeed = 1.4f;
+            chaseSpeed = 3.4f; // runs (and claws, see XenoAnimator): faster than the player walking, slower than running
             viewDistance = 30f;
             viewAngle = 360f;
             eyeHeight = 1.9f;

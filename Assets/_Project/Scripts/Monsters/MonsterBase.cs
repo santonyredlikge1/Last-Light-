@@ -58,6 +58,8 @@ namespace LastLight
         public Transform Face { get => face; set => face = value; }
 
         protected bool IsBusy => catching || Time.time < restUntil;
+        /// <summary>True during the attack (screamer): used by the animation scripts.</summary>
+        public bool IsCatching => catching;
         protected Vector3 PlayerFeet => PlayerTracker.Feet;
         protected float DistanceToPlayer
         {
