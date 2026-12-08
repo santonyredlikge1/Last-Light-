@@ -1,0 +1,9 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/_Project/UI/GameplayUI.uss?fileID=7433441132597879392&amp;guid=042b44bc9f839d01bb63482c8d2f09c8&amp;type=3#GameplayUI"/>
+    <ui:VisualElement name="TopBar" style="flex-grow: 1;">
+        <ui:VisualElement name="FlashlightUI" style="flex-grow: 1; flex-direction: row; align-self: auto; align-items: center;">
+            <ui:Image source="project://database/Assets/_Project/UI/flashlight.png?fileID=2800000&amp;guid=eeefc492d5d8be509a055e3a11a2be1c&amp;type=3#flashlight"/>
+            <ui:ProgressBar value="22" title="" name="" style="width: 80%;"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
