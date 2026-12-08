@@ -4,7 +4,7 @@ namespace LastLight
 {
     /// <summary>
     /// Gollum-like creature: crouched, lurches on all fours, VERY fast.
-    /// It only reacts inside a zone around it ("senseRadius", 3 m, in every direction, even behind it):
+    /// It only reacts inside a zone around it ("senseRadius", 4 m, in every direction, even behind it):
     /// IF the player is in the zone AND his flashlight is on (or he runs) THEN it screams and chases him;
     /// ELSE (farther than the zone, whatever the light) it ignores him and keeps prowling.
     /// It stops chasing as soon as the player leaves the zone or switches the light off.
@@ -18,7 +18,7 @@ namespace LastLight
         [Tooltip("Petit temps de réaction (cri) avant de foncer.")]
         [SerializeField] private float reactionTime = 0.45f;
         [Tooltip("Zone autour de lui (m, dans toutes les directions) : il ne réagit au joueur qu'à l'intérieur.")]
-        [SerializeField] private float senseRadius = 3f;
+        [SerializeField] private float senseRadius = 4f;
 
         private enum Mode { Wander, React, Chase }
         private Mode mode = Mode.Wander;
@@ -72,6 +72,21 @@ namespace LastLight
                     if (triggered) lastSeenTime = Time.time;
                     else if (Time.time - lastSeenTime > loseAfter) mode = Mode.Wander; // left the zone / light off
                     break;
+            }
+        }
+
+        // the zone, drawn in the Scene view (always visible on the Gollum: orange circle on the floor)
+        private void OnDrawGizmos()
+        {
+            Gizmos.color = new Color(1f, 0.5f, 0.1f, 0.9f);
+            const int seg = 48;
+            Vector3 c = transform.position + Vector3.up * 0.05f, prev = c + Vector3.forward * senseRadius;
+            for (int i = 1; i <= seg; i++)
+            {
+                float a = i * Mathf.PI * 2f / seg;
+                Vector3 p = c + new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * senseRadius;
+                Gizmos.DrawLine(prev, p);
+                prev = p;
             }
         }
 
