@@ -878,7 +878,7 @@ MonoBehaviour:
   followCamera: 1
   distance: 1.5
   sceneLoader: {fileID: 0}
-  menuScene: 01_Entrance
+  menuScene: VillageAbandonne
 --- !u!82 &9009836636667288127
 AudioSource:
   m_ObjectHideFlags: 0

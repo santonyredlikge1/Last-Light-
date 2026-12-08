@@ -46,6 +46,12 @@ namespace LastLight
         private bool _keyboardHandledElsewhere;
 
         public float Battery01 => _battery / batterySeconds;
+        /// <summary>Seconds of light left (for the HUD timer).</summary>
+        public float SecondsLeft => _battery;
+        /// <summary>True once the player has taken the flashlight.</summary>
+        public bool PickedUp => _pickedUp;
+        /// <summary>True while the light is on.</summary>
+        public bool IsOn => spotLight != null && spotLight.enabled;
 
         private void Awake()
         {
