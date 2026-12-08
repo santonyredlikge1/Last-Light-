@@ -32,7 +32,8 @@ namespace LastLight
             cellsDrained = 2;
             wanderRadius = 15f;
             faceDistance = 0.6f;      // a bit further: the whole screaming face is visible
-            screamerDuration = 2f;    // long enough to see the face scream
+            screamerDuration = 2f;
+            screamerLead = 0.5f;      // its scream starts half a second before it jumps on the player    // long enough to see the face scream
         }
 
         protected override void Think()

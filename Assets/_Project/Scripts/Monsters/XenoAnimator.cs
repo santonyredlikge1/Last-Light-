@@ -57,6 +57,12 @@ namespace LastLight
         private Transform[] feet;
         private Vector3 modelBaseLocal;
         private float lift;
+        private Transform[] spine;
+        private Transform neck, headTop;
+        private float roar; // 0..1 weight of the roar pose
+        [Header("Cri (fin de la radio)")]
+        [Tooltip("Cambrure totale du dos vers l'arrière (degrés).")]
+        [SerializeField] private float archBack = 55f;
 
         private void Awake()
         {
@@ -90,6 +96,9 @@ namespace LastLight
             innerJaw = RigUtil.First(modelRoot, new[] { "proboscis" }, "top", "bot", "end", "nub");
             feet = RigUtil.Find(modelRoot, new[] { "toe", "ankle" }).ToArray();
             modelBaseLocal = modelRoot.localPosition;
+            spine = RigUtil.Find(modelRoot, new[] { "spine" }, "end", "nub", "top").ToArray();
+            neck = RigUtil.First(modelRoot, new[] { "neck" }, "end", "nub", "top");
+            headTop = RigUtil.First(modelRoot, new[] { "headtop" }, "end", "nub");
 
             lastPos = transform.position;
             Play("idle", 0f);
@@ -115,6 +124,14 @@ namespace LastLight
             lastPos = transform.position;
             // teleports (after a catch) are not a speed
             bool catching = brain != null && brain.IsCatching;
+            bool roaring = brain != null && brain.IsRoaring;
+            roar = Mathf.MoveTowards(roar, roaring ? 1f : 0f, dt * (roaring ? 2.5f : 3f));
+            if (roaring && !catching)
+            {
+                Play("idle", 0.2f); // stands still, the roar pose is added on top in LateUpdate
+                animator.speed = 1f;
+                return;
+            }
             if (catching) speed = 0f;
             else if (d.magnitude < 2f) speed = Mathf.Lerp(speed, d.magnitude / dt, 1f - Mathf.Exp(-10f * dt));
             if (catching)
@@ -173,6 +190,7 @@ namespace LastLight
             }
 
             if (brain != null && brain.IsCatching) Scream();
+            if (roar > 0.001f) RoarPose(Mathf.SmoothStep(0f, 1f, roar));
 
             // never through the floor: the lowest toe stays on the ground
             if (feet.Length > 0 && !(brain != null && brain.IsCatching))
@@ -183,6 +201,24 @@ namespace LastLight
                 lift = need > lift ? need : Mathf.Lerp(lift, need, 1f - Mathf.Exp(-6f * Time.deltaTime));
                 modelRoot.position += Vector3.up * lift;
             }
+        }
+
+        /// <summary>Monster roar: back arched backwards, head thrown up, mouth wide open, inner jaw out, body trembling.</summary>
+        private void RoarPose(float w)
+        {
+            float t = Time.time;
+            Vector3 right = transform.right;
+            float tremble = Mathf.Sin(t * 38f) * 1.5f * w;
+            int n = Mathf.Max(1, spine.Length);
+            // negative angle around the right axis = the front goes up / backwards
+            foreach (var s in spine)
+                s.rotation = Quaternion.AngleAxis(-(archBack * 0.6f / n) * w + tremble, right) * s.rotation;
+            if (neck != null) neck.rotation = Quaternion.AngleAxis(-archBack * 0.25f * w, right) * neck.rotation;
+            if (headTop != null) headTop.rotation = Quaternion.AngleAxis(-archBack * 0.15f * w, right) * headTop.rotation;
+            if (jaw != null)
+                jaw.rotation = Quaternion.AngleAxis((jawOpen + 10f) * w + 5f * Mathf.Sin(t * 30f) * w, right) * jaw.rotation;
+            if (innerJaw != null)
+                innerJaw.position += Quaternion.AngleAxis(-archBack * w, right) * transform.forward * (innerJawOut * 0.5f * w);
         }
 
         private void Scream()

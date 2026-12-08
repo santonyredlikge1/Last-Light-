@@ -71,6 +71,8 @@ namespace LastLight.EditorTools
             public Color SkinColor = new Color(0.6f, 0.4f, 0.38f);
             /// <summary>0 = matte, 1 = wet / glossy skin.</summary>
             public float Smoothness = 0.35f;
+            /// <summary>The special sound (shriek when the radio stops) is the same scream as the screamer.</summary>
+            public bool SpecialIsScreamer;
         }
 
         private static readonly Spec[] Specs =
@@ -121,7 +123,8 @@ namespace LastLight.EditorTools
                 Screamer = new[] { Scream + "04_Evil_Screech.ogg" }, // shrill alien screech in the face
                 PlaceholderColor = new Color(0.03f, 0.03f, 0.04f),
                 SkinColor = new Color(0.08f, 0.08f, 0.1f),
-                Smoothness = 0.6f // glossy black carapace
+                Smoothness = 0.6f, // glossy black carapace
+                SpecialIsScreamer = true
             },
             new Spec
             {
@@ -396,7 +399,7 @@ namespace LastLight.EditorTools
             SetClips(sounds, "footsteps", spec.Steps);
             SetClips(sounds, "growls", spec.Growls);
             SetClips(sounds, "spotted", Chosen(spec, true));
-            SetClips(sounds, "special", spec.Special);
+            SetClips(sounds, "special", spec.SpecialIsScreamer ? Chosen(spec, false) : spec.Special);
             SetClips(sounds, "screamer", Chosen(spec, false));
             SetFloat(sounds, "stepDistance", spec.StepDistance);
             SetFloat(sounds, "stepVolume", spec.StepVolume);

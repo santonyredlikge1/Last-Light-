@@ -15,7 +15,7 @@ namespace LastLight
         [Tooltip("Distance à laquelle il reste près de l'objet.")]
         [SerializeField] private float guardDistance = 1.6f;
         [Tooltip("Pause (cri) quand l'objet s'éteint, avant de repartir.")]
-        [SerializeField] private float shriekPause = 1.5f;
+        [SerializeField] private float shriekPause = 2.6f;
         [Tooltip("Vitesse bonus juste après le cri (secondes).")]
         [SerializeField] private float rageDuration = 6f;
         [SerializeField] private float rageSpeed = 6.5f;
@@ -118,6 +118,9 @@ namespace LastLight
         }
 
         protected override bool CanCatch() => mode == Mode.Hunt;
+
+        /// <summary>Arched back, mouth wide open (XenoAnimator) while it shrieks.</summary>
+        public override bool IsRoaring => mode == Mode.Shriek;
 
         protected override void OnCatchEnd()
         {

@@ -33,6 +33,8 @@ namespace LastLight
         [SerializeField] protected int cellsDrained = 1;
         [Tooltip("Durée du screamer (visage devant les yeux).")]
         [SerializeField] protected float screamerDuration = 1.4f;
+        [Tooltip("Le cri du screamer part ce nombre de secondes AVANT l'attaque (quand le monstre va t'atteindre).")]
+        [SerializeField] protected float screamerLead = 0f;
         [Tooltip("Distance du visage devant les yeux pendant le screamer.")]
         [SerializeField] protected float faceDistance = 0.45f;
         [Tooltip("Pause après une attaque avant de chasser à nouveau.")]
@@ -63,6 +65,10 @@ namespace LastLight
         protected bool IsBusy => catching || Time.time < restUntil;
         /// <summary>True during the attack (screamer): used by the animation scripts.</summary>
         public bool IsCatching => catching;
+        /// <summary>True while the monster stands and roars (e.g. the Xenomorph when the radio stops): animation scripts.</summary>
+        public virtual bool IsRoaring => false;
+        private bool preScreamed;
+        private float preScreamAt;
         protected Vector3 PlayerFeet => PlayerTracker.Feet;
         protected float DistanceToPlayer
         {
@@ -111,6 +117,23 @@ namespace LastLight
             }
 
             Think();
+
+            // scream a bit before the catch (it is about to reach the player)
+            if (screamerLead > 0f && PlayerTracker.Head != null)
+            {
+                float reach = catchDistance + agent.velocity.magnitude * screamerLead;
+                if (!preScreamed && CanCatch() && DistanceToPlayer <= reach)
+                {
+                    sounds.PlayScreamer();
+                    preScreamed = true;
+                    preScreamAt = Time.time;
+                }
+                else if (preScreamed && Time.time - preScreamAt > screamerLead + 0.6f)
+                {
+                    sounds.StopScreamer(); // the player escaped at the last moment
+                    preScreamed = false;
+                }
+            }
 
             if (PlayerTracker.Head != null && DistanceToPlayer <= catchDistance
                 && Mathf.Abs(PlayerFeet.y - transform.position.y) < 2f && CanCatch())
@@ -257,7 +280,8 @@ namespace LastLight
 
             var head = PlayerTracker.Head;
             PlayerLock.Set(true, face);
-            sounds.PlayScreamer();
+            if (!preScreamed) sounds.PlayScreamer();
+            preScreamed = false;
 
             Vector3 flat = head != null ? new Vector3(head.forward.x, 0f, head.forward.z) : transform.forward;
             if (flat.sqrMagnitude < 0.01f) flat = -transform.forward;
