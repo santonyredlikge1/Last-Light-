@@ -18,7 +18,7 @@ namespace LastLight.Village.EditorTools
     /// </summary>
     public static partial class VillaDeco
     {
-        const string P = "Assets/FpsHorrorKit/Prefabs/";
+        const string P = "Assets/ThirdParty/FpsHorrorKit/Prefabs/";
         static Transform villa, root, roomGrp;
         static readonly List<Bounds> placed = new List<Bounds>();
         static StringBuilder rep;

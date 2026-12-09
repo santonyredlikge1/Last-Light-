@@ -34,7 +34,7 @@ namespace LastLight
         [SerializeField] private Color highlightColor = new Color(1f, 0.8f, 0.45f);
 
         [Header("Debug / demo: drain the battery by hand")]
-        [Tooltip("X on the LEFT controller (VR) or B on the keyboard drains part of the battery (only once picked up).")]
+        [Tooltip("Y on the LEFT controller (VR) or B on the keyboard drains part of the battery (only once picked up).")]
         [SerializeField] private bool debugDrainButton = true;
         [Range(0.05f, 1f)] [SerializeField] private float drainStep = 0.25f;
 
@@ -46,6 +46,12 @@ namespace LastLight
         private bool _keyboardHandledElsewhere;
 
         public float Battery01 => _battery / batterySeconds;
+        /// <summary>Seconds of light left (for the HUD timer).</summary>
+        public float SecondsLeft => _battery;
+        /// <summary>True once the player has taken the flashlight.</summary>
+        public bool PickedUp => _pickedUp;
+        /// <summary>True while the light is on.</summary>
+        public bool IsOn => spotLight != null && spotLight.enabled;
 
         private void Awake()
         {
@@ -129,7 +135,10 @@ namespace LastLight
             }
         }
 
-        private void OnActivated(ActivateEventArgs args)
+        private void OnActivated(ActivateEventArgs args) => ToggleLight();
+
+        /// <summary>Turns the light on/off (trigger). Also called by StickToHand once the lamp is attached to the hand.</summary>
+        public void ToggleLight()
         {
             if (spotLight == null) return;
 
@@ -147,14 +156,22 @@ namespace LastLight
 
         private bool DrainPressed()
         {
-            // Left X button (the right A/B buttons are used for jumping)
+            // Left Y button (A/B = jump, X = lamp on/off when it is in the left hand, left trigger = sprint)
             var left = UnityEngine.InputSystem.XR.XRController.leftHand;
-            if (left != null && left.TryGetChildControl<ButtonControl>("primaryButton") is ButtonControl b && b.wasPressedThisFrame)
+            if (left != null && left.TryGetChildControl<ButtonControl>("secondaryButton") is ButtonControl b && b.wasPressedThisFrame)
                 return true;
             return !_keyboardHandledElsewhere && Keyboard.current != null && Keyboard.current.bKey.wasPressedThisFrame;
         }
 
         /// <summary>Removes part of the battery (0-1). Reaching 0 triggers the dead flashlight / game over.</summary>
+        /// <summary>Gives the flashlight a battery level and on/off state (when the player changes floor).</summary>
+        public void SetBattery(float seconds, bool on)
+        {
+            MarkPickedUp();
+            _battery = Mathf.Clamp(seconds, 0f, batterySeconds);
+            if (spotLight != null) spotLight.enabled = on && _battery > 0f;
+        }
+
         public void DrainBattery(float fraction)
         {
             _battery = Mathf.Max(0f, _battery - fraction * batterySeconds);

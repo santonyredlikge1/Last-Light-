@@ -25,12 +25,12 @@ namespace LastLight.Village.EditorTools
     /// </summary>
     public static class ManoirInterieurBuilder
     {
-        public const string ScenePath = "Assets/_Project/Scenes/ManoirInterieur.unity";
-        public const string SceneName = "ManoirInterieur";
+        public const string ScenePath = "Assets/_Project/Scenes/Manor_GroundFloor.unity";
+        public const string SceneName = "Manor_GroundFloor";
         const string Dir = "Assets/_Project/Materials/Manoir";
-        const string Kit = "Assets/FpsHorrorKit/Prefabs/";
+        const string Kit = "Assets/ThirdParty/FpsHorrorKit/Prefabs/";
         const string DoorPrefab = Kit + "Doors/GothicDoor.prefab";
-        const string RigPath = "Assets/Samples/XR Interaction Toolkit/3.7.0/Starter Assets/Prefabs/XR Origin (XR Rig).prefab";
+        const string RigPath = "Assets/XR Interaction Toolkit/3.7.0/Starter Assets/Prefabs/XR Origin (XR Rig).prefab";
 
         const float H = 2.6f;        // hauteur sous plafond
         const float T = 0.2f;        // épaisseur des murs
@@ -580,7 +580,7 @@ namespace LastLight.Village.EditorTools
                 l.shadows = LightShadows.None; l.lightmapBakeType = LightmapBakeType.Realtime;
             }
 
-            var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>("Assets/Village/Village_PostFX.asset");
+            var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>("Assets/_Project/Settings/Village_PostFX.asset");
             if (profile != null)
             {
                 var vol = new GameObject("Global Volume").AddComponent<Volume>();

@@ -39,7 +39,11 @@ namespace LastLight
         {
             _grab = GetComponent<XRGrabInteractable>();
             _startPos = transform.position;
+            // IF this relic was already taken earlier (player came back to this floor) THEN it is gone, ELSE it stays
+            if (RunState.IsRelicTaken(Id)) { gameObject.SetActive(false); Destroy(gameObject); }
         }
+
+        private string Id => gameObject.scene.name + "/" + name;
 
         private void OnEnable()
         {
@@ -76,6 +80,7 @@ namespace LastLight
         {
             if (_collected) return;
             _collected = true;
+            RunState.MarkRelicTaken(Id);
 
             if (isCursed)
             {
@@ -89,7 +94,8 @@ namespace LastLight
             }
 
             var sm = ScoreManager.Instance;
-            if (sm != null && !string.IsNullOrEmpty(foundMessage)) Messages.Show(string.Format(foundMessage, sm.Score, sm.RequiredScore));
+            // the floor goal shows its own "x / y on this floor" message
+            if (FloorGoal.Instance == null && sm != null && !string.IsNullOrEmpty(foundMessage)) Messages.Show(string.Format(foundMessage, sm.Score, sm.RequiredScore));
 
             gameObject.SetActive(false);
             Destroy(gameObject, destroyDelay);

@@ -10,8 +10,8 @@ namespace LastLight.Village.EditorTools
     /// <summary>Read-only analysis of the village scene (houses, furniture, Pref_Villa1_B). Writes Logs/manoir_analyse.txt.</summary>
     public static class ManoirAnalyse
     {
-        public const string ScenePath = "Assets/Village/VillageAbandonne.unity";
-        public static readonly string[] FurnitureFolders = { "Assets/Furniture/", "Assets/ZNS3D/", "Assets/Asset pack for horror game/" };
+        public const string ScenePath = "Assets/_Project/Scenes/VillageAbandonne.unity";
+        public static readonly string[] FurnitureFolders = { "Assets/ThirdParty/Furniture/", "Assets/ThirdParty/ZNS3D/", "Assets/ThirdParty/Asset pack for horror game/" };
 
         [MenuItem("Last Light/Manoir/Analyse (lecture seule)")]
         public static void Run()
@@ -51,7 +51,7 @@ namespace LastLight.Village.EditorTools
                 sb.AppendLine(AssetDatabase.GUIDToAssetPath(g));
 
             sb.AppendLine("\n=== House prefabs with nested furniture");
-            foreach (var g in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Flooded_Grounds/Prefabs" }))
+            foreach (var g in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/ThirdParty/Flooded_Grounds/Prefabs" }))
             {
                 string p = AssetDatabase.GUIDToAssetPath(g);
                 var deps = AssetDatabase.GetDependencies(p, true).Where(d => FurnitureFolders.Any(f => d.StartsWith(f))).ToArray();

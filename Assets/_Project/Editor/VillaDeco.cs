@@ -35,7 +35,7 @@ namespace LastLight.Village.EditorTools
             }
             // prefabs du kit : taille
             sb.AppendLine("\n=== Kit prefabs (taille des bounds)");
-            foreach (var g in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/FpsHorrorKit/Prefabs" }))
+            foreach (var g in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/ThirdParty/FpsHorrorKit/Prefabs" }))
             {
                 string p = AssetDatabase.GUIDToAssetPath(g);
                 var go = AssetDatabase.LoadAssetAtPath<GameObject>(p);

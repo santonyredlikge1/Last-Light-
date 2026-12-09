@@ -1,0 +1,312 @@
+using System.Collections;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace LastLight
+{
+    /// <summary>
+    /// Head-locked HUD, always drawn on top (VR and PC):
+    /// top-left = relics found, top-right = battery timer, bottom = current objective.
+    /// Put it on the GameManager of each scene. The HUD is built at runtime in front of the active camera.
+    /// </summary>
+    public class GameHUD : MonoBehaviour
+    {
+        [Header("Objective")]
+        [Tooltip("Text shown when the scene starts (empty = none).")]
+        [SerializeField] private string startObjective = "";
+        [Tooltip("How long the start text stays (seconds, 0 = until it is replaced).")]
+        [SerializeField] private float startObjectiveSeconds = 0f;
+        [Tooltip("Shown once the flashlight is picked up (empty = none).")]
+        [SerializeField] private string afterLampObjective = "";
+        [SerializeField] private float afterLampSeconds = 6f;
+
+        [Header("Corners")]
+        [SerializeField] private bool showRelics = true;
+        [SerializeField] private string relicsFormat = "Relics  {0} / {1}";
+        [SerializeField] private bool showBattery = true;
+        [SerializeField] private string batteryFormat = "Battery  {0}:{1:00}";
+        [Tooltip("Below this many seconds the timer turns red and blinks.")]
+        [SerializeField] private float warningSeconds = 30f;
+
+        [Header("Placement")]
+        [SerializeField] private float distance = 1.2f;
+
+        [Header("Mini-map (bottom-right, empty = no map)")]
+        [Tooltip("Floor of the level: its size gives the map rectangle.")]
+        [SerializeField] private Renderer mapArea;
+        [Tooltip("Parent of the collectibles shown as gold dots.")]
+        [SerializeField] private Transform relicsRoot;
+        [SerializeField] private float mapCellSize = 0.15f;
+        [SerializeField] private float mapPixels = 250f;
+
+        private static GameHUD s_instance;
+        private TMP_Text _relics, _battery, _objective;
+        private float _objectiveUntil = -1f;
+        private Flashlight _lamp;
+        private bool _lampWasPicked;
+        private ScoreManager _score;
+        private RectTransform _map, _playerDot, _playerArrow;
+        private readonly System.Collections.Generic.List<RectTransform> _relicDots = new System.Collections.Generic.List<RectTransform>();
+        private Bounds _mapBounds;
+        private Material _overlayUI;
+
+        /// <summary>Shows a text at the bottom of the view (seconds = 0: stays until replaced).</summary>
+        public static void SetObjective(string text, float seconds = 0f)
+        {
+            if (s_instance == null || s_instance._objective == null) return;
+            s_instance._objective.text = text ?? "";
+            s_instance._objectiveUntil = seconds > 0f ? Time.time + seconds : -1f;
+        }
+
+        /// <summary>Hides the whole HUD (victory / death screens).</summary>
+        public static void Hide()
+        {
+            if (s_instance != null && s_instance._root != null) s_instance._root.SetActive(false);
+        }
+
+        private GameObject _root;
+        private DemonIntro _demon;
+
+        private void Awake() => s_instance = this;
+
+        private void OnDestroy()
+        {
+            if (s_instance == this) s_instance = null;
+            if (_score != null) _score.ScoreChanged -= OnScore;
+        }
+
+        private IEnumerator Start()
+        {
+            // wait until the active player (VR or PC) has been chosen
+            yield return null;
+            yield return null;
+            var cam = Camera.main;
+            if (cam == null) yield break;
+            EnsureAudio(cam);
+            Build(cam.transform);
+
+            _lamp = FindFirstObjectByType<Flashlight>();
+            _score = ScoreManager.Instance;
+            if (_score != null && showRelics)
+            {
+                _score.ScoreChanged += OnScore;
+                OnScore(_score.Score, _score.RequiredScore);
+            }
+            // IF the player arrives from another floor with the lamp THEN no "take the lamp" text, ELSE normal start text
+            if (_lamp != null && _lamp.PickedUp) _lampWasPicked = true;
+            else if (!string.IsNullOrEmpty(startObjective)) SetObjective(startObjective, startObjectiveSeconds);
+            if (mapArea != null) BuildMap(_root.transform);
+        }
+
+        private void OnScore(int score, int required)
+        {
+            if (_relics != null) _relics.text = string.Format(relicsFormat, score, required);
+        }
+
+        private void Update()
+        {
+            if (_objective == null) return;
+            UpdateMap();
+
+            // IF the demon is talking THEN no objective text over its subtitles
+            if (_demon == null) _demon = FindFirstObjectByType<DemonIntro>();
+            if (_demon != null && _demon.IsPlaying && _objective.text.Length > 0) { _objective.text = ""; _objectiveUntil = -1f; }
+
+            if (_objectiveUntil > 0f && Time.time > _objectiveUntil)
+            {
+                _objective.text = "";
+                _objectiveUntil = -1f;
+            }
+
+            if (_lamp == null) { if (_battery != null) _battery.text = ""; return; }
+
+            // IF the lamp was just taken THEN change the objective
+            if (!_lampWasPicked && _lamp.PickedUp)
+            {
+                _lampWasPicked = true;
+                if (!string.IsNullOrEmpty(afterLampObjective) && (_score == null || !_score.HasEnough)) SetObjective(afterLampObjective, afterLampSeconds);
+            }
+
+            if (_battery == null || !showBattery) return;
+            if (!_lamp.PickedUp) { _battery.text = ""; return; }
+
+            float s = Mathf.Max(0f, _lamp.SecondsLeft);
+            // IF the battery is empty THEN the death sequence takes over: hide the HUD
+            if (s <= 0f) { Hide(); return; }
+            int sec = Mathf.CeilToInt(s);
+            _battery.text = string.Format(batteryFormat, sec / 60, sec % 60) + (_lamp.IsOn ? "" : "  (off)");
+            if (s <= warningSeconds)
+            {
+                bool blink = s <= 10f && Mathf.Repeat(Time.time, 0.6f) < 0.3f;
+                _battery.color = blink ? new Color(1f, 0.2f, 0.2f, 0.35f) : new Color(1f, 0.2f, 0.2f);
+            }
+            else _battery.color = new Color(1f, 0.92f, 0.75f);
+        }
+
+        private void Build(Transform cam)
+        {
+            var go = new GameObject("HUD (runtime)");
+            _root = go;
+            go.layer = 5; // UI
+            go.transform.SetParent(cam, false);
+            go.transform.localPosition = new Vector3(0f, 0f, distance);
+            go.transform.localRotation = Quaternion.identity;
+            var canvas = go.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.WorldSpace;
+            canvas.sortingOrder = 90;
+            var rt = (RectTransform)go.transform;
+            rt.sizeDelta = new Vector2(1800f, 1400f);
+            go.transform.localScale = Vector3.one * 0.001f * (distance / 1.2f);
+
+            if (showRelics) _relics = MakeText(go.transform, "Relics", new Vector2(-560f, 540f), TextAlignmentOptions.Left, 38f);
+            if (showBattery) _battery = MakeText(go.transform, "Battery", new Vector2(560f, 540f), TextAlignmentOptions.Right, 38f);
+            _objective = MakeText(go.transform, "Objective", new Vector2(0f, -330f), TextAlignmentOptions.Center, 38f);
+            _objective.rectTransform.sizeDelta = new Vector2(700f, 140f);
+        }
+
+        /// IF the active camera has no working AudioListener THEN add one, ELSE keep it (no listener = no sound at all).
+        private static void EnsureAudio(Camera cam)
+        {
+            AudioListener.pause = false;
+            if (AudioListener.volume <= 0.01f) AudioListener.volume = 1f;
+            var listener = cam.GetComponent<AudioListener>();
+            if (listener == null) listener = cam.gameObject.AddComponent<AudioListener>();
+            listener.enabled = true;
+            foreach (var other in FindObjectsByType<AudioListener>(FindObjectsSortMode.None))
+                if (other != listener) other.enabled = false; // only one listener
+        }
+
+        // ---------- mini-map ----------
+
+        private Material OverlayUI()
+        {
+            if (_overlayUI == null)
+            {
+                _overlayUI = new Material(Canvas.GetDefaultCanvasMaterial());
+                _overlayUI.SetFloat("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.Always);
+            }
+            return _overlayUI;
+        }
+
+        private void BuildMap(Transform parent)
+        {
+            _mapBounds = mapArea.bounds;
+            float w = _mapBounds.size.x, d = _mapBounds.size.z;
+            float k = mapPixels / Mathf.Max(w, d);
+            Vector2 size = new Vector2(w * k, d * k);
+
+            // floor plan: a cell is a wall / big furniture IF something blocks it at chest height, ELSE floor
+            int nx = Mathf.Clamp(Mathf.CeilToInt(w / mapCellSize), 8, 256);
+            int nz = Mathf.Clamp(Mathf.CeilToInt(d / mapCellSize), 8, 256);
+            var tex = new Texture2D(nx, nz, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            var hits = new Collider[16];
+            float y = _mapBounds.max.y + 1.3f;
+            var half = new Vector3(w / nx * 0.5f, 0.25f, d / nz * 0.5f);
+            var floorCol = new Color(0.78f, 0.72f, 0.6f, 0.55f);
+            var wallCol = new Color(0.05f, 0.05f, 0.05f, 0.8f);
+            for (int iz = 0; iz < nz; iz++)
+                for (int ix = 0; ix < nx; ix++)
+                {
+                    var c = new Vector3(_mapBounds.min.x + (ix + 0.5f) * w / nx, y, _mapBounds.min.z + (iz + 0.5f) * d / nz);
+                    int n = Physics.OverlapBoxNonAlloc(c, half, hits, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
+                    bool blocked = false;
+                    for (int i = 0; i < n && !blocked; i++)
+                        if (!(hits[i] is CharacterController) && hits[i].attachedRigidbody == null) blocked = true;
+                    tex.SetPixel(ix, iz, blocked ? wallCol : floorCol);
+                }
+            tex.Apply();
+
+            var mapGo = new GameObject("Map");
+            mapGo.layer = 5;
+            mapGo.transform.SetParent(parent, false);
+            var raw = mapGo.AddComponent<RawImage>();
+            raw.texture = tex;
+            raw.material = OverlayUI();
+            raw.raycastTarget = false;
+            _map = raw.rectTransform;
+            _map.sizeDelta = size;
+            _map.anchoredPosition = new Vector2(720f, -520f);
+
+            if (relicsRoot != null)
+                foreach (Transform r in relicsRoot)
+                {
+                    var dot = MakeDot(_map, "Relic", new Color(1f, 0.8f, 0.2f), 13f);
+                    dot.gameObject.name = r.GetInstanceID().ToString();
+                    _relicDots.Add(dot);
+                }
+            _playerArrow = MakeDot(_map, "Facing", Color.white, 4f);
+            _playerArrow.sizeDelta = new Vector2(4f, 20f);
+            _playerArrow.pivot = new Vector2(0.5f, 0f);
+            _playerDot = MakeDot(_map, "Player", new Color(0.3f, 0.85f, 1f), 14f);
+        }
+
+        private RectTransform MakeDot(Transform parent, string name, Color color, float size)
+        {
+            var go = new GameObject(name);
+            go.layer = 5;
+            go.transform.SetParent(parent, false);
+            var img = go.AddComponent<Image>();
+            img.color = color;
+            img.material = OverlayUI();
+            img.raycastTarget = false;
+            var rt = img.rectTransform;
+            rt.sizeDelta = new Vector2(size, size);
+            return rt;
+        }
+
+        private Vector2 ToMap(Vector3 world)
+        {
+            float u = Mathf.InverseLerp(_mapBounds.min.x, _mapBounds.max.x, world.x) - 0.5f;
+            float v = Mathf.InverseLerp(_mapBounds.min.z, _mapBounds.max.z, world.z) - 0.5f;
+            return new Vector2(u * _map.sizeDelta.x, v * _map.sizeDelta.y);
+        }
+
+        private void UpdateMap()
+        {
+            if (_map == null) return;
+            var cam = Camera.main;
+            if (cam != null)
+            {
+                _playerDot.anchoredPosition = ToMap(cam.transform.position);
+                _playerArrow.anchoredPosition = _playerDot.anchoredPosition;
+                Vector3 f = cam.transform.forward;
+                _playerArrow.localRotation = Quaternion.Euler(0f, 0f, -Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg);
+            }
+            // IF a relic still exists THEN show its dot, ELSE hide it
+            int i = 0;
+            if (relicsRoot != null)
+                foreach (Transform r in relicsRoot)
+                {
+                    if (i >= _relicDots.Count) break;
+                    bool visible = r.gameObject.activeInHierarchy;
+                    _relicDots[i].gameObject.SetActive(visible);
+                    if (visible) _relicDots[i].anchoredPosition = ToMap(r.position);
+                    i++;
+                }
+            for (; i < _relicDots.Count; i++) _relicDots[i].gameObject.SetActive(false);
+        }
+
+        private static TMP_Text MakeText(Transform parent, string name, Vector2 pos, TextAlignmentOptions align, float size)
+        {
+            var go = new GameObject(name);
+            go.layer = 5;
+            go.transform.SetParent(parent, false);
+            var t = go.AddComponent<TextMeshProUGUI>();
+            t.rectTransform.sizeDelta = new Vector2(420f, 60f);
+            t.rectTransform.anchoredPosition = pos;
+            t.alignment = align;
+            t.fontSize = size;
+            t.color = new Color(1f, 0.92f, 0.75f);
+            t.text = "";
+            t.raycastTarget = false;
+            t.outlineWidth = 0.2f;
+            t.outlineColor = new Color32(0, 0, 0, 255);
+            // always on top: walls closer than the HUD do not hide it
+            var m = new Material(t.fontSharedMaterial);
+            m.SetFloat("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.Always);
+            t.fontSharedMaterial = m;
+            return t;
+        }
+    }
+}

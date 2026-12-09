@@ -13,7 +13,7 @@ namespace LastLight.Village.EditorTools
     /// </summary>
     public static class HdrpToUrpMaterials
     {
-        public const string Folder = "Assets/FpsHorrorKit";
+        public const string Folder = "Assets/ThirdParty/FpsHorrorKit";
 
         [MenuItem("Last Light/Convertir matériaux FpsHorrorKit en URP")]
         public static void Run()

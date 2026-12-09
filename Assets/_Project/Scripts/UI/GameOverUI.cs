@@ -25,6 +25,8 @@ namespace LastLight
         [Header("Buttons")]
         [Tooltip("Optional: uses the fade of the SceneLoader.")]
         [SerializeField] private SceneLoader sceneLoader;
+        [Tooltip("Scene loaded by Restart (empty = reload the current scene).")]
+        [SerializeField] private string restartScene = "VillageAbandonne";
         [Tooltip("Scene loaded by BackToMenu().")]
         [SerializeField] private string menuScene = "01_Entrance";
 
@@ -73,7 +75,8 @@ namespace LastLight
 
         public void Restart()
         {
-            string scene = SceneManager.GetActiveScene().name;
+            // new game from the village (otherwise the score and the lamp of the previous run would be mixed)
+            string scene = string.IsNullOrEmpty(restartScene) ? SceneManager.GetActiveScene().name : restartScene;
             if (sceneLoader != null) sceneLoader.LoadScene(scene);
             else SceneManager.LoadScene(scene);
         }

@@ -13,7 +13,7 @@ namespace LastLight.Village.EditorTools
         public static void Run()
         {
             var sb = new StringBuilder();
-            foreach (var p in AssetDatabase.FindAssets("t:GameObject", new[] { "Assets/FpsHorrorKit/Models/Doors", "Assets/FpsHorrorKit/Prefabs/Doors" })
+            foreach (var p in AssetDatabase.FindAssets("t:GameObject", new[] { "Assets/ThirdParty/FpsHorrorKit/Models/Doors", "Assets/ThirdParty/FpsHorrorKit/Prefabs/Doors" })
                          .Select(AssetDatabase.GUIDToAssetPath).Distinct())
             {
                 var go = AssetDatabase.LoadAssetAtPath<GameObject>(p);

@@ -55,7 +55,7 @@ namespace LastLight
         [SerializeField] private bool hideBrokenMaterials = true;
 
         [Header("Point blanc + scène suivante")]
-        [SerializeField] private string nextScene = "ManoirInterieur";
+        [SerializeField] private string nextScene = "Manor_GroundFloor";
         [SerializeField] private SceneLoader sceneLoader;
         [SerializeField] private float dotSize = 0.08f;
         [SerializeField] private float dotHeight = 1.5f;
@@ -237,13 +237,28 @@ namespace LastLight
             var img = new GameObject("Blanc").AddComponent<Image>();
             img.color = Color.white;
             img.raycastTarget = false;
-            img.sprite = Resources.GetBuiltinResource<Sprite>("UI/Skin/Knob.psd"); // rond (carré si absent)
+            img.sprite = CircleSprite(); // rond (Knob.psd n'existe plus dans Unity 6 : erreur rouge)
             var irt = img.rectTransform;
             irt.SetParent(go.transform, false);
             irt.anchorMin = Vector2.zero;
             irt.anchorMax = Vector2.one;
             irt.offsetMin = irt.offsetMax = Vector2.zero;
             return go;
+        }
+
+        private static Sprite CircleSprite()
+        {
+            const int size = 64;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            float r = size / 2f;
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(r, r));
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(r - d)));
+                }
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
         }
 
         private static Material BlackMaterial()

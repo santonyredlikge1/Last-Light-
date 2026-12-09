@@ -24,6 +24,7 @@ namespace LastLight
 
         public int Score => s_score;
         public int RequiredScore => requiredScore;
+        public GameConfig Config => config;
         public bool HasEnough => s_score >= requiredScore;
 
         /// <summary>Raised with (newScore, requiredScore).</summary>
@@ -38,7 +39,7 @@ namespace LastLight
             }
             Instance = this;
             if (config != null) requiredScore = config.requiredScore;
-            if (resetOnLoad) s_score = 0;
+            if (resetOnLoad) { s_score = 0; RunState.Reset(); } // new game
         }
 
         private void Start() => ScoreChanged?.Invoke(s_score, requiredScore);

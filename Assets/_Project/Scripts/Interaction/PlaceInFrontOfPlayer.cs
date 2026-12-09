@@ -5,7 +5,7 @@ namespace LastLight
 {
     /// <summary>
     /// Au début de la scène, pose cet objet au sol juste devant le joueur (XR Origin ou joueur clavier/souris).
-    /// Ex. : la lampe torche dans ManoirInterieur. Peu importe où l'objet est placé dans la scène.
+    /// Ex. : la lampe torche dans Manor_GroundFloor. Peu importe où l'objet est placé dans la scène.
     /// </summary>
     public class PlaceInFrontOfPlayer : MonoBehaviour
     {
@@ -23,6 +23,13 @@ namespace LastLight
             // attendre que le joueur actif soit choisi (le joueur PC désactive le XR Origin dans son Start)
             yield return null;
             yield return null;
+
+            // IF the player already took it THEN leave it alone
+            var g = GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
+            if (g != null && (!g.enabled || g.isSelected)) yield break;
+            // IF the flashlight is already in the player's hand (came from another floor) THEN leave it there
+            var lamp = GetComponent<Flashlight>();
+            if (lamp != null && lamp.PickedUp) yield break;
 
             var cam = Camera.main;
             if (cam == null) yield break;
@@ -51,7 +58,7 @@ namespace LastLight
                 if (grab != null)
                     grab.selectExited.AddListener(_ => { if (!grab.isSelected) rb.isKinematic = false; });
             }
-            if (rb != null)
+            if (rb != null && !rb.isKinematic)
             {
                 rb.position = spot;
                 rb.rotation = rot;

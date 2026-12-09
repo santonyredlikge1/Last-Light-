@@ -30,7 +30,13 @@ namespace LastLight
         [Min(0f)] public float moveSpeed = 1.5f;
 
         [Header("Scenes")]
-        public string entranceScene = "01_Entrance";
-        public string basementScene = "02_Basement";
+        [Tooltip("First scene (village, outside the manor).")]
+        public string entranceScene = "VillageAbandonne";
+        [Tooltip("Manor scene (field kept as \"basement\" for compatibility).")]
+        public string basementScene = "Manor_GroundFloor";
+
+        [Header("Tests")]
+        [Tooltip("Test menu (left controller Menu button / F1 on PC) to jump to any floor. Untick it for the final version.")]
+        public bool devMode = true;
     }
 }

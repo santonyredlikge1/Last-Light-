@@ -12,7 +12,7 @@ namespace LastLight.Village.EditorTools
     /// </summary>
     public static class VillagePlayerSetup
     {
-        const string RigPath = "Assets/Samples/XR Interaction Toolkit/3.7.0/Starter Assets/Prefabs/XR Origin (XR Rig).prefab";
+        const string RigPath = "Assets/XR Interaction Toolkit/3.7.0/Starter Assets/Prefabs/XR Origin (XR Rig).prefab";
 
         [MenuItem("Last Light/Village/Ajouter le joueur VR")]
         public static void AddPlayer()

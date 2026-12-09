@@ -245,7 +245,14 @@ namespace LastLight
 
             if (demon != null)
             {
-                Vector3 spot = eyes.position + flat * hoverDistance;
+                // IF a wall / furniture is between the player and the demon THEN bring the demon closer, ELSE normal distance
+                float dist = hoverDistance;
+                foreach (var hit in Physics.RaycastAll(eyes.position, flat, hoverDistance + 0.5f, ~0, QueryTriggerInteraction.Ignore))
+                {
+                    if (hit.collider.transform.IsChildOf(demon.transform) || hit.collider is CharacterController) continue;
+                    dist = Mathf.Min(dist, Mathf.Max(1.2f, hit.distance - 0.6f));
+                }
+                Vector3 spot = eyes.position + flat * dist;
                 spot.y = transform.position.y;
                 demon.transform.SetPositionAndRotation(spot, Quaternion.LookRotation(-flat));
             }
