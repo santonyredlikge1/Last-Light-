@@ -78,6 +78,8 @@ namespace LastLight
             {
                 // caught: put the player himself on the floor's arrival point, facing the stairs (twice: after the
                 // other scripts of the reloaded scene have placed him)
+                PlayerLock.Set(false);
+                if (ScreenFader.Instance != null) ScreenFader.Instance.StartFadeIn(1.2f);
                 bool ok = SendPlayerBack();
                 yield return null;
                 ok |= SendPlayerBack();
@@ -105,8 +107,8 @@ namespace LastLight
             PlayerLock.Set(false); // static: must not stay locked in the reloaded scene
             string scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
             Debug.Log("[FloorArrival] caught: reloading " + scene + " (spawn " + s_floorSpawn + ")");
-            if (ScreenFader.Instance != null) ScreenFader.Instance.LoadScene(scene, 0.05f, 1.2f);
-            else UnityEngine.SceneManagement.SceneManager.LoadScene(scene);
+            // direct reload (the screen is already black: the monster faded it out); the new floor fades in itself
+            UnityEngine.SceneManagement.SceneManager.LoadScene(scene);
         }
 
         private void OnDestroy() => s_hasStart = false;
