@@ -430,18 +430,15 @@ namespace LastLight
             yield return ScreenFader.Instance.FadeOut(0.08f);
             sounds.StopScreamer();
             var lamp = PlayerTracker.Lamp;
-            if (drainBattery)
+            if (drainBattery && lamp != null && !lamp.InfiniteBattery)
             {
-                if (lamp != null && !lamp.InfiniteBattery)
-                {
-                    lamp.DrainCells(cellsDrained);
-                    GameHUD.Flash($"-{cellsDrained * 25}% battery", new Color(1f, 0.25f, 0.2f), 3.5f);
-                }
+                lamp.DrainCells(cellsDrained);
+                GameHUD.Flash($"-{cellsDrained * 25}% battery", new Color(1f, 0.25f, 0.2f), 3.5f);
             }
-            else
+            // IF the floor has its start manager THEN the floor starts again (scene reloaded: monsters back to
+            // their places), ELSE (test scenes) the monster goes back to its spawn as before
+            if (FindAnyObjectByType<FloorArrival>() != null)
             {
-                // no battery lost: the floor starts again (scene reloaded: monsters back to their places)
-                sounds.StopScreamer();
                 FloorArrival.RestartFloor();
                 yield break;
             }
