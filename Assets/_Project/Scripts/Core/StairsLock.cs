@@ -20,6 +20,7 @@ namespace LastLight
         {
             // the barrier stood on the floor at the foot of the stairs and blocked the corridor in front of them:
             // move it a few steps up the flight, standing on the steps (the player can still walk past the stairs)
+            TrimStairGuards();
             if (barrier == null) return;
             Vector3 c = barrier.transform.TransformPoint(barrier.center);
             Vector3 best = Vector3.zero; float bestY = float.NegativeInfinity; float floorY = c.y;
@@ -46,6 +47,26 @@ namespace LastLight
             barrier.center = barrier.transform.InverseTransformPoint(newCenterW);
             barrier.size = size;
             // the message zone (trigger) stays at the foot of the stairs: the message still shows when coming close
+        }
+
+        /// <summary>
+        /// The invisible guard along the side of the flight going up is a sloped box: its low end went about 1 m past
+        /// the foot of the stairs, into the corridor (an invisible line on the floor). IF it is not trimmed yet THEN its
+        /// low end is cut back to the first step (same values as the editor menu "Corriger la collision au pied de l'escalier").
+        /// </summary>
+        private void TrimStairGuards()
+        {
+            var stairs = transform.parent != null ? transform.parent : transform;
+            float cut = 1.7f * Mathf.Tan(Mathf.Atan2(0.18f, 0.24f)); // head height x slope of the flight
+            foreach (var guard in stairs.GetComponentsInChildren<BoxCollider>(true))
+            {
+                if (!guard.name.StartsWith("Montee_Garde")) continue;
+                if (guard.center.z > 0.01f) continue; // already trimmed
+                float len = guard.size.z;
+                float c = Mathf.Min(len * 0.5f, cut);
+                guard.size = new Vector3(guard.size.x, guard.size.y, len - c);
+                guard.center = new Vector3(guard.center.x, guard.center.y, guard.center.z + c * 0.5f);
+            }
         }
 
         // height of the ground (steps) under a point, ignoring the barrier and triggers
