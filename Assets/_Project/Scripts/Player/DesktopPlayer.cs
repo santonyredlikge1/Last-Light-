@@ -28,8 +28,8 @@ namespace LastLight
         [SerializeField] private float walkSpeed = 3f;
         [SerializeField] private float runSpeed = 6f;
         [SerializeField] private float maxStamina = 100f;
-        [SerializeField] private float staminaIncrease = 0.1f;
-        [SerializeField] private float staminaDecrease = -0.2f;
+        [SerializeField] private float staminaIncrease = 1f;
+        [SerializeField] private float staminaDecrease = -2f;
         [SerializeField] private float jumpHeight = 1f;
         [SerializeField] private float gravity = -15f;
         [SerializeField] private float mouseSensitivity = 0.1f;
@@ -111,7 +111,7 @@ namespace LastLight
             // verify if the player is tired
             if (isOutOfStamina)
             {
-                stamina = Math.Min(stamina + staminaIncrease, maxStamina);
+                stamina = Mathf.Min(stamina + staminaIncrease, maxStamina);
                 isOutOfStamina = stamina < maxStamina;
                 return walkSpeed;
             }
@@ -120,7 +120,7 @@ namespace LastLight
             bool isRunning = Keyboard.current.leftShiftKey.isPressed;
 
             if (isRunning) {
-                stamina = Math.Max(stamina + staminaDecrease, 0);
+                stamina = Mathf.Max(stamina + staminaDecrease, 0);
                 isOutOfStamina = stamina == 0;
                 return runSpeed;
             }
