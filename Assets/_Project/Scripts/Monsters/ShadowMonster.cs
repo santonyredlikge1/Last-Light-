@@ -26,13 +26,13 @@ namespace LastLight
 
         public override void ApplyDefaults()
         {
-            walkSpeed = 1.3f;
-            chaseSpeed = 1.5f;   // slow, but it never stops while you do not look at it
+            walkSpeed = 4f;
+            chaseSpeed = 5.5f;   // runs at you as soon as the light is off it (player: walk 3, run 6 m/s)
             viewDistance = 100f;
             viewAngle = 360f;
             eyeHeight = 2f;
             cellsDrained = 1;
-            faceDistance = 0.6f;
+            faceDistance = 0.35f; // face very close to the screen
             screamerDuration = 2.4f;
         }
 

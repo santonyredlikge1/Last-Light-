@@ -26,6 +26,13 @@ namespace LastLight
         [SerializeField] private float armSwing = 18f;
         [Tooltip("Penché en avant (degrés) : démarche inquiétante.")]
         [SerializeField] private float lean = 8f;
+        [Header("Course")]
+        [Tooltip("Vitesse (m/s) à laquelle il court à fond : entre la marche et ça, la démarche passe de la marche à la course.")]
+        [SerializeField] private float runSpeed = 5.5f;
+        [SerializeField] private float runStride = 1.35f;
+        [SerializeField] private float runLift = 0.38f;
+        [SerializeField] private float runLean = 24f;
+        [SerializeField] private float runArmSwing = 55f;
         [SerializeField] private bool logDetection = true;
 
         private Transform hips, chest, head;
@@ -39,7 +46,7 @@ namespace LastLight
         private Animator animator;
         private MonsterBase brain;
         private Vector3 lastPos;
-        private float speed, phase;
+        private float speed, phase, run;
         private bool ok;
 
         private void Awake()
@@ -127,7 +134,8 @@ namespace LastLight
                 else if (d.magnitude < 2f) speed = Mathf.Lerp(speed, d.magnitude / dt, 1f - Mathf.Exp(-6f * dt));
             }
             float k = Mathf.Clamp01(speed / Mathf.Max(0.05f, fullSpeed));
-            float strideLen = legLen * stride * k;
+            run = Mathf.Clamp01((speed - fullSpeed) / Mathf.Max(0.05f, runSpeed - fullSpeed)); // 0 = walk, 1 = full run
+            float strideLen = legLen * Mathf.Lerp(stride, runStride, run) * k;
             if (!frozen) phase += dt * (speed / Mathf.Max(0.05f, Mathf.Max(strideLen, legLen * 0.2f) * 2f)) * Mathf.PI * 2f;
 
             // start from the rest pose when no clip drives the bones (otherwise the rotations add up)
@@ -141,9 +149,10 @@ namespace LastLight
             float groundY = transform.position.y;
 
             // hips: down a bit (knees bent), bobbing twice per cycle, leaning forward
-            hips.position -= up * legLen * (crouch + 0.03f * k * Mathf.Abs(Mathf.Sin(phase)));
-            if (chest != null) chest.rotation = Quaternion.AngleAxis(lean + 3f * k * Mathf.Sin(phase * 2f), right) * chest.rotation;
-            if (head != null) head.rotation = Quaternion.AngleAxis(-lean * 0.6f, right) * head.rotation; // keeps looking ahead
+            float leanNow = Mathf.Lerp(lean, runLean, run);
+            hips.position -= up * legLen * (crouch + 0.05f * run + Mathf.Lerp(0.03f, 0.07f, run) * k * Mathf.Abs(Mathf.Sin(phase)));
+            if (chest != null) chest.rotation = Quaternion.AngleAxis(leanNow + 3f * k * Mathf.Sin(phase * 2f), right) * chest.rotation;
+            if (head != null) head.rotation = Quaternion.AngleAxis(-leanNow * 0.6f, right) * head.rotation; // keeps looking ahead
 
             // legs
             Leg(lThigh, lCalf, lFoot, lFootRel, phase, groundY, strideLen, -1f);
@@ -159,7 +168,7 @@ namespace LastLight
             Vector3 fwd = transform.forward, up = transform.up, right = transform.right;
             Vector3 root = a.position;
             float swing = Mathf.Sin(ph) * strideLen * 0.5f;
-            float raised = Mathf.Max(0f, Mathf.Cos(ph)) * legLen * lift * Mathf.Clamp01(strideLen / (legLen * 0.15f));
+            float raised = Mathf.Max(0f, Mathf.Cos(ph)) * legLen * Mathf.Lerp(lift, runLift, run) * Mathf.Clamp01(strideLen / (legLen * 0.15f));
             Vector3 target = new Vector3(root.x, groundY + footHeight, root.z) + fwd * swing + up * raised + right * side * legLen * 0.02f;
             Vector3 pole = root + fwd * legLen + up * -legLen * 0.3f;
             TwoBoneIK(a, b, c, target, pole);
@@ -170,11 +179,12 @@ namespace LastLight
         {
             if (a == null || b == null) return;
             Vector3 up = transform.up, right = transform.right;
-            Vector3 down = Quaternion.AngleAxis(Mathf.Sin(ph) * armSwing * Mathf.Lerp(0.2f, 1f, k), right) * (-up * 0.97f + right * side * 0.22f);
+            Vector3 down = Quaternion.AngleAxis(Mathf.Sin(ph) * Mathf.Lerp(armSwing, runArmSwing, run) * Mathf.Lerp(0.2f, 1f, k), right) * (-up * 0.97f + right * side * 0.22f);
             a.rotation = Quaternion.FromToRotation(b.position - a.position, down) * a.rotation;
             var c = RigUtil.NextInLimb(b);
             if (c == null) return;
-            Vector3 foreDir = Quaternion.AngleAxis(-12f - 8f * k * Mathf.Max(0f, Mathf.Sin(ph)), right) * down; // elbow slightly bent forward
+            // elbow slightly bent when walking, strongly bent (fists forward) when running
+            Vector3 foreDir = Quaternion.AngleAxis(-12f - 8f * k * Mathf.Max(0f, Mathf.Sin(ph)) - 65f * run, right) * down;
             b.rotation = Quaternion.FromToRotation(c.position - b.position, foreDir) * b.rotation;
         }
 
