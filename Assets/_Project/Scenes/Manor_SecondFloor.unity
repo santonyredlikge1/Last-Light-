@@ -20,7 +20,7 @@ RenderSettings:
   m_FogDensity: 0.06
   m_LinearFogStart: 0
   m_LinearFogEnd: 300
-  m_AmbientSkyColor: {r: 0.045, g: 0.042, b: 0.05, a: 1}
+  m_AmbientSkyColor: {r: 0.027000003, g: 0.0252, b: 0.030000001, a: 0.6}
   m_AmbientEquatorColor: {r: 0.114, g: 0.125, b: 0.133, a: 1}
   m_AmbientGroundColor: {r: 0.047, g: 0.043, b: 0.035, a: 1}
   m_AmbientIntensity: 1
@@ -1309,7 +1309,7 @@ Light:
   serializedVersion: 12
   m_Type: 2
   m_Color: {r: 1, g: 0.7, b: 0.42, a: 1}
-  m_Intensity: 0.45
+  m_Intensity: 0.31
   m_Range: 5
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -1482,7 +1482,7 @@ Light:
   serializedVersion: 12
   m_Type: 2
   m_Color: {r: 1, g: 0.7, b: 0.42, a: 1}
-  m_Intensity: 0.45
+  m_Intensity: 0.31
   m_Range: 6
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -1768,7 +1768,7 @@ Light:
   serializedVersion: 12
   m_Type: 2
   m_Color: {r: 1, g: 0.7, b: 0.42, a: 1}
-  m_Intensity: 0.8
+  m_Intensity: 0.56
   m_Range: 7
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -2401,7 +2401,7 @@ Light:
   serializedVersion: 12
   m_Type: 2
   m_Color: {r: 1, g: 0.7, b: 0.42, a: 1}
-  m_Intensity: 0.35
+  m_Intensity: 0.24
   m_Range: 6
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -8750,8 +8750,8 @@ MonoBehaviour:
   alreadyClearedText: '{2}: nothing left to find here.'
   blockedText: Something blocks the way... Find all the relics of this floor first
     ({0} / {1})
-  everythingText: You found every relic of the manor! Now open the locked door on
-    the ground floor.
+  everythingText: You found every relic of the manor! Escape through the EXIT door
+    on the ground floor.
 --- !u!114 &1191529331
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9005,7 +9005,7 @@ Light:
   serializedVersion: 12
   m_Type: 2
   m_Color: {r: 1, g: 0.7, b: 0.42, a: 1}
-  m_Intensity: 0.4
+  m_Intensity: 0.28
   m_Range: 5
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -10485,7 +10485,7 @@ Light:
   serializedVersion: 12
   m_Type: 2
   m_Color: {r: 1, g: 0.7, b: 0.42, a: 1}
-  m_Intensity: 0.55
+  m_Intensity: 0.38
   m_Range: 6.5
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -10582,7 +10582,7 @@ Light:
   serializedVersion: 12
   m_Type: 2
   m_Color: {r: 0.85, g: 0.92, b: 0.85, a: 1}
-  m_Intensity: 0.6
+  m_Intensity: 0.42
   m_Range: 5.5
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
