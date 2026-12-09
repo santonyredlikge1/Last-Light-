@@ -9,6 +9,9 @@ using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
 /// <summary>
 /// Radio : 1 appui = marche/arrêt, 2 appuis rapides = source suivante.
+/// Avec un LureObject sur le même objet (sous-sol) : 1 appui l'allume pour la durée de sa batterie (minuteur),
+/// elle ne peut pas être éteinte avant ; le Xénomorphe va vers elle. Batterie finie = radio éteinte pour de bon,
+/// le Xénomorphe passe en phase 2.
 /// VR : grip (XRSimpleInteractable, branché automatiquement). Clavier : touche E (DesktopPlayer).
 /// </summary>
 [RequireComponent(typeof(XRSimpleInteractable))]
@@ -33,6 +36,7 @@ public class RadioInteractive : MonoBehaviour
     private int index = -1; // -1 = jamais allumée
     private Coroutine attente;
     private XRSimpleInteractable interactable;
+    private LastLight.LureObject lure;
 
     // Remplit la liste avec les sons enfants quand on ajoute le composant
     private void Reset()
@@ -47,6 +51,7 @@ public class RadioInteractive : MonoBehaviour
         interactable = GetComponent<XRSimpleInteractable>();
         interactable.selectEntered.AddListener(OnSelected);
         zone = GetComponentInChildren<Collider>();
+        lure = GetComponent<LastLight.LureObject>();
         CreerFenetre();
     }
 
@@ -66,11 +71,19 @@ public class RadioInteractive : MonoBehaviour
     private void OnEnable()
     {
         actives.Add(this);
+        LastLight.LureObject.Ended += OnLureEnded;
+    }
+
+    // the radio's battery is over: it goes silent for good
+    private void OnLureEnded(LastLight.LureObject l)
+    {
+        if (l == lure) ToutArreter();
     }
 
     private void OnDisable()
     {
         actives.Remove(this);
+        LastLight.LureObject.Ended -= OnLureEnded;
         attente = null;
         if (fenetre != null) fenetre.SetActive(false);
     }
@@ -83,12 +96,26 @@ public class RadioInteractive : MonoBehaviour
         if (!visible) return;
 
         string voulu = XRSettings.isDeviceActive ? texteVR : texteClavier;
+        if (lure != null) voulu = TexteMinuteur(XRSettings.isDeviceActive);
         if (texte.text != voulu) texte.text = voulu;
 
         // au-dessus de la radio, tournée vers le joueur
         Bounds b = Limites();
         fenetre.transform.position = new Vector3(b.center.x, b.max.y + 0.18f, b.center.z);
         fenetre.transform.rotation = Quaternion.LookRotation(fenetre.transform.position - cam.transform.position);
+    }
+
+    // help text of the basement radio (timer)
+    private string TexteMinuteur(bool vr)
+    {
+        string bouton = vr ? "<b>[Grip]</b>" : "<b>[E]</b>";
+        if (lure.Spent) return "<color=#ff6050>Radio : plus de batterie</color>";
+        if (lure.IsActive)
+        {
+            int s = Mathf.CeilToInt(lure.SecondsLeft);
+            return $"Batterie radio  {s / 60}:{s % 60:00}\n{bouton} x2  Next track";
+        }
+        return $"{bouton}  Radio on ({Mathf.CeilToInt(lure.Lifetime)} s de batterie)\n<size=70%>Le monstre ira vers elle</size>";
     }
 
     /// <summary>Clavier : appuie sur la radio dont la fenêtre d'aide est affichée. Renvoie false s'il n'y en a pas.</summary>
@@ -164,13 +191,15 @@ public class RadioInteractive : MonoBehaviour
     public void Appuyer()
     {
         if (sources.Length == 0) return;
+        if (lure != null && lure.Spent) return; // plus de batterie
 
         if (attente != null)
         {
             // Deuxième appui rapide = double clic
             StopCoroutine(attente);
             attente = null;
-            Jouer((index + 1) % sources.Length);
+            if (lure != null && !lure.IsActive) { Jouer(Mathf.Max(index, 0)); lure.Activate(); }
+            else Jouer((index + 1) % sources.Length);
         }
         else
         {
@@ -183,7 +212,17 @@ public class RadioInteractive : MonoBehaviour
         yield return new WaitForSecondsRealtime(delaiDoubleClic);
         attente = null;
 
-        if (index >= 0 && sources[index].isPlaying)
+        if (lure != null)
+        {
+            // IF the radio is off THEN turn it on and start its battery timer (the Xenomorph comes),
+            // ELSE nothing: it stays on until its battery is over
+            if (!lure.IsActive)
+            {
+                Jouer(Mathf.Max(index, 0));
+                lure.Activate();
+            }
+        }
+        else if (index >= 0 && sources[index].isPlaying)
             ToutArreter();
         else
             Jouer(Mathf.Max(index, 0));
@@ -193,6 +232,7 @@ public class RadioInteractive : MonoBehaviour
     {
         ToutArreter();
         index = nouvelIndex;
+        if (lure != null) sources[index].loop = true; // keeps playing until the battery is over
         sources[index].Play();
     }
 

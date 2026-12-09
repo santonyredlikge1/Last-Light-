@@ -25,6 +25,10 @@ namespace LastLight
         [Range(0f, 1f)]
         [SerializeField] private float lowBatteryThreshold = 0.15f;
         [SerializeField] private bool startOn = false;
+        [Tooltip("Phase de test : la batterie ne baisse jamais (ni avec le temps, ni quand un monstre attrape le joueur).")]
+        [SerializeField] private bool infiniteBattery = false;
+
+        public bool InfiniteBattery { get => infiniteBattery; set => infiniteBattery = value; }
 
         [Header("Before the player picks it up")]
         [Tooltip("The battery only starts draining once the player has picked the flashlight up.")]
@@ -52,6 +56,8 @@ namespace LastLight
         public bool PickedUp => _pickedUp;
         /// <summary>True while the light is on.</summary>
         public bool IsOn => spotLight != null && spotLight.enabled;
+        /// <summary>The light of the beam (direction, angle, range): used by monsters that react to being lit.</summary>
+        public Light Beam => spotLight;
 
         private void Awake()
         {
@@ -116,7 +122,7 @@ namespace LastLight
             if (_highlight != null) _highlight.intensity = 0.6f + 0.5f * Mathf.Sin(Time.time * 3f);
             if (debugDrainButton && _pickedUp && DrainPressed()) DrainBattery(drainStep);
 
-            if (spotLight == null || !spotLight.enabled) return;
+            if (spotLight == null || !spotLight.enabled || infiniteBattery) return;
 
             // IF the player has not picked the flashlight up yet THEN it stays lit for free, ELSE it drains.
             if (drainOnlyAfterPickup && !_pickedUp) return;
@@ -138,6 +144,15 @@ namespace LastLight
         private void OnActivated(ActivateEventArgs args) => ToggleLight();
 
         /// <summary>Turns the light on/off (trigger). Also called by StickToHand once the lamp is attached to the hand.</summary>
+        /// <summary>Turns the light on or off without the click sound (e.g. lamp already on at the start of a test).</summary>
+        public void SetOn(bool on)
+        {
+            if (spotLight != null && (_battery > 0f || infiniteBattery)) spotLight.enabled = on;
+        }
+
+        /// <summary>Same as ToggleLight (used by the PC player of the monster tests, key F).</summary>
+        public void Toggle() => ToggleLight();
+
         public void ToggleLight()
         {
             if (spotLight == null) return;
@@ -163,19 +178,43 @@ namespace LastLight
             return !_keyboardHandledElsewhere && Keyboard.current != null && Keyboard.current.bKey.wasPressedThisFrame;
         }
 
-        /// <summary>Removes part of the battery (0-1). Reaching 0 triggers the dead flashlight / game over.</summary>
         /// <summary>Gives the flashlight a battery level and on/off state (when the player changes floor).</summary>
         public void SetBattery(float seconds, bool on)
         {
             MarkPickedUp();
-            _battery = Mathf.Clamp(seconds, 0f, batterySeconds);
+            _battery = Mathf.Max(0f, seconds); // may be above full: bonus cells (painting quiz)
             if (spotLight != null) spotLight.enabled = on && _battery > 0f;
         }
 
+        /// <summary>Removes part of the battery (0-1). Reaching 0 triggers the dead flashlight / game over.</summary>
         public void DrainBattery(float fraction)
         {
+            if (infiniteBattery) return;
             _battery = Mathf.Max(0f, _battery - fraction * batterySeconds);
             if (_battery <= 0f && spotLight != null && !spotLight.enabled && deadSound != null) deadSound.Play();
+        }
+
+        /// <summary>
+        /// Removes "cells" notches of battery out of "totalCells" (the gauge has 4). Used when a monster catches the player.
+        /// IF the battery reaches 0 THEN the light dies (and FlashlightGameOver starts the death sequence).
+        /// </summary>
+        public void DrainCells(int cells, int totalCells = 4)
+        {
+            if (infiniteBattery) return;
+            _battery = Mathf.Max(0f, _battery - batterySeconds * cells / Mathf.Max(1, totalCells));
+            if (_battery <= 0f && spotLight != null && spotLight.enabled)
+            {
+                spotLight.enabled = false;
+                if (deadSound != null) deadSound.Play();
+            }
+        }
+
+        /// <summary>
+        /// Adds "cells" notches of battery out of "totalCells" (painting quiz bonus). Can go above a full battery.
+        /// </summary>
+        public void AddCells(int cells, int totalCells = 4)
+        {
+            _battery += batterySeconds * cells / Mathf.Max(1, totalCells);
         }
 
         /// <summary>Call from a battery pickup (UnityEvent) to recharge.</summary>
