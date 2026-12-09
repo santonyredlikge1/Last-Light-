@@ -3,7 +3,7 @@
     <ui:VisualElement name="" style="flex-grow: 1; justify-content: space-between; margin-top: 2%; margin-bottom: 2%; margin-right: 3%; margin-left: 3%;">
         <ui:VisualElement name="Top" class="top-bar" style="height: auto; margin-top: 0%; margin-right: 0%; margin-bottom: 0%; margin-left: 0%; align-items: center; flex-grow: 0;">
             <ui:VisualElement name="ScoreUI" class="score" style="width: 25%;">
-                <ui:Image source="project://database/Assets/_Project/UI/flashlight.png?fileID=2800000&amp;guid=eeefc492d5d8be509a055e3a11a2be1c&amp;type=3#flashlight" style="align-items: auto; justify-content: flex-start; width: 48px; height: 48px;"/>
+                <ui:Image source="project://database/Assets/_Project/UI/relic.png?fileID=2800000&amp;guid=5082495134d748c09edc7a46dcd80fe8&amp;type=3#relic" style="align-items: auto; justify-content: flex-start; width: 48px; height: 48px;"/>
                 <ui:VisualElement name="ScoreLabel" style="flex-grow: 0; flex-direction: row; justify-content: space-around; width: auto; color: rgb(255, 255, 255);">
                     <ui:Label text="0" name="Current"/>
                     <ui:Label text="/" name="Slash"/>
