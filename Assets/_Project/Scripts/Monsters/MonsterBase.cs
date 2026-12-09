@@ -69,6 +69,9 @@ namespace LastLight
         private float restUntil;
         private Vector3 wanderTarget;
         private float nextWanderPick;
+        private bool hasWanderTarget;
+        private Vector3 wanderCheckPos;
+        private float wanderCheckTime;
 
         /// <summary>Point used for the screamer (a head bone of the model).</summary>
         public Transform Face { get => face; set => face = value; }
@@ -126,7 +129,7 @@ namespace LastLight
         /// </summary>
         private IEnumerator AppearNearPlayer()
         {
-            restUntil = Time.time + 1.5f; // stays still while the player arrives (FloorArrival moves him)
+            restUntil = Time.time + 4f; // stays still 4 s while the player arrives: time to look around (and switch the radio on)
             yield return new WaitForSeconds(0.3f);
             Vector3 feet = PlayerFeet;
             if (!NavMesh.SamplePosition(feet, out var from, 2f, NavMesh.AllAreas)) yield break;
@@ -224,11 +227,26 @@ namespace LastLight
 
         protected void Wander()
         {
-            if (Time.time >= nextWanderPick || Reached())
+            // stuck (blocked, unreachable target)? IF it has not moved for 2 s THEN pick another target
+            if ((transform.position - wanderCheckPos).sqrMagnitude > 0.25f) { wanderCheckPos = transform.position; wanderCheckTime = Time.time; }
+            bool stuck = Time.time - wanderCheckTime > 2f;
+            if (Time.time >= nextWanderPick || Reached() || stuck || !hasWanderTarget)
             {
                 nextWanderPick = Time.time + Random.Range(5f, 10f);
-                Vector3 p = spawnPos + Random.insideUnitSphere * wanderRadius;
-                if (NavMesh.SamplePosition(p, out var hit, 3f, NavMesh.AllAreas)) wanderTarget = hit.position;
+                wanderCheckTime = Time.time;
+                // a point it can really walk to, on its own storey (not up the stairs, not behind a wall with no door)
+                for (int i = 0; i < 8; i++)
+                {
+                    Vector3 p = spawnPos + Random.insideUnitSphere * wanderRadius;
+                    if (!NavMesh.SamplePosition(p, out var hit, 3f, NavMesh.AllAreas)) continue;
+                    if (Mathf.Abs(hit.position.y - transform.position.y) > 0.6f) continue;
+                    if ((hit.position - transform.position).sqrMagnitude < 4f) continue;
+                    var path = new NavMeshPath();
+                    if (!agent.CalculatePath(hit.position, path) || path.status != NavMeshPathStatus.PathComplete) continue;
+                    wanderTarget = hit.position;
+                    hasWanderTarget = true;
+                    break;
+                }
             }
             MoveTo(wanderTarget, walkSpeed);
         }
@@ -417,14 +435,15 @@ namespace LastLight
                 if (lamp != null && !lamp.InfiniteBattery)
                 {
                     lamp.DrainCells(cellsDrained);
-                    GameHUD.Flash($"-{cellsDrained} battery", new Color(1f, 0.25f, 0.2f), 3.5f);
+                    GameHUD.Flash($"-{cellsDrained * 25}% battery", new Color(1f, 0.25f, 0.2f), 3.5f);
                 }
             }
             else
             {
-                // no battery lost: the player wakes up back where he started this floor
-                FloorArrival.SendPlayerBack();
-                GameHUD.Flash("Caught! Back to the start", new Color(1f, 0.25f, 0.2f), 3.5f);
+                // no battery lost: the floor starts again (scene reloaded: monsters back to their places)
+                sounds.StopScreamer();
+                FloorArrival.RestartFloor();
+                yield break;
             }
             if (!string.IsNullOrEmpty(Hint) && (lamp == null || lamp.SecondsLeft > 0f)) Messages.Show(Hint);
             transform.SetPositionAndRotation(spawnPos, spawnRot);

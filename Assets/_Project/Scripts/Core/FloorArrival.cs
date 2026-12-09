@@ -20,10 +20,13 @@ namespace LastLight
         private static Vector3 s_startPos;
         private static Vector3 s_startForward = Vector3.forward;
         private static bool s_hasStart;
+        private static string s_floorSpawn = "";   // spawn used to enter this floor (to come back to it on a restart)
+        private static bool s_restarting;
 
         private void Awake()
         {
             // before the players' Start: the PC player appears where the XR Origin is
+            s_floorSpawn = RunState.NextSpawn ?? "";
             var spawn = FindSpawn(RunState.NextSpawn);
             if (spawn == null) return;
             var origin = FindFirstObjectByType<XROrigin>(FindObjectsInactive.Include);
@@ -58,6 +61,29 @@ namespace LastLight
             s_hasStart = true;
 
             if (RunState.HasLamp) GiveLampBack(origin);
+
+            if (s_restarting)
+            {
+                s_restarting = false;
+                GameHUD.Flash("Caught! Back to the start", new Color(1f, 0.25f, 0.2f), 3.5f);
+            }
+        }
+
+        /// <summary>
+        /// The player died (caught by a monster): reloads this floor, so the monsters, doors and lights start again
+        /// from the beginning. The player comes back on the spawn he entered the floor by, with his flashlight
+        /// (same battery); relics already taken stay taken.
+        /// </summary>
+        public static void RestartFloor()
+        {
+            if (s_restarting) return;
+            s_restarting = true;
+            FloorTransition.SaveLamp();
+            RunState.NextSpawn = s_floorSpawn;
+            PlayerLock.Set(false); // static: must not stay locked in the reloaded scene
+            string scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+            if (ScreenFader.Instance != null) ScreenFader.Instance.LoadScene(scene, 0.05f, 1.2f);
+            else UnityEngine.SceneManagement.SceneManager.LoadScene(scene);
         }
 
         private void OnDestroy() => s_hasStart = false;

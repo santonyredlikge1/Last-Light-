@@ -33,6 +33,7 @@ namespace LastLight.EditorTools
         {
             public string Scene, Monster, Spawn;
             public int Painting;
+            public float Far = 0.75f; // where the monster stands: fraction of the longest walk from the arrival
             public bool Radio;
         }
 
@@ -41,7 +42,7 @@ namespace LastLight.EditorTools
             new Floor { Scene = "Manor_FirstFloor", Monster = "Spider", Spawn = "Spawn_FromBelow", Painting = 0 },
             new Floor { Scene = "Manor_SecondFloor", Monster = "Gollum", Spawn = "Spawn_FromBelow", Painting = 1 },
             new Floor { Scene = "Manor_Attic", Monster = "Shadow", Spawn = "Spawn_FromBelow", Painting = 2 },
-            new Floor { Scene = "Manor_Basement", Monster = "Xenomorph", Spawn = "Spawn_FromAbove", Painting = 3, Radio = true },
+            new Floor { Scene = "Manor_Basement", Monster = "Xenomorph", Spawn = "Spawn_FromAbove", Painting = 3, Radio = true, Far = 1f },
         };
 
         private class Painting
@@ -113,6 +114,96 @@ namespace LastLight.EditorTools
             EditorUtility.DisplayDialog("Intégration des étages", report.ToString(), "OK");
         }
 
+        /// <summary>
+        /// Moves only the Xenomorph of the basement to the farthest spot from the arrival (walking distance),
+        /// without rebuilding anything else (monsters / paintings moved by hand stay where they are).
+        /// </summary>
+        [MenuItem("Last Light/Intégration/Éloigner le Xénomorphe (sous-sol)")]
+        public static void MoveXenoFarther()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            var floor = Floors.First(f => f.Monster == "Xenomorph");
+            var scene = EditorSceneManager.OpenScene(ScenesDir + floor.Scene + ".unity", OpenSceneMode.Single);
+            string msg;
+            var root = scene.GetRootGameObjects().FirstOrDefault(g => g.name == RootName);
+            var baked = root != null ? root.GetComponent<BakedNavMesh>() : null;
+            var xeno = root != null ? root.GetComponentsInChildren<MonsterBase>(true).FirstOrDefault(m => m.name.Contains("Xeno")) : null;
+            var spawn = FindInScene(scene, floor.Spawn) ?? FindInScene(scene, "Spawn_FromAbove");
+            if (baked == null || baked.Data == null || xeno == null || spawn == null)
+                msg = "ÉCHEC : il faut d'abord lancer « Placer monstres, radio et tableaux dans les étages » (Xénomorphe, NavMesh ou point d'arrivée introuvable).";
+            else
+            {
+                var instance = NavMesh.AddNavMeshData(baked.Data);
+                try
+                {
+                    if (!NavMesh.SamplePosition(spawn.position, out var start, 2f, NavMesh.AllAreas)) msg = "ÉCHEC : pas de NavMesh au point d'arrivée.";
+                    else
+                    {
+                        var points = ReachablePoints(baked.Data.sourceBounds, start.position);
+                        var far = points.Where(p => p.Clearance >= 0.6f).OrderByDescending(p => p.Length).FirstOrDefault()
+                                  ?? points.OrderByDescending(p => p.Length).FirstOrDefault();
+                        if (far == null) msg = "ÉCHEC : aucun point accessible.";
+                        else
+                        {
+                            Undo.RecordObject(xeno.transform, "Éloigner le Xénomorphe");
+                            float before = Vector3.Distance(xeno.transform.position, start.position);
+                            xeno.transform.SetPositionAndRotation(far.Pos, Quaternion.LookRotation(Flat(start.position - far.Pos)));
+                            EditorSceneManager.MarkSceneDirty(scene);
+                            EditorSceneManager.SaveScene(scene);
+                            msg = $"OK : Xénomorphe déplacé à {far.Pos:F1}, {far.Length:0} m de marche depuis l'arrivée " +
+                                  $"(avant : {before:0.0} m à vol d'oiseau, maintenant : {Vector3.Distance(far.Pos, start.position):0.0} m).";
+                        }
+                    }
+                }
+                finally { instance.Remove(); }
+            }
+            Debug.Log("[Intégration] " + msg);
+            EditorUtility.DisplayDialog("Xénomorphe", msg, "OK");
+        }
+
+        /// <summary>
+        /// Adds the painting (with its quiz) only on the floors that have none, without touching anything else
+        /// (monsters, radio, NavMesh and objects moved by hand stay as they are).
+        /// </summary>
+        [MenuItem("Last Light/Intégration/Placer les tableaux manquants")]
+        public static void PlaceMissingPaintings()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            var report = new StringBuilder();
+            PreparePaintingTextures(report);
+            foreach (var floor in Floors)
+            {
+                var scene = EditorSceneManager.OpenScene(ScenesDir + floor.Scene + ".unity", OpenSceneMode.Single);
+                var root = scene.GetRootGameObjects().FirstOrDefault(g => g.name == RootName);
+                if (root == null) { report.AppendLine($"ÉCHEC {floor.Scene} : pas de {RootName} (lancer d'abord « Placer monstres, radio et tableaux »)."); continue; }
+                if (root.GetComponentInChildren<PaintingQuiz>(true) != null) { report.AppendLine($"{floor.Scene} : tableau déjà présent."); continue; }
+                var baked = root.GetComponent<BakedNavMesh>();
+                var spawn = FindInScene(scene, floor.Spawn) ?? FindInScene(scene, "Spawn_FromBelow") ?? FindInScene(scene, "Spawn_FromAbove");
+                if (baked == null || baked.Data == null || spawn == null) { report.AppendLine($"ÉCHEC {floor.Scene} : NavMesh ou point d'arrivée introuvable."); continue; }
+                var instance = NavMesh.AddNavMeshData(baked.Data);
+                try
+                {
+                    if (!NavMesh.SamplePosition(spawn.position, out var start, 2f, NavMesh.AllAreas)) { report.AppendLine($"ÉCHEC {floor.Scene} : pas de NavMesh au point d'arrivée."); continue; }
+                    var points = ReachablePoints(baked.Data.sourceBounds, start.position);
+                    if (points.Count == 0) { report.AppendLine($"ÉCHEC {floor.Scene} : aucun point accessible."); continue; }
+                    float max = points.Max(p => p.Length);
+                    var painting = Paintings[floor.Painting];
+                    if (FindWall(points, max, out var wallPoint, out var normal, out var standPoint))
+                    {
+                        var go = BuildPainting(painting, wallPoint, normal, FloorY(standPoint), root.transform);
+                        report.AppendLine($"OK {floor.Scene} : tableau « {painting.Title} » à {go.transform.position:F1}.");
+                        EditorSceneManager.MarkSceneDirty(scene);
+                        EditorSceneManager.SaveScene(scene);
+                    }
+                    else report.AppendLine($"ÉCHEC {floor.Scene} : aucun mur libre trouvé pour « {painting.Title} ».");
+                }
+                finally { instance.Remove(); }
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Intégration]\n" + report);
+            EditorUtility.DisplayDialog("Tableaux", report.ToString(), "OK");
+        }
+
         // ---------------- one floor ----------------
 
         private static void BuildFloor(Floor floor, StringBuilder report)
@@ -144,9 +235,9 @@ namespace LastLight.EditorTools
                 if (points.Count < 10) { report.AppendLine($"ÉCHEC {floor.Scene} : trop peu de sol accessible ({points.Count} points)."); return; }
                 float max = points.Max(p => p.Length);
 
-                // monster: far from the arrival (about 3/4 of the longest walk), with room around it
-                var monsterSpot = Best(points.Where(p => p.Clearance >= 0.6f), p => Mathf.Abs(p.Length - 0.75f * max))
-                                  ?? Best(points, p => Mathf.Abs(p.Length - 0.75f * max));
+                // monster: far from the arrival (about 3/4 of the longest walk; the Xenomorph: as far as possible), with room around it
+                var monsterSpot = Best(points.Where(p => p.Clearance >= 0.6f), p => Mathf.Abs(p.Length - floor.Far * max))
+                                  ?? Best(points, p => Mathf.Abs(p.Length - floor.Far * max));
                 Vector3 look = Flat(start.position - monsterSpot.Pos);
                 var monster = MonsterTestSceneBuilder.BuildMonsterFor(floor.Monster, monsterSpot.Pos, Quaternion.LookRotation(look));
                 if (monster != null)
@@ -282,18 +373,25 @@ namespace LastLight.EditorTools
         {
             wallPoint = normal = standPoint = Vector3.zero;
             float target = 0.35f * max;
+            // first on the way (15-65 % of the longest walk), then anywhere if no wall fits there
             var ordered = points.Where(p => p.Length >= Mathf.Max(3f, 0.15f * max) && p.Length <= 0.65f * max)
-                .OrderBy(p => Mathf.Abs(p.Length - target)).ToList();
+                .OrderBy(p => Mathf.Abs(p.Length - target))
+                .Concat(points.Where(p => p.Length >= 2f && (p.Length < Mathf.Max(3f, 0.15f * max) || p.Length > 0.65f * max))
+                    .OrderBy(p => Mathf.Abs(p.Length - target)))
+                .ToList();
+            // pass 1: frame centre at 1.55 m, wide flat wall; pass 2 (low ceiling, e.g. the 2.2 m basement): 1.4 m, smaller wall
+            foreach (var pass in new[] { (eyeH: 1.55f, halfW: 0.9f, halfH: 0.6f, box: new Vector3(1f, 0.65f, 0.3f)),
+                                         (eyeH: 1.40f, halfW: 0.6f, halfH: 0.4f, box: new Vector3(0.65f, 0.45f, 0.25f)) })
             foreach (var p in ordered)
             {
-                Vector3 eye = p.Pos + Vector3.up * 1.55f;
+                Vector3 eye = p.Pos + Vector3.up * pass.eyeH;
                 for (int d = 0; d < 8; d++)
                 {
                     Vector3 dir = Quaternion.Euler(0f, d * 45f, 0f) * Vector3.forward;
                     if (!Physics.Raycast(eye, dir, out var hit, 2.5f, ~0, QueryTriggerInteraction.Ignore)) continue;
                     if (hit.distance < 0.6f || Mathf.Abs(hit.normal.y) > 0.15f || IsMovable(hit.collider)) continue;
                     Vector3 n = Flat(hit.normal);
-                    if (!FlatFreeWall(hit.point, n)) continue;
+                    if (!FlatFreeWall(hit.point, n, pass.halfW, pass.halfH, pass.box)) continue;
                     wallPoint = hit.point;
                     normal = n;
                     standPoint = p.Pos;
@@ -304,18 +402,18 @@ namespace LastLight.EditorTools
         }
 
         // the wall is flat over the whole frame (no door, no corner) and nothing stands in front of it
-        private static bool FlatFreeWall(Vector3 point, Vector3 n)
+        private static bool FlatFreeWall(Vector3 point, Vector3 n, float halfW, float halfH, Vector3 box)
         {
             Vector3 right = Vector3.Cross(Vector3.up, n);
-            foreach (float a in new[] { -0.9f, 0f, 0.9f })
-                foreach (float b in new[] { -0.6f, 0.6f })
+            foreach (float a in new[] { -halfW, 0f, halfW })
+                foreach (float b in new[] { -halfH, halfH })
                 {
                     Vector3 from = point + n * 0.3f + right * a + Vector3.up * b;
                     if (!Physics.Raycast(from, -n, out var h, 0.45f, ~0, QueryTriggerInteraction.Ignore)) return false;
                     if (Vector3.Dot(h.normal, n) < 0.95f || Mathf.Abs(h.distance - 0.3f) > 0.04f || IsMovable(h.collider)) return false;
                 }
             var rot = Quaternion.LookRotation(n);
-            return !Physics.CheckBox(point + n * 0.4f, new Vector3(1f, 0.65f, 0.3f), rot, ~0, QueryTriggerInteraction.Ignore);
+            return !Physics.CheckBox(point + n * 0.4f, box, rot, ~0, QueryTriggerInteraction.Ignore);
         }
 
         private static bool IsMovable(Collider c) =>
@@ -333,7 +431,7 @@ namespace LastLight.EditorTools
 
             var root = new GameObject("Tableau_" + p.Title);
             root.transform.SetParent(parent, false);
-            Vector3 center = new Vector3(wallPoint.x, floorY + 1.55f, wallPoint.z) + normal * 0.035f;
+            Vector3 center = new Vector3(wallPoint.x, Mathf.Clamp(wallPoint.y, floorY + 1.3f, floorY + 1.6f), wallPoint.z) + normal * 0.035f;
             root.transform.SetPositionAndRotation(center, Quaternion.LookRotation(-normal)); // +Z into the wall
 
             // the canvas (a Quad shows its face towards -Z: the room)
