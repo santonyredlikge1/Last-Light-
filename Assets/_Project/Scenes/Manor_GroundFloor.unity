@@ -20,7 +20,7 @@ RenderSettings:
   m_FogDensity: 0.06
   m_LinearFogStart: 0
   m_LinearFogEnd: 300
-  m_AmbientSkyColor: {r: 0.045, g: 0.042, b: 0.05, a: 1}
+  m_AmbientSkyColor: {r: 0.027, g: 0.025, b: 0.03, a: 1}
   m_AmbientEquatorColor: {r: 0.114, g: 0.125, b: 0.133, a: 1}
   m_AmbientGroundColor: {r: 0.047, g: 0.043, b: 0.035, a: 1}
   m_AmbientIntensity: 1
@@ -1155,7 +1155,7 @@ Light:
   serializedVersion: 12
   m_Type: 2
   m_Color: {r: 1, g: 0.7, b: 0.42, a: 1}
-  m_Intensity: 1.9599999
+  m_Intensity: 0.69
   m_Range: 6.5
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -1702,7 +1702,7 @@ Light:
   serializedVersion: 12
   m_Type: 2
   m_Color: {r: 1, g: 0.7, b: 0.42, a: 1}
-  m_Intensity: 1.4
+  m_Intensity: 0.49
   m_Range: 6.5
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -4688,7 +4688,7 @@ Light:
   serializedVersion: 12
   m_Type: 2
   m_Color: {r: 1, g: 0.7, b: 0.42, a: 1}
-  m_Intensity: 0.97999996
+  m_Intensity: 0.34
   m_Range: 6.5
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -8008,7 +8008,7 @@ Light:
   serializedVersion: 12
   m_Type: 2
   m_Color: {r: 1, g: 0.7, b: 0.42, a: 1}
-  m_Intensity: 1.4
+  m_Intensity: 0.49
   m_Range: 6.5
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -11635,7 +11635,7 @@ Light:
   serializedVersion: 12
   m_Type: 2
   m_Color: {r: 1, g: 0.7, b: 0.42, a: 1}
-  m_Intensity: 2.1
+  m_Intensity: 0.73
   m_Range: 6.5
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -12241,6 +12241,7 @@ MonoBehaviour:
   mouseSensitivity: 0.1
   interactDistance: 2.5
   holdDistance: 0.7
+  aimAssistAngle: 12
 --- !u!143 &962585483
 CharacterController:
   m_ObjectHideFlags: 0
@@ -13746,15 +13747,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 3650278104360052058, guid: b35f708ab5be044f39ef5d4bde97a904, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 8.59
+      value: 9.25
       objectReference: {fileID: 0}
     - target: {fileID: 3650278104360052058, guid: b35f708ab5be044f39ef5d4bde97a904, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.68
+      value: 0.5024429
       objectReference: {fileID: 0}
     - target: {fileID: 3650278104360052058, guid: b35f708ab5be044f39ef5d4bde97a904, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0.44
+      value: 4.3
       objectReference: {fileID: 0}
     - target: {fileID: 3650278104360052058, guid: b35f708ab5be044f39ef5d4bde97a904, type: 3}
       propertyPath: m_LocalRotation.w
@@ -13786,18 +13787,43 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6507503606070348076, guid: b35f708ab5be044f39ef5d4bde97a904, type: 3}
       propertyPath: m_Name
-      value: Relique 2 (Cuisine, sur les cartons)
+      value: Relique 2 (Kitchen, in the cabinet)
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 6507503606070348076, guid: b35f708ab5be044f39ef5d4bde97a904, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1156717415}
   m_SourcePrefab: {fileID: 100100000, guid: b35f708ab5be044f39ef5d4bde97a904, type: 3}
 --- !u!4 &1156717413 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 3650278104360052058, guid: b35f708ab5be044f39ef5d4bde97a904, type: 3}
   m_PrefabInstance: {fileID: 1156717412}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1156717414 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6507503606070348076, guid: b35f708ab5be044f39ef5d4bde97a904, type: 3}
+  m_PrefabInstance: {fileID: 1156717412}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1156717415
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1156717414}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f244d0fa8838a4193a4952d6fe9bdba3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LastLight.HiddenUntilOpened
+  doors:
+  - {fileID: 8842924612685731211}
+  - {fileID: 8086010056235721694}
+  - {fileID: 7614685849723141313}
+  - {fileID: 7802999724565210691}
 --- !u!1 &1157161184
 GameObject:
   m_ObjectHideFlags: 0
@@ -15981,15 +16007,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 3650278104360052058, guid: b35f708ab5be044f39ef5d4bde97a904, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -5.8
+      value: -9.16
       objectReference: {fileID: 0}
     - target: {fileID: 3650278104360052058, guid: b35f708ab5be044f39ef5d4bde97a904, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.5908492
+      value: 0.36414468
       objectReference: {fileID: 0}
     - target: {fileID: 3650278104360052058, guid: b35f708ab5be044f39ef5d4bde97a904, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 15.2
+      value: 15.5
       objectReference: {fileID: 0}
     - target: {fileID: 3650278104360052058, guid: b35f708ab5be044f39ef5d4bde97a904, type: 3}
       propertyPath: m_LocalRotation.w
@@ -16021,12 +16047,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6507503606070348076, guid: b35f708ab5be044f39ef5d4bde97a904, type: 3}
       propertyPath: m_Name
-      value: "Relique 4 (Biblioth\xE8que, table)"
+      value: Relique 4 (Library, in the cabinet)
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 6507503606070348076, guid: b35f708ab5be044f39ef5d4bde97a904, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1384681950}
     - targetCorrespondingSourceObject: {fileID: 1999466808679822561, guid: b35f708ab5be044f39ef5d4bde97a904, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1489229694}
@@ -16036,6 +16065,26 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 3650278104360052058, guid: b35f708ab5be044f39ef5d4bde97a904, type: 3}
   m_PrefabInstance: {fileID: 1384681947}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1384681949 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6507503606070348076, guid: b35f708ab5be044f39ef5d4bde97a904, type: 3}
+  m_PrefabInstance: {fileID: 1384681947}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1384681950
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1384681949}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f244d0fa8838a4193a4952d6fe9bdba3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LastLight.HiddenUntilOpened
+  doors:
+  - {fileID: 8365897779281120466}
+  - {fileID: 7260085264826120888}
 --- !u!1 &1386107002
 GameObject:
   m_ObjectHideFlags: 0
@@ -16080,7 +16129,7 @@ Light:
   serializedVersion: 12
   m_Type: 2
   m_Color: {r: 1, g: 0.7, b: 0.42, a: 1}
-  m_Intensity: 1.54
+  m_Intensity: 0.54
   m_Range: 6.5
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -16588,7 +16637,7 @@ Light:
   serializedVersion: 12
   m_Type: 2
   m_Color: {r: 1, g: 0.7, b: 0.42, a: 1}
-  m_Intensity: 1.12
+  m_Intensity: 0.39
   m_Range: 6.5
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -17983,7 +18032,7 @@ MonoBehaviour:
   exitDoor: {fileID: 1765044893}
   missingMessage: This door is locked... Find all the relics of the manor first ({0}
     / {1})
-  allFoundMessage: You found every relic of the manor! The locked door is open.
+  allFoundMessage: All relics found! Escape through the EXIT door!
   winTitle: ALL RELICS FOUND
   winDetails: 'Relics: {0} / {1}
 
@@ -18098,8 +18147,8 @@ MonoBehaviour:
   alreadyClearedText: '{2}: nothing left to find here.'
   blockedText: Something blocks the way... Find all the relics of this floor first
     ({0} / {1})
-  everythingText: You found every relic of the manor! Now open the locked door on
-    the ground floor.
+  everythingText: You found every relic of the manor! Escape through the EXIT door
+    on the ground floor.
 --- !u!114 &1486805356
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -21685,7 +21734,7 @@ Light:
   serializedVersion: 12
   m_Type: 2
   m_Color: {r: 1, g: 0.7, b: 0.42, a: 1}
-  m_Intensity: 2.24
+  m_Intensity: 0.78
   m_Range: 6.5
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -21840,15 +21889,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 3650278104360052058, guid: b35f708ab5be044f39ef5d4bde97a904, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -6.3
+      value: -8.2
       objectReference: {fileID: 0}
     - target: {fileID: 3650278104360052058, guid: b35f708ab5be044f39ef5d4bde97a904, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.98
+      value: 0.36414468
       objectReference: {fileID: 0}
     - target: {fileID: 3650278104360052058, guid: b35f708ab5be044f39ef5d4bde97a904, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 10
+      value: 8.84
       objectReference: {fileID: 0}
     - target: {fileID: 3650278104360052058, guid: b35f708ab5be044f39ef5d4bde97a904, type: 3}
       propertyPath: m_LocalRotation.w
@@ -21880,12 +21929,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6507503606070348076, guid: b35f708ab5be044f39ef5d4bde97a904, type: 3}
       propertyPath: m_Name
-      value: "Relique 3 (Salle \xE0 manger, sur la table)"
+      value: Relique 3 (Dining room, in the cabinet)
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 6507503606070348076, guid: b35f708ab5be044f39ef5d4bde97a904, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1904018378}
     - targetCorrespondingSourceObject: {fileID: 1999466808679822561, guid: b35f708ab5be044f39ef5d4bde97a904, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1980135297}
@@ -21895,6 +21947,26 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 3650278104360052058, guid: b35f708ab5be044f39ef5d4bde97a904, type: 3}
   m_PrefabInstance: {fileID: 1904018375}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1904018377 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6507503606070348076, guid: b35f708ab5be044f39ef5d4bde97a904, type: 3}
+  m_PrefabInstance: {fileID: 1904018375}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1904018378
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1904018377}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f244d0fa8838a4193a4952d6fe9bdba3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LastLight.HiddenUntilOpened
+  doors:
+  - {fileID: 8365897779965979091}
+  - {fileID: 7260085265519878069}
 --- !u!1 &1910685858
 GameObject:
   m_ObjectHideFlags: 0
@@ -22371,6 +22443,75 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.149578, y: 0.27210563, z: 0.14956298}
   m_Center: {x: 0.001056172, y: -0.008441985, z: 0.0009903684}
+--- !u!1 &1958371351
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1958371354}
+  - component: {fileID: 1958371353}
+  - component: {fileID: 1958371352}
+  m_Layer: 5
+  m_Name: HUD
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1958371352
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1958371351}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b570e495fab43ba974f9239c5f0de4b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LastLight.GameplayUIController
+  lowThreshold: 0.2
+--- !u!114 &1958371353
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1958371351}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
+  m_PanelSettings: {fileID: 11400000, guid: 5d2b3ffa7226fc14fac65fc0bbbf0403, type: 2}
+  m_ParentUI: {fileID: 0}
+  sourceAsset: {fileID: 9197481963319205126, guid: c83f0d0a8db5c32cfa46fa42a6a03182, type: 3}
+  m_SortingOrder: 0
+  m_Position: 0
+  m_WorldSpaceSizeMode: 1
+  m_WorldSpaceWidth: 1920
+  m_WorldSpaceHeight: 1080
+  m_PivotReferenceSize: 0
+  m_Pivot: 0
+  m_WorldSpaceCollider: {fileID: 0}
+--- !u!4 &1958371354
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1958371351}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1958629691
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -47410,75 +47551,6 @@ MonoBehaviour:
   m_StartingInteractionStrengthFilters: []
   m_AutoFindParentInteractableInHierarchy: 0
   m_ParentInteractableObject: {fileID: 0}
---- !u!1 &1958371351
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1958371354}
-  - component: {fileID: 1958371353}
-  - component: {fileID: 1958371352}
-  m_Layer: 5
-  m_Name: HUD
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1958371352
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1958371351}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3b570e495fab43ba974f9239c5f0de4b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LastLight.GameplayUIController
-  lowThreshold: 0.2
---- !u!114 &1958371353
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1958371351}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
-  m_PanelSettings: {fileID: 11400000, guid: 5d2b3ffa7226fc14fac65fc0bbbf0403, type: 2}
-  m_ParentUI: {fileID: 0}
-  sourceAsset: {fileID: 9197481963319205126, guid: c83f0d0a8db5c32cfa46fa42a6a03182, type: 3}
-  m_SortingOrder: 0
-  m_Position: 0
-  m_WorldSpaceSizeMode: 1
-  m_WorldSpaceWidth: 1920
-  m_WorldSpaceHeight: 1080
-  m_PivotReferenceSize: 0
-  m_Pivot: 0
-  m_WorldSpaceCollider: {fileID: 0}
---- !u!4 &1958371354
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1958371351}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

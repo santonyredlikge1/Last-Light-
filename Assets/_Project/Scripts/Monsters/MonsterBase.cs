@@ -129,7 +129,7 @@ namespace LastLight
         /// </summary>
         private IEnumerator AppearNearPlayer()
         {
-            restUntil = Time.time + 1.5f; // stays still while the player arrives (FloorArrival moves him)
+            restUntil = Time.time + 4f; // stays still 4 s while the player arrives: time to look around (and switch the radio on)
             yield return new WaitForSeconds(0.3f);
             Vector3 feet = PlayerFeet;
             if (!NavMesh.SamplePosition(feet, out var from, 2f, NavMesh.AllAreas)) yield break;
