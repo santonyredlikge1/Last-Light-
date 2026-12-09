@@ -321,8 +321,21 @@ namespace LastLight
         // ---------- catch / screamer ----------
 
         /// <summary>Runs the attack; whatever happens (error, object destroyed), the player is freed at the end.</summary>
+        /// <summary>True while any monster plays its screamer (the HUD hides meanwhile).</summary>
+        public static bool AnyCatching => s_catchingCount > 0;
+        private static int s_catchingCount;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            s_catchingCount = 0;
+            // a floor reload can stop a screamer half way: never keep the HUD hidden in the new floor
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded += (scene, mode) => s_catchingCount = 0;
+        }
+
         private IEnumerator Catch()
         {
+            s_catchingCount++;
             try
             {
                 var routine = CatchSequence();
@@ -344,6 +357,7 @@ namespace LastLight
             }
             finally
             {
+                s_catchingCount = Mathf.Max(0, s_catchingCount - 1);
                 RemoveScreamerLight();
                 Unglue();
                 ShowAgain();

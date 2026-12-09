@@ -41,8 +41,6 @@ namespace LastLight
                 bar.highValue = 100f;
             }
             _startTime = Time.time;
-            // map of the floor, bottom left (relics + compass)
-            if (GetComponent<MinimapUI>() == null) gameObject.AddComponent<MinimapUI>();
         }
 
         private void OnDisable()

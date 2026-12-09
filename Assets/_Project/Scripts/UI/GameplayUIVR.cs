@@ -81,8 +81,9 @@ namespace LastLight
             // the HUD is hidden during the end of the game (it would cover the "YOU ESCAPED!" screen)
             if (!_endingSearched) { _ending = FindAnyObjectByType<VictoryEnding>(); _endingSearched = true; }
             var root = _doc.rootVisualElement;
-            if (root != null && _ending != null)
-                root.style.display = _ending.IsRunning ? DisplayStyle.None : DisplayStyle.Flex;
+            // ...and during a monster's screamer (nothing between the face and the eyes)
+            bool hide = (_ending != null && _ending.IsRunning) || MonsterBase.AnyCatching;
+            if (root != null) root.style.display = hide ? DisplayStyle.None : DisplayStyle.Flex;
             ShowVRStamina();
             bool vr = XRSettings.isDeviceActive || previewVR;
             if (vr != _vr) { _vr = vr; if (vr) ToVR(); else ToScreen(); }
