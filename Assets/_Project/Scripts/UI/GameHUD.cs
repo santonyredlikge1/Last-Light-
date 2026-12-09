@@ -32,13 +32,21 @@ namespace LastLight
         [Header("Placement")]
         [SerializeField] private float distance = 1.2f;
 
-        [Header("Mini-map (bottom-right, empty = no map)")]
+        [Header("Mini-map (bottom-left)")]
+        [Tooltip("In the manor floors, the map is made automatically (house = the \"Manoir\" object, relics = \"Reliques\") when mapArea is empty.")]
+        [SerializeField] private bool autoMap = true;
+        [SerializeField] private Vector2 mapPosition = new Vector2(-600f, -480f);
         [Tooltip("Floor of the level: its size gives the map rectangle.")]
         [SerializeField] private Renderer mapArea;
         [Tooltip("Parent of the collectibles shown as gold dots.")]
         [SerializeField] private Transform relicsRoot;
         [SerializeField] private float mapCellSize = 0.15f;
-        [SerializeField] private float mapPixels = 250f;
+        [HideInInspector] [SerializeField] private float mapPixels = 250f; // old setting (scenes), replaced by mapSize
+        [Tooltip("Size of the map (canvas units, the HUD is 1800 wide): small, it must not hide the view.")]
+        [SerializeField] private float mapSize = 170f;
+
+        /// <summary>Test menu: hides the map on every floor (kept between floors).</summary>
+        public static bool MapHidden { get; set; }
 
         private static GameHUD s_instance;
         private TMP_Text _relics, _battery, _objective, _flash;
@@ -107,7 +115,13 @@ namespace LastLight
             // IF the player arrives from another floor with the lamp THEN no "take the lamp" text, ELSE normal start text
             if (_lamp != null && _lamp.PickedUp) _lampWasPicked = true;
             else if (!string.IsNullOrEmpty(startObjective)) SetObjective(startObjective, startObjectiveSeconds);
-            if (mapArea != null) BuildMap(_root.transform);
+            // the map: the given floor renderer, ELSE (manor floor) the whole house
+            if (mapArea != null) BuildMap(_root.transform, mapArea.bounds);
+            else if (autoMap && gameObject.scene.name.StartsWith("Manor_") && HouseBounds(out var house))
+            {
+                if (relicsRoot == null) { var r = GameObject.Find("Reliques"); if (r != null) relicsRoot = r.transform; }
+                BuildMap(_root.transform, house);
+            }
         }
 
         private void OnScore(int score, int required)
@@ -217,11 +231,30 @@ namespace LastLight
             return _overlayUI;
         }
 
-        private void BuildMap(Transform parent)
+        // the walls of the manor floor ("Manoir"), without the stairs going up/down out of the floor
+        private static bool HouseBounds(out Bounds b)
         {
-            _mapBounds = mapArea.bounds;
+            b = new Bounds();
+            var root = GameObject.Find("Manoir");
+            if (root == null) return false;
+            bool any = false;
+            foreach (var r in root.GetComponentsInChildren<Renderer>())
+            {
+                if (r is ParticleSystemRenderer || r.bounds.size.magnitude > 60f) continue;
+                if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds);
+            }
+            if (!any) return false;
+            // floor level of the storey: the lowest point of the house on this floor (not the stairs going down)
+            var floor = new Bounds(new Vector3(b.center.x, 0f, b.center.z), new Vector3(b.size.x, 0.2f, b.size.z));
+            b = floor;
+            return true;
+        }
+
+        private void BuildMap(Transform parent, Bounds area)
+        {
+            _mapBounds = area;
             float w = _mapBounds.size.x, d = _mapBounds.size.z;
-            float k = mapPixels / Mathf.Max(w, d);
+            float k = mapSize / Mathf.Max(w, d);
             Vector2 size = new Vector2(w * k, d * k);
 
             // floor plan: a cell is a wall / big furniture IF something blocks it at chest height, ELSE floor
@@ -254,7 +287,8 @@ namespace LastLight
             raw.raycastTarget = false;
             _map = raw.rectTransform;
             _map.sizeDelta = size;
-            _map.anchoredPosition = new Vector2(720f, -520f);
+            _map.anchoredPosition = mapPosition; // bottom-left: away from the texts in the middle and Sucena's HUD
+            mapGo.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.8f);
 
             if (relicsRoot != null)
                 foreach (Transform r in relicsRoot)
@@ -293,6 +327,9 @@ namespace LastLight
         private void UpdateMap()
         {
             if (_map == null) return;
+            bool hidden = MapHidden || MonsterBase.AnyCatching; // no map over a screamer
+            if (_map.gameObject.activeSelf == hidden) _map.gameObject.SetActive(!hidden);
+            if (hidden) return;
             var cam = Camera.main;
             if (cam != null)
             {

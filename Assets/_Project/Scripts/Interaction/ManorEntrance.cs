@@ -60,11 +60,20 @@ namespace LastLight
         [SerializeField] private float dotSize = 0.08f;
         [SerializeField] private float dotHeight = 1.5f;
 
+        [Header("Flèches blanches sur les murs (vers le point blanc)")]
+        [SerializeField] private bool wallArrows = true;
+        [Tooltip("Une flèche de chaque côté tous les ... mètres, entre le claquement et le point blanc.")]
+        [SerializeField] private float arrowSpacing = 1.5f;
+        [SerializeField] private float arrowSize = 0.4f;
+        [SerializeField] private float arrowHeight = 1.3f;
+
         [Header("Événements")]
         public UnityEvent onSlam;
 
         private GameObject curtain;
         private GameObject dot;
+        private GameObject arrows;
+        private readonly System.Collections.Generic.List<(Image img, float d)> arrowImages = new System.Collections.Generic.List<(Image, float)>();
         private AudioSource slamSource;
         private bool slammed;
         private bool dark;
@@ -81,6 +90,11 @@ namespace LastLight
             CreateZone("Zone_Sortie", exitDistance - 1f, 3f, OnExitZone);
             dot = CreateDot();
             dot.SetActive(false);
+            if (wallArrows)
+            {
+                arrows = CreateArrows();
+                arrows.SetActive(false);
+            }
 
             slamSource = new GameObject("Son_Claquement").AddComponent<AudioSource>();
             slamSource.transform.position = Point(0f, 1.5f); // à l'entrée : le bruit vient de derrière
@@ -111,6 +125,18 @@ namespace LastLight
             // point blanc : visible dans le noir, caché pendant que le démon parle
             if (slammed && !leaving && dot != null)
                 dot.SetActive(demonIntro == null || !demonIntro.IsPlaying);
+            // the arrows show (and hide) with the dot; they light up one after the other towards it
+            if (arrows != null)
+            {
+                bool on = dot != null && dot.activeSelf;
+                if (arrows.activeSelf != on) arrows.SetActive(on);
+                if (on)
+                    foreach (var (img, d) in arrowImages)
+                    {
+                        float a = 0.35f + 0.65f * Mathf.Max(0f, Mathf.Sin(Time.time * 4f - d * 1.3f));
+                        img.color = new Color(1f, 1f, 1f, a);
+                    }
+            }
         }
 
         private void LateUpdate()
@@ -147,6 +173,7 @@ namespace LastLight
             if (leaving) return;
             leaving = true;
             if (dot != null) dot.SetActive(false);
+            if (arrows != null) arrows.SetActive(false);
             if (sceneLoader == null) sceneLoader = FindAnyObjectByType<SceneLoader>();
             if (sceneLoader != null) sceneLoader.LoadScene(nextScene);
             else ScreenFader.Instance.LoadScene(nextScene, 0.6f, 3f);
@@ -244,6 +271,74 @@ namespace LastLight
             irt.anchorMax = Vector2.one;
             irt.offsetMin = irt.offsetMax = Vector2.zero;
             return go;
+        }
+
+        private GameObject CreateArrows()
+        {
+            var group = new GameObject("Fleches_Guide");
+            var sprite = ArrowSprite();
+            for (float d = slamDistance + 0.5f; d <= exitDistance - 0.75f; d += arrowSpacing)
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    Vector3 from = Point(d, arrowHeight);
+                    Vector3 dir = transform.right * side;
+                    Vector3 pos, wallNormal;
+                    // on the side wall when there is one, otherwise floating at the side of the corridor
+                    if (Physics.Raycast(from, dir, out var hit, 4f, ~0, QueryTriggerInteraction.Ignore)
+                        && hit.collider.GetComponentInParent<CharacterController>() == null)
+                    {
+                        pos = hit.point + hit.normal * 0.02f;
+                        wallNormal = hit.normal;
+                    }
+                    else
+                    {
+                        pos = from + dir * 1.8f;
+                        wallNormal = -dir;
+                    }
+                    var go = new GameObject("Fleche");
+                    go.transform.SetParent(group.transform, false);
+                    var rot = Quaternion.LookRotation(-wallNormal); // the front of the canvas faces the corridor
+                    go.transform.SetPositionAndRotation(pos, rot);
+                    var canvas = go.AddComponent<Canvas>();
+                    canvas.renderMode = RenderMode.WorldSpace;
+                    canvas.sortingOrder = 49;
+                    ((RectTransform)go.transform).sizeDelta = new Vector2(100f, 100f);
+                    go.transform.localScale = Vector3.one * (arrowSize / 100f);
+
+                    var img = new GameObject("Blanc").AddComponent<Image>();
+                    img.sprite = sprite;
+                    img.color = Color.white;
+                    img.raycastTarget = false;
+                    var irt = img.rectTransform;
+                    irt.SetParent(go.transform, false);
+                    irt.anchorMin = Vector2.zero;
+                    irt.anchorMax = Vector2.one;
+                    irt.offsetMin = irt.offsetMax = Vector2.zero;
+                    // the arrow (drawn pointing right) turned towards the white dot, in the plane of the wall
+                    Vector3 local = Quaternion.Inverse(rot) * transform.forward;
+                    irt.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(local.y, local.x) * Mathf.Rad2Deg);
+                    arrowImages.Add((img, d));
+                }
+            return group;
+        }
+
+        /// <summary>White arrow pointing right (+X), soft edges.</summary>
+        private static Sprite ArrowSprite()
+        {
+            const int size = 64;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float px = x + 0.5f, py = y + 0.5f - size / 2f;
+                    // shaft: x 6..38, |y| < 7 ; head: triangle x 34..60, |y| < (60 - x) * 0.85
+                    float shaft = Mathf.Min(Mathf.Min(px - 6f, 38f - px), 7f - Mathf.Abs(py));
+                    float head = Mathf.Min(px - 34f, (60f - px) * 0.85f - Mathf.Abs(py));
+                    float a = Mathf.Clamp01(Mathf.Max(shaft, head) + 0.5f);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                }
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
         }
 
         private static Sprite CircleSprite()

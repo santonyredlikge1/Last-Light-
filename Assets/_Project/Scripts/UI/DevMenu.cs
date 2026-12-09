@@ -67,6 +67,7 @@ namespace LastLight
                 new Entry { label = "Take all relics here", action = TakeAllRelics },
                 new Entry { label = "Refill battery", action = RefillBattery },
                 new Entry { label = "Monster speed", action = OpenSpeed },
+                new Entry { label = "Show / hide map", action = () => { GameHUD.MapHidden = !GameHUD.MapHidden; Messages.Show(GameHUD.MapHidden ? "Map hidden" : "Map shown"); } },
                 new Entry { label = "Close", action = Close },
             };
             SceneManager.sceneLoaded += (s, m) => Close();
