@@ -26,3 +26,13 @@
     justify-content: center;
     align-items: center;
 }
+
+/* bar almost empty (battery / stamina): red */
+.low .unity-progress-bar__progress {
+    background-color: rgb(200, 40, 40);
+}
+
+/* exhausted: the stamina bar is grey until it is full again */
+.exhausted .unity-progress-bar__progress {
+    background-color: rgb(120, 120, 120);
+}
