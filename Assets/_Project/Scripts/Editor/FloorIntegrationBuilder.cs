@@ -40,10 +40,21 @@ namespace LastLight.EditorTools
 
         private static readonly Floor[] Floors =
         {
-            new Floor { Scene = "Manor_FirstFloor", Monster = "Spider", Spawn = "Spawn_FromBelow", Painting = 0 },
-            new Floor { Scene = "Manor_SecondFloor", Monster = "Gollum", Spawn = "Spawn_FromBelow", Painting = 1 },
-            new Floor { Scene = "Manor_Attic", Monster = "Shadow", Spawn = "Spawn_FromBelow", Painting = 2, Corner = true },
-            new Floor { Scene = "Manor_Basement", Monster = "Xenomorph", Spawn = "Spawn_FromAbove", Painting = 3, Radio = true, Corner = true },
+            // paintings (index in Paintings, -1 = none): ground floor Mona Lisa (see PaintingFloors), 1st The Scream, 2nd the Wanderer
+            new Floor { Scene = "Manor_FirstFloor", Monster = "Spider", Spawn = "Spawn_FromBelow", Painting = 1 },
+            new Floor { Scene = "Manor_SecondFloor", Monster = "Gollum", Spawn = "Spawn_FromBelow", Painting = 2 },
+            new Floor { Scene = "Manor_Attic", Monster = "Shadow", Spawn = "Spawn_FromBelow", Painting = -1, Corner = true },
+            new Floor { Scene = "Manor_Basement", Monster = "Xenomorph", Spawn = "Spawn_FromAbove", Painting = -1, Radio = true, Corner = true },
+        };
+
+        /// <summary>Which painting hangs on which floor (-1: none). Christ before Pilate is no longer used.</summary>
+        private static readonly (string Scene, string Spawn, int Painting)[] PaintingFloors =
+        {
+            ("Manor_GroundFloor", "Spawn_FromBelow", 0),
+            ("Manor_FirstFloor", "Spawn_FromBelow", 1),
+            ("Manor_SecondFloor", "Spawn_FromBelow", 2),
+            ("Manor_Attic", "Spawn_FromBelow", -1),
+            ("Manor_Basement", "Spawn_FromAbove", -1),
         };
 
         private class Painting
@@ -163,6 +174,74 @@ namespace LastLight.EditorTools
         }
 
         /// <summary>
+        /// Paintings one floor lower: ground floor Mona Lisa, 1st floor The Scream, 2nd floor the Wanderer,
+        /// none in the attic and the basement (Christ before Pilate removed). Only the paintings change.
+        /// </summary>
+        [MenuItem("Last Light/Intégration/Redistribuer les tableaux (RDC, 1er, 2e)")]
+        public static void RedistributePaintings()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            var report = new StringBuilder();
+            EnsureFolder(NavDir);
+            PreparePaintingTextures(report);
+            foreach (var (sceneName, spawnName, index) in PaintingFloors)
+            {
+                string path = ScenesDir + sceneName + ".unity";
+                if (AssetDatabase.LoadAssetAtPath<SceneAsset>(path) == null) { report.AppendLine($"ÉCHEC {sceneName} : scène introuvable."); continue; }
+                var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+
+                // remove the old paintings of this floor
+                int removed = 0;
+                foreach (var quiz in scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<PaintingQuiz>(true)).ToArray())
+                {
+                    if (quiz == null) continue;
+                    Transform t = quiz.transform;
+                    while (t.parent != null && t.parent.name != RootName && !t.name.StartsWith("Tableau_")) t = t.parent;
+                    Object.DestroyImmediate(t.gameObject);
+                    removed++;
+                }
+
+                if (index >= 0)
+                {
+                    var painting = Paintings[index];
+                    var root = scene.GetRootGameObjects().FirstOrDefault(g => g.name == RootName) ?? new GameObject(RootName);
+                    var spawn = FindInScene(scene, spawnName) ?? FindInScene(scene, "Spawn_FromBelow") ?? FindInScene(scene, "Spawn_FromAbove");
+                    var baked = root.GetComponent<BakedNavMesh>();
+                    var data = baked != null && baked.Data != null ? baked.Data : BakeNavMesh(scene, sceneName);
+                    if (spawn == null || data == null) { report.AppendLine($"ÉCHEC {sceneName} : NavMesh ou point d'arrivée introuvable."); }
+                    else
+                    {
+                        var instance = NavMesh.AddNavMeshData(data);
+                        try
+                        {
+                            if (!NavMesh.SamplePosition(spawn.position, out var start, 2f, NavMesh.AllAreas))
+                                report.AppendLine($"ÉCHEC {sceneName} : pas de NavMesh au point d'arrivée.");
+                            else
+                            {
+                                var points = ReachablePoints(data.sourceBounds, start.position);
+                                float max = points.Count > 0 ? points.Max(p => p.Length) : 0f;
+                                if (points.Count > 0 && FindWall(points, max, out var wallPoint, out var normal, out var standPoint))
+                                {
+                                    var go = BuildPainting(painting, wallPoint, normal, FloorY(standPoint), root.transform);
+                                    report.AppendLine($"OK {sceneName} : « {painting.Title} » à {go.transform.position:F1} ({removed} ancien(s) retiré(s)).");
+                                }
+                                else report.AppendLine($"ÉCHEC {sceneName} : aucun mur libre pour « {painting.Title} ».");
+                            }
+                        }
+                        finally { instance.Remove(); }
+                    }
+                }
+                else report.AppendLine($"OK {sceneName} : pas de tableau ({removed} retiré(s)).");
+
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene);
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Tableaux]\n" + report);
+            EditorUtility.DisplayDialog("Tableaux", report.ToString(), "OK");
+        }
+
+        /// <summary>
         /// Adds the painting (with its quiz) only on the floors that have none, without touching anything else
         /// (monsters, radio, NavMesh and objects moved by hand stay as they are).
         /// </summary>
@@ -177,6 +256,7 @@ namespace LastLight.EditorTools
                 var scene = EditorSceneManager.OpenScene(ScenesDir + floor.Scene + ".unity", OpenSceneMode.Single);
                 var root = scene.GetRootGameObjects().FirstOrDefault(g => g.name == RootName);
                 if (root == null) { report.AppendLine($"ÉCHEC {floor.Scene} : pas de {RootName} (lancer d'abord « Placer monstres, radio et tableaux »)."); continue; }
+                if (floor.Painting < 0) { report.AppendLine($"{floor.Scene} : pas de tableau à cet étage."); continue; }
                 if (root.GetComponentInChildren<PaintingQuiz>(true) != null) { report.AppendLine($"{floor.Scene} : tableau déjà présent."); continue; }
                 var baked = root.GetComponent<BakedNavMesh>();
                 var spawn = FindInScene(scene, floor.Spawn) ?? FindInScene(scene, "Spawn_FromBelow") ?? FindInScene(scene, "Spawn_FromAbove");
@@ -302,8 +382,9 @@ namespace LastLight.EditorTools
                 }
 
                 // painting: on a free wall, on the way (about 1/3 of the longest walk)
-                var painting = Paintings[floor.Painting];
-                if (FindWall(points, max, out var wallPoint, out var normal, out var standPoint))
+                var painting = floor.Painting >= 0 ? Paintings[floor.Painting] : null;
+                if (painting == null) { }
+                else if (FindWall(points, max, out var wallPoint, out var normal, out var standPoint))
                 {
                     var go = BuildPainting(painting, wallPoint, normal, FloorY(standPoint), root.transform);
                     report.AppendLine($"{floor.Scene} : tableau « {painting.Title} » à {go.transform.position:F1}.");

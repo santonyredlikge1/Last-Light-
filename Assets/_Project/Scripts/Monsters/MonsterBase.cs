@@ -345,6 +345,7 @@ namespace LastLight
             finally
             {
                 RemoveScreamerLight();
+                Unglue();
                 ShowAgain();
                 if (PlayerLock.IsLocked) PlayerLock.Set(false);
                 if (ScreenFader.Instance != null) ScreenFader.Instance.StartFadeIn(0.3f);
@@ -379,7 +380,8 @@ namespace LastLight
                     yield return null;
                 }
             }
-            PlayerLock.Set(true, face);
+            // no look target: the screamer is glued to the head below (looking at it would make the PC camera drift)
+            PlayerLock.Set(true, null);
             if (!preScreamed) sounds.PlayScreamer();
             preScreamed = false;
 
@@ -399,7 +401,6 @@ namespace LastLight
                 screamerLight.color = screamerLightColor;
                 screamerLight.shadows = LightShadows.None;
             }
-            Vector3 faceOffset = face.position - transform.position;
             nearCam = Camera.main;
             if (nearCam != null)
             {
@@ -410,28 +411,41 @@ namespace LastLight
             // it appears INSTANTLY in front of the eyes, at its real size (no visible "arrival")
             hidden = GetComponentsInChildren<Renderer>();
             foreach (var r in hidden) r.forceRenderingOff = true;
+            // the monster is PARENTED to the head for the whole screamer: when the player turns the head
+            // (even very fast, in VR), the face stays glued in front of the eyes, never the body
+            if (head != null)
+            {
+                screamerParent = transform.parent;
+                screamerScale = transform.localScale;
+                screamerReparented = true;
+                transform.SetParent(head, true);
+                transform.localRotation = Quaternion.Euler(0f, 180f, 0f); // facing the eyes
+            }
+            Vector3 faceOffset = Vector3.zero; // face position relative to the monster, in head space
             int frame = 0;
             for (float t = 0f; t < screamerDuration; t += Time.deltaTime, frame++)
             {
-                if (head == null) break;
+                if (head == null || transform.parent != head) break;
                 bool settling = frame < 3;
                 if (frame == 3) ShowAgain();
                 float lunge = faceDistance;
                 // smooth shaking (random every frame looked broken / "split" on screen)
                 float n = Time.time * 14f;
                 Vector3 shake = new Vector3(Mathf.PerlinNoise(n, 0.3f) - 0.5f, Mathf.PerlinNoise(0.7f, n) - 0.5f, Mathf.PerlinNoise(n, n * 0.5f) - 0.5f) * 0.05f;
-                Vector3 facePoint = head.position + flat * lunge + shake;
+                Vector3 faceLocal = new Vector3(0f, 0f, lunge) + shake; // straight in front of the eyes
                 // the face moves with the attack animation (mouth, head): follow it, smoothly
-                Vector3 offsetNow = face.position - transform.position;
+                Vector3 offsetNow = head.InverseTransformPoint(face.position) - transform.localPosition;
                 faceOffset = settling ? offsetNow : Vector3.Lerp(faceOffset, offsetNow, 1f - Mathf.Exp(-6f * Time.deltaTime));
-                transform.SetPositionAndRotation(facePoint - faceOffset, Quaternion.LookRotation(-flat));
+                transform.localPosition = faceLocal - faceOffset;
+                transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
                 if (screamerLight != null)
                 {
-                    screamerLight.transform.position = head.position + flat * (lunge * 0.35f) + Vector3.up * 0.2f;
+                    screamerLight.transform.position = head.TransformPoint(new Vector3(0f, 0.2f, lunge * 0.35f));
                     screamerLight.intensity = screamerLightIntensity * Random.Range(0.85f, 1.1f);
                 }
                 yield return null;
             }
+            Unglue();
             RemoveScreamerLight();
             ShowAgain();
 
@@ -465,6 +479,21 @@ namespace LastLight
         }
 
         private Light screamerLight;
+        private Transform screamerParent;
+        private bool screamerReparented;
+        private Vector3 screamerScale = Vector3.one;
+
+        /// <summary>End of the screamer: the monster leaves the player's head (same place in the world).</summary>
+        private void Unglue()
+        {
+            if (!screamerReparented) return;
+            screamerReparented = false;
+            if (this == null) return;
+            transform.SetParent(screamerParent, true);
+            Vector3 fwd = transform.forward; fwd.y = 0f;
+            if (fwd.sqrMagnitude > 0.001f) transform.rotation = Quaternion.LookRotation(fwd);
+            transform.localScale = screamerScale;
+        }
 
         private Renderer[] hidden;
 
