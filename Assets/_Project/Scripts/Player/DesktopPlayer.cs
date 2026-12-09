@@ -28,6 +28,11 @@ namespace LastLight
 
         [SerializeField] private float walkSpeed = 3f;
         [SerializeField] private float runSpeed = 6f;
+        [SerializeField] private float maxStamina = 100f;
+        [Tooltip("Stamina regained per second when not running.")]
+        [SerializeField] private float staminaIncrease = 15f;
+        [Tooltip("Stamina change per second while running (negative).")]
+        [SerializeField] private float staminaDecrease = -25f;
         [SerializeField] private float jumpHeight = 1f;
         [SerializeField] private float gravity = -15f;
         [SerializeField] private float mouseSensitivity = 0.1f;
@@ -43,6 +48,13 @@ namespace LastLight
         private bool locked;
         private Transform lockFocus;
         private string aimHint;
+        private float stamina;
+        private bool isOutOfStamina;
+
+        /// <summary>Stamina between 0 (empty) and 1 (full), for the UI.</summary>
+        public float Stamina01 => maxStamina > 0f ? stamina / maxStamina : 0f;
+        /// <summary>True while the player is exhausted (must wait for the stamina to refill before running again).</summary>
+        public bool IsOutOfStamina => isOutOfStamina;
 
         private bool running;
 
@@ -58,6 +70,10 @@ namespace LastLight
                 if (cam != null) cameraTransform = cam.transform;
             }
             if (config != null) walkSpeed = config.moveSpeed;
+
+            // initialize the stamina variables
+            stamina = maxStamina;
+            isOutOfStamina = false;
         }
 
         private void OnEnable()
@@ -104,6 +120,32 @@ namespace LastLight
             verticalVelocity = 0f;
         }
 
+        // values are per second (x Time.deltaTime): same speed whatever the frame rate
+        private float ProcessStamina(bool wantsToMove)
+        {
+            // verify if the player is tired: IF exhausted THEN walk until the stamina is full again
+            if (isOutOfStamina)
+            {
+                stamina = Mathf.Min(stamina + staminaIncrease * Time.deltaTime, maxStamina);
+                isOutOfStamina = stamina < maxStamina;
+                return walkSpeed;
+            }
+
+            // verify if the player is running (Shift held while moving)
+            bool isRunning = wantsToMove && Keyboard.current.leftShiftKey.isPressed;
+
+            if (isRunning)
+            {
+                stamina = Mathf.Max(stamina + staminaDecrease * Time.deltaTime, 0f);
+                isOutOfStamina = stamina <= 0f;
+                return runSpeed;
+            }
+
+            // ELSE (walking or standing still): the stamina comes back
+            stamina = Mathf.Min(stamina + staminaIncrease * Time.deltaTime, maxStamina);
+            return walkSpeed;
+        }
+
         private void Update()
         {
             var kb = Keyboard.current;
@@ -143,8 +185,9 @@ namespace LastLight
                 (kb.dKey.isPressed ? 1f : 0f) - (kb.aKey.isPressed ? 1f : 0f),
                 (kb.wKey.isPressed ? 1f : 0f) - (kb.sKey.isPressed ? 1f : 0f));
             if (input.sqrMagnitude > 1f) input.Normalize();
-            running = kb.leftShiftKey.isPressed && input.sqrMagnitude > 0.01f;
-            float speed = running ? runSpeed : walkSpeed;
+            // Shift + moving = run, while there is stamina left (Sucena's stamina)
+            float speed = ProcessStamina(input.sqrMagnitude > 0.01f);
+            running = speed >= runSpeed; // the Gollum hears the player running
             Vector3 move = (transform.right * input.x + transform.forward * input.y) * speed;
 
             // gravité + saut
