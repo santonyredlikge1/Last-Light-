@@ -36,3 +36,15 @@
 .exhausted .unity-progress-bar__progress {
     background-color: rgb(120, 120, 120);
 }
+
+/* horror font (Creepster, SIL Open Font License: Fonts/Creepster-OFL.txt) for every text of the HUD */
+Label {
+    -unity-font: url("Fonts/Creepster-Regular.ttf");
+    -unity-font-definition: url("Fonts/Creepster-Regular.ttf");
+    font-size: 26px;
+    letter-spacing: 1px;
+}
+
+#Timer {
+    font-size: 32px;
+}

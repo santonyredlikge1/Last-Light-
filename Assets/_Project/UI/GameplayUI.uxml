@@ -10,7 +10,7 @@
                     <ui:Label text="5" name="Target"/>
                 </ui:VisualElement>
             </ui:VisualElement>
-            <ui:Label text="00:00" name="Timer" style="height: auto; font-size: 20px; color: rgb(255, 255, 255);"/>
+            <ui:Label text="00:00" name="Timer" style="height: auto; color: rgb(255, 255, 255);"/>
             <ui:VisualElement name="FlashlightUI" class="flashlight-ui" style="align-items: center; align-self: auto; align-content: flex-start; width: 25%; justify-content: center; flex-grow: 0;">
                 <ui:Image source="project://database/Assets/_Project/UI/flashlight.png?fileID=2800000&amp;guid=eeefc492d5d8be509a055e3a11a2be1c&amp;type=3#flashlight" style="align-items: auto; justify-content: flex-start; width: 48px; height: 48px; min-width: 48px; max-height: none; max-width: none;"/>
                 <ui:ProgressBar value="22" title="" name="FlashlightBar" style="width: 80%; flex-shrink: 1;"/>
