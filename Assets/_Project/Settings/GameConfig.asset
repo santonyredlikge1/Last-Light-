@@ -12,10 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 645f5ca7dc4ff473ea5c7317d4e3ee67, type: 3}
   m_Name: GameConfig
   m_EditorClassIdentifier: Assembly-CSharp::LastLight.GameConfig
-  requiredScore: 19
+  requiredScore: 0
   flashlightBatterySeconds: 360
   lowBatteryThreshold: 0.15
   masterVolume: 1
   moveSpeed: 1.5
   entranceScene: VillageAbandonne
   basementScene: Manor_GroundFloor
+  devMode: 1

@@ -12121,6 +12121,9 @@ MonoBehaviour:
   spawnAtXROrigin: 1
   walkSpeed: 3
   runSpeed: 6
+  maxStamina: 100
+  staminaIncrease: 15
+  staminaDecrease: -25
   jumpHeight: 1
   gravity: -15
   mouseSensitivity: 0.1
@@ -17702,6 +17705,7 @@ GameObject:
   - component: {fileID: 1486805354}
   - component: {fileID: 1486805353}
   - component: {fileID: 1486805355}
+  - component: {fileID: 1486805356}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -17751,7 +17755,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0950092d814ba4c49a0a7b515a28049c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LastLight.ManorGoal
-  exitDoor: {fileID: 2086155211}
+  exitDoor: {fileID: 1765044893}
   missingMessage: This door is locked... Find all the relics of the manor first ({0}
     / {1})
   allFoundMessage: You found every relic of the manor! The locked door is open.
@@ -17871,6 +17875,37 @@ MonoBehaviour:
     ({0} / {1})
   everythingText: You found every relic of the manor! Now open the locked door on
     the ground floor.
+--- !u!114 &1486805356
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1486805347}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 92b75a91e24f4041ac528a68d477fba5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LastLight.VictoryEnding
+  dancers:
+  - {fileID: 5394061342581636369, guid: 7deed1250639ba0448c7db8031d8c698, type: 3}
+  - {fileID: 7052511469604545262, guid: 0ed9fac11b7e2ca42b4a9fe9720cd646, type: 3}
+  - {fileID: 3525762379665811710, guid: 11109fd9b04971547bcda5132c89dc56, type: 3}
+  - {fileID: 2980938198017790803, guid: 9a37347a4bc54624ab294d9402eec41b, type: 3}
+  - {fileID: 6399317212023851345, guid: 12ea9cce9a760cf45888589920e949a8, type: 3}
+  sinisterMusic: {fileID: 8300000, guid: c8caa33e004e60a499779e5162f742c7, type: 3}
+  bamSound: {fileID: 8300000, guid: e268fa4d3ec6b714aa8a0c4b95af4cde, type: 3}
+  victoryMusic: {fileID: 8300000, guid: 374f3bd46c2040b4895ea2fa9e59ce68, type: 3}
+  sinisterSeconds: 6
+  victoryBpm: 120
+  musicVolume: 0.9
+  blackMaterial: {fileID: 2100000, guid: 9d7afc7219a004347877ebd6a69eda19, type: 2}
+  confettiMaterial: {fileID: 2100000, guid: f2f88a60cac6180419388b4d81afa217, type: 2}
+  endingLayer: 30
+  roomSize: {x: 12, y: 4.5, z: 14}
+  danceDistance: 4.5
+  title: YOU ESCAPED!
+  partySeconds: 35
 --- !u!1 &1489229692 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 1999466808679822561, guid: b35f708ab5be044f39ef5d4bde97a904, type: 3}
@@ -20354,13 +20389,13 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  locked: 0
+  locked: 1
   lockedMessage: It's locked.
   messageUI: {fileID: 1205640245}
   openSound: {fileID: 915837839}
   closeSound: {fileID: 360523794}
   lockedSound: {fileID: 469249704}
-  sceneToLoad: VillageAbandonne
+  sceneToLoad: 
   sceneLoader: {fileID: 1992667082}
   onOpened:
     m_PersistentCalls:
@@ -23176,7 +23211,7 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  locked: 1
+  locked: 0
   lockedMessage: 
   messageUI: {fileID: 1205640245}
   openSound: {fileID: 820055106}
