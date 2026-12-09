@@ -73,8 +73,15 @@ namespace LastLight
 
             if (RunState.HasLamp) GiveLampBack(origin);
 
+            if (spawn == null && s_justRestarted) Debug.LogWarning($"[FloorArrival] spawn « {s_floorSpawn} » not found under Manoir/Spawns: the player stays where the scene puts him.");
             if (s_justRestarted)
             {
+                // caught: put the player himself on the floor's arrival point, facing the stairs (twice: after the
+                // other scripts of the reloaded scene have placed him)
+                bool ok = SendPlayerBack();
+                yield return null;
+                ok |= SendPlayerBack();
+                Debug.Log($"[FloorArrival] restart: player back on {s_floorSpawn} at {s_startPos} ({(ok ? "OK" : "no player found")})");
                 s_justRestarted = false;
                 GameHUD.Flash("Caught! Back to the start", new Color(1f, 0.25f, 0.2f), 3.5f);
             }
