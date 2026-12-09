@@ -129,7 +129,7 @@ namespace LastLight
             {
                 var lamp = PlayerTracker.Lamp;
                 if (lamp != null) lamp.AddCells(bonusCells);
-                GameHUD.Flash($"+{bonusCells} battery", new Color(0.45f, 1f, 0.5f), 3f);
+                GameHUD.Flash($"+{bonusCells * 25}% battery", new Color(0.45f, 1f, 0.5f), 3f);
             }
             ShowResult(right);
         }
@@ -139,7 +139,7 @@ namespace LastLight
         {
             _showingResult = true;
             string head;
-            if (right == true) head = $"<color=#6cff7a><b>Right answer!</b></color>  +{bonusCells} battery for the flashlight";
+            if (right == true) head = $"<color=#6cff7a><b>Right answer!</b></color>  +{bonusCells * 25}% battery for the flashlight";
             else if (right == false) head = $"<color=#ff6a5a><b>Wrong answer...</b></color>  It was: <b>{country}</b>";
             else head = $"Country: <b>{country}</b>";
             _title.text = $"<b>{paintingTitle}</b>  —  {painter}";

@@ -417,7 +417,7 @@ namespace LastLight
                 if (lamp != null && !lamp.InfiniteBattery)
                 {
                     lamp.DrainCells(cellsDrained);
-                    GameHUD.Flash($"-{cellsDrained} battery", new Color(1f, 0.25f, 0.2f), 3.5f);
+                    GameHUD.Flash($"-{cellsDrained * 25}% battery", new Color(1f, 0.25f, 0.2f), 3.5f);
                 }
             }
             else

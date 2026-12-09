@@ -206,11 +206,12 @@ namespace LastLight
         }
 
         /// <summary>
-        /// Adds "cells" notches of battery out of "totalCells" (painting quiz bonus). Can go above a full battery.
+        /// Adds "cells" notches of battery out of "totalCells" (painting quiz bonus), up to a full battery
+        /// (the gauge can't show more than 100 %).
         /// </summary>
         public void AddCells(int cells, int totalCells = 4)
         {
-            _battery += batterySeconds * cells / Mathf.Max(1, totalCells);
+            _battery = Mathf.Min(batterySeconds, _battery + batterySeconds * cells / Mathf.Max(1, totalCells));
         }
 
         /// <summary>Call from a battery pickup (UnityEvent) to recharge.</summary>
