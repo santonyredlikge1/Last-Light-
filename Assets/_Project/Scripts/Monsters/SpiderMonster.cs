@@ -14,19 +14,19 @@ namespace LastLight
     {
         [Header("Araignée : la semer")]
         [Tooltip("Secondes sans voir le joueur (caché derrière un mur) avant d'abandonner.")]
-        [SerializeField] private float loseAfter = 1.5f;
+        [SerializeField] private float loseAfter = 0.8f;
         [Tooltip("Si le joueur a pris cette avance (m), elle abandonne.")]
-        [SerializeField] private float loseGap = 9f;
+        [SerializeField] private float loseGap = 5f;
         [Tooltip("Distance max qu'elle court en poursuite avant d'abandonner, essoufflée (m).")]
-        [SerializeField] private float maxChaseRun = 18f;
+        [SerializeField] private float maxChaseRun = 10f;
         [Tooltip("Après avoir perdu le joueur, elle l'ignore pendant ces secondes.")]
         [SerializeField] private float ignoreAfterLost = 5f;
         [Tooltip("Pour reprendre la chasse, le joueur doit être devant elle à moins de cette distance (m).")]
-        [SerializeField] private float reacquireDistance = 9f;
+        [SerializeField] private float reacquireDistance = 6f;
         [Tooltip("Vitesse de poursuite en VR (le joueur VR va moins vite qu'au PC).")]
         [SerializeField] private float vrChaseSpeed = 2.3f;
         [Tooltip("Elle saute sur le joueur dès qu'il est à cette distance de sa tête (m).")]
-        [SerializeField] private float jumpRange = 4f;
+        [SerializeField] private float jumpRange = 0.6f;
 
         private enum Mode { Wander, Chase, Search }
         private Mode mode = Mode.Wander;
@@ -47,20 +47,21 @@ namespace LastLight
                 headAhead = Mathf.Max(0f, Vector3.Dot(new Vector3(d.x, 0f, d.z), transform.forward));
             }
             catchDistance = jumpRange + headAhead;
-            Debug.Log($"[Araignée] saute à {jumpRange:0.0} m de sa tête (tête à {headAhead:0.00} m du centre).");
         }
 
         /// <summary>Jumps only on a player it can reach in a straight line (not through a wall).</summary>
         protected override bool CanCatch() =>
             mode == Mode.Chase && PlayerTracker.Head != null && HasLineOfSight(Eyes, PlayerTracker.Head.position);
 
+        public override string Hint => "The spider hunts by sight: run, and break its line of sight behind a wall or a door.";
+
         public override void ApplyDefaults()
         {
             walkSpeed = 1.6f;
             chaseSpeed = 4.2f;   // PC : marche 3 m/s (elle te rattrape), course 6 m/s (tu la sèmes)
             vrChaseSpeed = 2.3f; // VR : déplacement ≈ 2.5 m/s
-            viewDistance = 14f;
-            viewAngle = 120f;
+            viewDistance = 8f;
+            viewAngle = 100f;
             eyeHeight = 0.6f;
             cellsDrained = 1;
             faceDistance = 0.95f;

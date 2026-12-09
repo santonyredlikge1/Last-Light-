@@ -2002,8 +2002,8 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 14314376e2f389947bcfb83255318724, type: 3}
   stepDistance: 1
   sneakStepDistance: 0.75
-  volume: 0.45
-  sneakVolume: 0.2
+  volume: 0.3
+  sneakVolume: 0.1
   pitchVariation: 0.06
   teleportThreshold: 0.8
   runtimeEcho: 0

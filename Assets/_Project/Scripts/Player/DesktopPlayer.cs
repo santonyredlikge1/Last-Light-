@@ -44,7 +44,10 @@ namespace LastLight
         private Transform lockFocus;
         private string aimHint;
 
-        public bool isRunning() => controller.velocity.magnitude == runSpeed;
+        private bool running;
+
+        /// <summary>True while Shift is held AND the player is moving (used by the Gollum: running makes noise).</summary>
+        public bool isRunning() => running && isActiveAndEnabled;
 
         private void Awake()
         {
@@ -140,7 +143,8 @@ namespace LastLight
                 (kb.dKey.isPressed ? 1f : 0f) - (kb.aKey.isPressed ? 1f : 0f),
                 (kb.wKey.isPressed ? 1f : 0f) - (kb.sKey.isPressed ? 1f : 0f));
             if (input.sqrMagnitude > 1f) input.Normalize();
-            float speed = kb.leftShiftKey.isPressed ? runSpeed : walkSpeed;
+            running = kb.leftShiftKey.isPressed && input.sqrMagnitude > 0.01f;
+            float speed = running ? runSpeed : walkSpeed;
             Vector3 move = (transform.right * input.x + transform.forward * input.y) * speed;
 
             // gravité + saut
@@ -180,18 +184,18 @@ namespace LastLight
         // texte sous le viseur : ce que E / clic va faire sur l'objet visé
         private string AimHint()
         {
-            if (held != null) return held.GetComponent<Flashlight>() != null ? "F : allumer/éteindre   E : lâcher" : "E : lâcher";
+            if (held != null) return held.GetComponent<Flashlight>() != null ? "F: light on/off   E: drop" : "E: drop";
             if (cameraTransform == null) return null;
             if (!Physics.Raycast(cameraTransform.position, cameraTransform.forward, out var hit, interactDistance, ~0, QueryTriggerInteraction.Ignore)) return null;
             var usable = hit.collider.GetComponentInParent<IDesktopInteractable>();
             if (usable != null) return usable.DesktopHint;
             var door = hit.collider.GetComponentInParent<Door>();
-            if (door != null) return door.IsLocked ? "E : verrouillée" : door.IsOpen ? "E : fermer" : "E : ouvrir";
+            if (door != null) return door.IsLocked ? "E: locked" : door.IsOpen ? "E: close" : "E: open";
             var openable = hit.collider.GetComponentInParent<Openable>();
-            if (openable != null) return openable.IsOpen ? "E : fermer" : "E : ouvrir";
-            if (hit.collider.GetComponentInParent<KeyItem>() != null) return "E : prendre";
+            if (openable != null) return openable.IsOpen ? "E: close" : "E: open";
+            if (hit.collider.GetComponentInParent<KeyItem>() != null) return "E: take";
             var grab = hit.collider.GetComponentInParent<XRGrabInteractable>();
-            if (grab != null && grab.GetComponent<Rigidbody>() != null) return "E : prendre";
+            if (grab != null && grab.GetComponent<Rigidbody>() != null) return "E: take";
             return null;
         }
 

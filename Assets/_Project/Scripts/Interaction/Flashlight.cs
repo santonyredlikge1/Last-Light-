@@ -134,11 +134,7 @@ namespace LastLight
                 spotLight.enabled = false;
                 if (deadSound != null) deadSound.Play();
             }
-            else if (Battery01 < lowBatteryThreshold)
-            {
-                // Low battery: random flicker for tension.
-                spotLight.intensity = Random.value < 0.05f ? _baseIntensity * 0.2f : _baseIntensity;
-            }
+            // the light keeps the same strength whatever the battery level (no dimming, no flicker)
         }
 
         private void OnActivated(ActivateEventArgs args) => ToggleLight();

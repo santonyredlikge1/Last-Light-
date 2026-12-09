@@ -45,9 +45,13 @@ namespace LastLight
 
         private void Awake()
         {
-            voice = CreateSource("Voix", 1f);
-            steps = CreateSource("Pas", 1f);
+            voice = CreateSource("Voice", 1f);
+            steps = CreateSource("Steps", 1f);
             ears = CreateSource("Screamer (2D)", 0f);
+            // quieter than the raw clips: closer to the level of the rest of the house
+            voice.volume = 0.5f;
+            steps.volume = 0.45f;
+            ears.volume = 0.7f;
             lastPos = transform.position;
             nextGrowl = Time.time + Random.Range(growlInterval.x, growlInterval.y);
         }

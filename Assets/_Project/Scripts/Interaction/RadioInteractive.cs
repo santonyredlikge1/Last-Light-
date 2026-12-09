@@ -109,13 +109,13 @@ public class RadioInteractive : MonoBehaviour
     private string TexteMinuteur(bool vr)
     {
         string bouton = vr ? "<b>[Grip]</b>" : "<b>[E]</b>";
-        if (lure.Spent) return "<color=#ff6050>Radio : plus de batterie</color>";
+        if (lure.Spent) return "<color=#ff6050>Radio: no battery left</color>";
         if (lure.IsActive)
         {
             int s = Mathf.CeilToInt(lure.SecondsLeft);
-            return $"Batterie radio  {s / 60}:{s % 60:00}\n{bouton} x2  Next track";
+            return $"Radio battery  {s / 60}:{s % 60:00}\n{bouton} x2  Next track";
         }
-        return $"{bouton}  Radio on ({Mathf.CeilToInt(lure.Lifetime)} s de batterie)\n<size=70%>Le monstre ira vers elle</size>";
+        return $"{bouton}  Radio on ({Mathf.CeilToInt(lure.Lifetime)} s of battery)\n<size=70%>The monster will go to it</size>";
     }
 
     /// <summary>Clavier : appuie sur la radio dont la fenêtre d'aide est affichée. Renvoie false s'il n'y en a pas.</summary>

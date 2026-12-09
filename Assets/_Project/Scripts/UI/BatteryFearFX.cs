@@ -16,6 +16,9 @@ namespace LastLight
         [SerializeField] private Flashlight flashlight;
         [SerializeField] private AudioSource heartbeat;
 
+        [Tooltip("Dark vignette around the view when the battery is low. Off: the view keeps the same light whatever the battery (and no post-processing cost on Quest).")]
+        [SerializeField] private bool darkenView = false;
+
         [Header("Vignette intensity")]
         [Range(0f, 1f)] [SerializeField] private float halfBattery = 0.32f;
         [Range(0f, 1f)] [SerializeField] private float lastSquare = 0.48f;
@@ -32,6 +35,7 @@ namespace LastLight
             if (flashlight == null) flashlight = GetComponentInParent<Flashlight>();
             if (heartbeat != null) { heartbeat.loop = true; heartbeat.playOnAwake = false; heartbeat.volume = 0f; }
 
+            if (!darkenView) return;
             var go = new GameObject("Fear Vignette (runtime)");
             var volume = go.AddComponent<Volume>();
             volume.isGlobal = true;
@@ -46,11 +50,13 @@ namespace LastLight
 
         private void Update()
         {
-            if (flashlight == null || _vignette == null) return;
-            EnablePostProcessingOnCamera();
-
+            if (flashlight == null) return;
             float battery = flashlight.Battery01;
             bool last = battery > 0f && battery <= 0.25f;
+            UpdateHeartbeat(last);
+            if (_vignette == null) return;
+            EnablePostProcessingOnCamera();
+
             float target = battery <= 0f ? lastSquare + pulse : last ? lastSquare : battery <= 0.5f ? halfBattery : 0f;
 
             if (last)
@@ -61,7 +67,11 @@ namespace LastLight
             }
             _current = Mathf.Lerp(_current, target, Time.deltaTime * 6f);
             _vignette.intensity.Override(_current);
+        }
 
+        // heartbeat on the last quarter of battery (sound only)
+        private void UpdateHeartbeat(bool last)
+        {
             if (heartbeat != null)
             {
                 if (last && !heartbeat.isPlaying) heartbeat.Play();

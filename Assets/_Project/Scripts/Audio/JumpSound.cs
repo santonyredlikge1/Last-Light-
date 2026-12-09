@@ -17,7 +17,7 @@ namespace LastLight
 
         private AudioSource _source;
         private AudioClip _whoosh;
-        private bool _wasGrounded = true;
+        private bool _airborne, _falling;
         private float _airTime;
         private float _lastY;
 
@@ -32,30 +32,50 @@ namespace LastLight
 
         private void OnEnable()
         {
-            if (controller != null) { _wasGrounded = controller.isGrounded; _lastY = controller.transform.position.y; }
+            if (controller != null) _lastY = controller.transform.position.y;
+            _airborne = false;
         }
 
         private void Update()
         {
             if (controller == null || !controller.enabled) return;
-            bool grounded = controller.isGrounded;
             float y = controller.transform.position.y;
             float vy = (y - _lastY) / Mathf.Max(Time.deltaTime, 0.0001f);
             _lastY = y;
+            // big vertical jumps in one frame = teleport / floor change, not a jump
+            if (Mathf.Abs(vy) > 30f) { _airborne = false; _airTime = 0f; return; }
 
-            if (_wasGrounded && !grounded && vy > 1f)
+            // IF the player goes up fast while not already in the air THEN jump sound
+            // (based on the vertical speed: isGrounded of the VR rig is not reliable when standing still)
+            if (!_airborne && vy > 1.2f)
             {
-                // jump: push-off step + air whoosh
+                _airborne = true;
+                _falling = false;
+                _airTime = 0f;
                 Play(jumpClip, 1.15f, volume * 0.7f);
                 Play(_whoosh, 1f, volume * 0.6f);
             }
-            if (!grounded) _airTime += Time.deltaTime;
-            else
+            else if (!_airborne && !controller.isGrounded && vy < -2f)
             {
-                if (!_wasGrounded && _airTime >= minAirTime) Play(landClip, 0.8f, volume);
+                _airborne = true; // falling from a step / a ledge
+                _falling = true;
                 _airTime = 0f;
             }
-            _wasGrounded = grounded;
+
+            if (_airborne)
+            {
+                _airTime += Time.deltaTime;
+                if (vy < -1f) _falling = true;
+                // ELSE IF it was going down and stops (back on the ground) THEN landing sound (not at the top of the jump)
+                bool landed = _falling && vy > -0.3f;
+                if (landed || _airTime > 3f)
+                {
+                    if (landed && _airTime >= minAirTime) Play(landClip, 0.8f, volume);
+                    _airborne = false;
+                    _falling = false;
+                    _airTime = 0f;
+                }
+            }
         }
 
         private void Play(AudioClip clip, float pitch, float vol)

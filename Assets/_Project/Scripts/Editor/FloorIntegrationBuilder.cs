@@ -55,35 +55,35 @@ namespace LastLight.EditorTools
         {
             new Painting
             {
-                File = "Joconde.jpg", Title = "La Joconde", Painter = "Léonard de Vinci", Country = "France", Size = 1.0f,
-                Fact = "Peinte par Léonard de Vinci entre 1503 et 1519. Léonard était italien, mais il l'a emportée en France, " +
-                       "invité par le roi François Ier : elle est au musée du Louvre, à Paris, le musée le plus visité du monde. " +
-                       "La France est un pays d'Europe de l'Ouest, entre l'Atlantique et la Méditerranée.\n" +
-                       "Université du projet en France : <b>Université Paris-Saclay</b>.",
+                File = "Joconde.jpg", Title = "Mona Lisa", Painter = "Leonardo da Vinci", Country = "France", Size = 1.0f,
+                Fact = "Painted by Leonardo da Vinci between 1503 and 1519. Leonardo was Italian, but he took it to France when King Francis I invited him: " +
+                       "it is in the Louvre in Paris, the most visited museum in the world. " +
+                       "France is a country of Western Europe, between the Atlantic and the Mediterranean.\n" +
+                       "University of the project in France: <b>Université Paris-Saclay</b>.",
             },
             new Painting
             {
-                File = "LeCri.jpg", Title = "Le Cri", Painter = "Edvard Munch", Country = "Norvège", Size = 1.0f,
-                Fact = "Peint par le Norvégien Edvard Munch en 1893, à Kristiania (aujourd'hui Oslo). Il existe plusieurs versions ; " +
-                       "celle-ci est au Musée national d'Oslo. La Norvège est un pays d'Europe du Nord, en Scandinavie, " +
-                       "célèbre pour ses fjords et ses aurores boréales.\n" +
-                       "Université du projet en Norvège : <b>UiT, l'Université arctique de Norvège</b> (Tromsø).",
+                File = "LeCri.jpg", Title = "The Scream", Painter = "Edvard Munch", Country = "Norway", Size = 1.0f,
+                Fact = "Painted by the Norwegian Edvard Munch in 1893, in Kristiania (today Oslo). There are several versions; " +
+                       "this one is in the National Museum in Oslo. Norway is a country of Northern Europe, in Scandinavia, " +
+                       "famous for its fjords and its northern lights.\n" +
+                       "University of the project in Norway: <b>UiT The Arctic University of Norway</b> (Tromsø).",
             },
             new Painting
             {
-                File = "Voyageur.jpg", Title = "Le Voyageur contemplant une mer de nuages", Painter = "Caspar David Friedrich", Country = "Allemagne", Size = 1.1f,
-                Fact = "Peint par l'Allemand Caspar David Friedrich vers 1818 : c'est le symbole du romantisme allemand. " +
-                       "Il est exposé à la Kunsthalle de Hambourg. L'Allemagne est un pays d'Europe centrale, " +
-                       "entre la mer du Nord, la Baltique et les Alpes.\n" +
-                       "Universités du projet en Allemagne : <b>Université de Hambourg</b> et <b>LMU Munich</b>.",
+                File = "Voyageur.jpg", Title = "Wanderer above the Sea of Fog", Painter = "Caspar David Friedrich", Country = "Germany", Size = 1.1f,
+                Fact = "Painted by the German Caspar David Friedrich around 1818: it is the symbol of German Romanticism. " +
+                       "It hangs in the Kunsthalle in Hamburg. Germany is a country of Central Europe, " +
+                       "between the North Sea, the Baltic Sea and the Alps.\n" +
+                       "Universities of the project in Germany: <b>University of Hamburg</b> and <b>LMU Munich</b>.",
             },
             new Painting
             {
-                File = "ChristPilate.jpg", Title = "Le Christ devant Pilate", Painter = "Mihály Munkácsy", Country = "Hongrie", Size = 1.7f, Wide = true,
-                Fact = "Peint par le Hongrois Mihály Munkácsy en 1881, à Paris. La toile est immense (environ 4 m x 6 m) " +
-                       "et se trouve au musée Déri de Debrecen. La Hongrie est un pays d'Europe centrale, traversé par le Danube ; " +
-                       "sa capitale est Budapest.\n" +
-                       "Université du projet en Hongrie : <b>Université de Szeged</b>.",
+                File = "ChristPilate.jpg", Title = "Christ before Pilate", Painter = "Mihály Munkácsy", Country = "Hungary", Size = 1.1f, Wide = true,
+                Fact = "Painted by the Hungarian Mihály Munkácsy in 1881, in Paris. The canvas is huge (about 4 m x 6 m) " +
+                       "and is in the Déri Museum in Debrecen. Hungary is a country of Central Europe, crossed by the Danube; " +
+                       "its capital is Budapest.\n" +
+                       "University of the project in Hungary: <b>University of Szeged</b>.",
             },
         };
 
