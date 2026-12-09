@@ -27,6 +27,9 @@ namespace LastLight
 
         [SerializeField] private float walkSpeed = 3f;
         [SerializeField] private float runSpeed = 6f;
+        [SerializeField] private float maxStamina = 100f;
+        [SerializeField] private float staminaIncrease = 0.1f;
+        [SerializeField] private float staminaDecrease = -0.2f;
         [SerializeField] private float jumpHeight = 1f;
         [SerializeField] private float gravity = -15f;
         [SerializeField] private float mouseSensitivity = 0.1f;
@@ -41,6 +44,8 @@ namespace LastLight
         private bool locked;
         private Transform lockFocus;
         private string aimHint;
+        private float stamina;
+        private bool isOutOfStamina;
 
         private void Awake()
         {
@@ -51,6 +56,10 @@ namespace LastLight
                 if (cam != null) cameraTransform = cam.transform;
             }
             if (config != null) walkSpeed = config.moveSpeed;
+
+            // initialize the stamina variables
+            stamina = maxStamina;
+            isOutOfStamina = false;
         }
 
         private void OnEnable()
@@ -97,6 +106,28 @@ namespace LastLight
             verticalVelocity = 0f;
         }
 
+        private float ProcessStamina()
+        {
+            // verify if the player is tired
+            if (isOutOfStamina)
+            {
+                stamina = Math.Min(stamina + staminaIncrease, maxStamina);
+                isOutOfStamina = stamina < maxStamina;
+                return walkSpeed;
+            }
+
+            // verify if the player is running
+            bool isRunning = Keyboard.current.leftShiftKey.isPressed;
+
+            if (isRunning) {
+                stamina = Math.Max(stamina + staminaDecrease, 0);
+                isOutOfStamina = stamina == 0;
+                return runSpeed;
+            }
+
+            return walkSpeed;
+        }
+
         private void Update()
         {
             var kb = Keyboard.current;
@@ -136,7 +167,7 @@ namespace LastLight
                 (kb.dKey.isPressed ? 1f : 0f) - (kb.aKey.isPressed ? 1f : 0f),
                 (kb.wKey.isPressed ? 1f : 0f) - (kb.sKey.isPressed ? 1f : 0f));
             if (input.sqrMagnitude > 1f) input.Normalize();
-            float speed = kb.leftShiftKey.isPressed ? runSpeed : walkSpeed;
+            float speed = ProcessStamina();
             Vector3 move = (transform.right * input.x + transform.forward * input.y) * speed;
 
             // gravité + saut
