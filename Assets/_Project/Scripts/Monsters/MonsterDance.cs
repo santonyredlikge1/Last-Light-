@@ -17,7 +17,7 @@ namespace LastLight
     [DefaultExecutionOrder(120)]
     public class MonsterDance : MonoBehaviour
     {
-        public enum Style { Logobi, Ndombolo, Azonto, GwaraGwara }
+        public enum Style { Logobi, Ndombolo, Azonto, GwaraGwara, Kuduro }
 
         [SerializeField] private Style style = Style.Logobi;
         [Tooltip("Tempo of the music (beats per minute).")]
@@ -26,15 +26,19 @@ namespace LastLight
         [SerializeField] private float energy = 1f;
         [Tooltip("Visual moved for the bounce (empty = first child).")]
         [SerializeField] private Transform body;
+        [Tooltip("Turn the model so it faces forward (off for a model already facing +Z, like the demon).")]
+        [SerializeField] private bool autoFaceForward = true;
 
         public Style DanceStyle { get => style; set => style = value; }
         public float Bpm { get => bpm; set => bpm = value; }
+        public bool AutoFaceForward { get => autoFaceForward; set => autoFaceForward = value; }
 
         private Transform _hips, _chest, _neck, _head;
         private readonly List<Transform> _spine = new List<Transform>();
         private readonly List<Transform> _tail = new List<Transform>();
         private Transform _armL, _armR, _foreL, _foreR, _thighL, _thighR, _shinL, _shinR;
         private readonly List<Transform> _legs = new List<Transform>(); // spider: all the thighs
+        private readonly List<Transform> _wings = new List<Transform>(); // demon
         private readonly List<(Transform t, Vector3 pos, Quaternion rot)> _rest = new List<(Transform, Vector3, Quaternion)>();
         private Vector3 _bodyRest;
         private Quaternion _bodyRestRot;
@@ -49,7 +53,7 @@ namespace LastLight
             foreach (var a in GetComponentsInChildren<Animator>(true)) a.enabled = false; // only this script moves the bones
             foreach (var smr in GetComponentsInChildren<SkinnedMeshRenderer>(true)) smr.updateWhenOffscreen = true;
             FindBones();
-            FaceForward();
+            if (autoFaceForward) FaceForward();
             _bodyRest = body.localPosition;
             _bodyRestRot = body.localRotation;
             _phase = Random.Range(0f, 0.15f);
@@ -108,13 +112,15 @@ namespace LastLight
             (_armL, _armR) = Pair(new[] { "arm_stretch", "uparm", "arm_shoulder", "upperarm", "upper_arm" }, "forearm", "lower");
             (_foreL, _foreR) = Pair(new[] { "forearm_stretch", "downarm", "arm_elbow", "forearm", "lowerarm" });
             (_thighL, _thighR) = Pair(new[] { "thigh", "leg_hip", "upleg", "upperleg" });
-            (_shinL, _shinR) = Pair(new[] { "leg_stretch", "shin", "leg_knee1", "calf", "lowerleg" });
+            (_shinL, _shinR) = Pair(new[] { "leg_stretch", "shin", "leg_knee1", "calf", "lowerleg", "leg." }, "upleg", "foot");
             _legs.AddRange(All("thigh").OrderBy(Depth));
+            _wings.AddRange(body.GetComponentsInChildren<Transform>(true).Where(t => t.name.ToLowerInvariant().StartsWith("wing")));
 
             var moved = new List<Transform> { _hips, _chest, _neck, _head, _armL, _armR, _foreL, _foreR, _thighL, _thighR, _shinL, _shinR };
             moved.AddRange(_spine);
             moved.AddRange(_tail);
             moved.AddRange(_legs);
+            moved.AddRange(_wings);
             foreach (var t in moved.Where(t => t != null).Distinct()) _rest.Add((t, t.localPosition, t.localRotation));
 
             Debug.Log($"[Danse] {name} ({style}) : bassin={N(_hips)} torse={N(_chest)} tête={N(_head)} bras={N(_armL)}/{N(_armR)} " +
@@ -187,6 +193,7 @@ namespace LastLight
                 case Style.Logobi: Logobi(beat, s, hit, bounce, e); break;
                 case Style.Ndombolo: Ndombolo(beat, s, hit, bounce, e); break;
                 case Style.Azonto: Azonto(beat, s, hit, bounce, e); break;
+                case Style.Kuduro: Kuduro(beat, s, hit, bounce, e); break;
                 default: Gwara(beat, s, hit, bounce, e); break;
             }
         }
@@ -199,22 +206,25 @@ namespace LastLight
             float phrase = Mathf.Repeat(beat, 4f);
             float sway = Mathf.Sin(beat * Mathf.PI); // knees: left on one beat, right on the next
 
-            // body: low, swaying from side to side with the knees, small bounce on each beat
-            body.localPosition = _bodyRest + transform.InverseTransformVector(R * (0.06f * sway) + U * (-0.06f - 0.03f * hit)) * e;
-            body.localRotation = Quaternion.AngleAxis(-5f * sway * e, Vector3.forward) * _bodyRestRot;
+            // body: low, small bounce on each beat
+            body.localPosition = _bodyRest + transform.InverseTransformVector(U) * (-0.07f - 0.03f * hit) * e;
 
-            // knees slightly bent, pointing left then right
-            Rot(_thighL, R, -16f * e);
-            Rot(_thighR, R, -16f * e);
-            Rot(_thighL, U, 14f * sway * e);
-            Rot(_thighR, U, 14f * sway * e);
-            Rot(_shinL, R, 30f * e);
-            Rot(_shinR, R, 30f * e);
-            Rot(_hips, F, 6f * sway * e);
-            if (_spine.Count > 0) Rot(_spine[0], F, -5f * sway * e);
-            Rot(_chest, R, 6f * e); // leaning a little over the hands
-            Rot(_head, R, 6f * hit * e);
-            Rot(_head, F, -5f * sway * e);
+            // knees bent, opening and closing (one goes left while the other goes right): apart, together, apart...
+            float open = sway; // > 0 apart, < 0 together
+            Rot(_thighL, R, -22f * e);
+            Rot(_thighR, R, -22f * e);
+            Rot(_thighL, U, Side(_thighL) * 16f * open * e);
+            Rot(_thighR, U, Side(_thighR) * 16f * open * e);
+            Out(_thighL, 6f * open * e);
+            Out(_thighR, 6f * open * e);
+            Rot(_shinL, R, 40f * e);
+            Rot(_shinR, R, 40f * e);
+            Rot(_chest, R, 8f * e);                // leaning a little over the hands
+            Rot(_neck, R, 8f * e);                 // head a little down
+            Rot(_head, R, (12f + 4f * hit) * e);
+
+            // demon: wings beat softly
+            foreach (var w in _wings) Rot(w, U, Side(w) * 10f * Mathf.Sin(beat * Mathf.PI * 2f) * e);
 
             // weight of the "right arm to the shoulder" move (0 = rolling, 1 = hand on the shoulder)
             float up = phrase < 2.5f ? 0f
@@ -245,6 +255,31 @@ namespace LastLight
             Rot(arm, U, -Side(arm) * 25f * e);                          // elbows a little inwards
             Rot(fore, R, -(75f + 28f * Mathf.Cos(angle) * amount) * e);  // elbow bent, hand going round
             Rot(fore, U, -Side(fore) * 18f * Mathf.Sin(angle) * amount * e);
+        }
+
+        // Kuduro (Angola): fast stomps one leg after the other, stiff arms pumping out to the sides, chest pops
+        private void Kuduro(float beat, float s, float hit, float bounce, float e)
+        {
+            float half = Mathf.Repeat(beat * 2f, 2f);       // two moves per beat
+            float stompL = half < 1f ? Mathf.Sin(half * Mathf.PI) : 0f;
+            float stompR = half >= 1f ? Mathf.Sin((half - 1f) * Mathf.PI) : 0f;
+            body.localPosition = _bodyRest + transform.InverseTransformVector(U) * (-0.05f + 0.04f * (stompL + stompR)) * e;
+            body.localRotation = Quaternion.AngleAxis(10f * (stompL - stompR) * e, Vector3.up) * _bodyRestRot;
+
+            Rot(_thighL, R, -(15f + 45f * stompL) * e);
+            Rot(_shinL, R, (25f + 55f * stompL) * e);
+            Rot(_thighR, R, -(15f + 45f * stompR) * e);
+            Rot(_shinR, R, (25f + 55f * stompR) * e);
+
+            float pump = Mathf.Repeat(beat, 2f) < 1f ? hit : 0f, pump2 = Mathf.Repeat(beat, 2f) >= 1f ? hit : 0f;
+            Out(_armL, (35f + 45f * pump) * e);
+            Out(_armR, (35f + 45f * pump2) * e);
+            Rot(_foreL, R, -(20f + 40f * pump2) * e);
+            Rot(_foreR, R, -(20f + 40f * pump) * e);
+            Rot(_chest, R, 10f * hit * e);
+            Rot(_chest, U, 8f * (stompL - stompR) * e);
+            Rot(_head, R, 10f * hit * e);
+            for (int i = 0; i < _tail.Count; i++) Rot(_tail[i], U, 6f * Mathf.Sin(beat * Mathf.PI * 2f - i * 0.3f) * e);
         }
 
         // Ndombolo: hips drawing circles, arms open and waving, low knees

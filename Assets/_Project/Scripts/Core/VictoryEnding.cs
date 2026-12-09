@@ -205,7 +205,7 @@ namespace LastLight
         {
             if (dancers == null || dancers.Length == 0) return;
             Vector3 right = Vector3.Cross(Vector3.up, look);
-            float spacing = 2.4f;
+            float spacing = 2.1f;
             for (int i = 0; i < dancers.Length; i++)
             {
                 if (dancers[i] == null) continue;

@@ -22,8 +22,9 @@ namespace LastLight.EditorTools
 
         private static readonly (string folder, MonsterDance.Style style)[] Dancers =
         {
-            ("Shadow", MonsterDance.Style.Logobi),
+            ("Shadow", MonsterDance.Style.Kuduro),
             ("Gollum", MonsterDance.Style.Ndombolo),
+            ("Demon", MonsterDance.Style.Logobi),   // the devil of the intro, in the middle
             ("Xenomorph", MonsterDance.Style.Azonto),
             ("Spider", MonsterDance.Style.GwaraGwara),
         };
@@ -48,7 +49,8 @@ namespace LastLight.EditorTools
                 for (int i = 0; i < Dancers.Length; i++)
                 {
                     EditorUtility.DisplayProgressBar("Fin du jeu", "Danseur " + Dancers[i].folder, (float)i / (Dancers.Length + 2));
-                    var go = MonsterTestSceneBuilder.BuildDancerFor(Dancers[i].folder, Dancers[i].style);
+                    var go = Dancers[i].folder == "Demon" ? BuildDemonDancer(Dancers[i].style)
+                                                          : MonsterTestSceneBuilder.BuildDancerFor(Dancers[i].folder, Dancers[i].style);
                     if (go == null) { report.AppendLine($"ÉCHEC danseur {Dancers[i].folder}"); continue; }
                     string path = $"{DanceDir}/Danseur_{Dancers[i].folder}.prefab";
                     prefabs[i] = PrefabUtility.SaveAsPrefabAsset(go, path);
@@ -105,6 +107,40 @@ namespace LastLight.EditorTools
                 Debug.Log("[Fin du jeu]\n" + report);
                 EditorUtility.DisplayDialog("Fin du jeu", report.ToString(), "OK");
             }
+        }
+
+        // the devil of the intro: copy of the "Model" of the DemonIntro prefab (it already faces +Z), on the floor
+        private const string DemonPrefab = "Assets/_Project/Prefabs/Audio/DemonIntro.prefab";
+
+        private static GameObject BuildDemonDancer(MonsterDance.Style style)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(DemonPrefab);
+            var model = prefab != null ? prefab.GetComponentsInChildren<Transform>(true)
+                .FirstOrDefault(t => t.name == "Model" && t.parent != null && t.parent.name == "Demon") : null;
+            if (model == null) { Debug.LogError("[Fin] Modèle du démon introuvable dans " + DemonPrefab); return null; }
+
+            var root = new GameObject("Danseur_Demon");
+            var visual = new GameObject("Visual").transform;
+            visual.SetParent(root.transform, false);
+            var copy = Object.Instantiate(model.gameObject, visual);
+            copy.name = "Model";
+            copy.transform.localPosition = Vector3.zero;
+            copy.transform.localRotation = Quaternion.identity;
+            copy.transform.localScale = model.localScale;
+
+            // feet on the floor (meshes only, not the smoke)
+            var rends = copy.GetComponentsInChildren<Renderer>().Where(r => r is SkinnedMeshRenderer || r is MeshRenderer).ToArray();
+            if (rends.Length > 0)
+            {
+                Bounds b = rends[0].bounds;
+                foreach (var r in rends) b.Encapsulate(r.bounds);
+                copy.transform.position -= Vector3.up * (b.min.y - root.transform.position.y);
+            }
+
+            var dance = root.AddComponent<MonsterDance>();
+            dance.DanceStyle = style;
+            dance.AutoFaceForward = false;
+            return root;
         }
 
         private static AudioClip Clip(string name, StringBuilder report)
