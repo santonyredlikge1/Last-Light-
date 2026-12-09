@@ -2745,37 +2745,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 273131730338119125}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &2676756327768940953
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 590430197488632797}
-  m_Layer: 0
-  m_Name: Camera
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &590430197488632797
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2676756327768940953}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0.013355292, y: 0.93765897, z: -0.0049461876, w: -0.347265}
-  m_LocalPosition: {x: -6.5991244, y: 1.6290458, z: 5.772863}
-  m_LocalScale: {x: 99.99999, y: 100, z: 100.00001}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 8155136866877881545}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2773081756296416283
 GameObject:
   m_ObjectHideFlags: 0
@@ -3442,6 +3411,37 @@ Transform:
   m_Children:
   - {fileID: 6951088469249920744}
   m_Father: {fileID: 4551566951912438554}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &3632797731685839317
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3846892763489737918}
+  m_Layer: 0
+  m_Name: Camera
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3846892763489737918
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3632797731685839317}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.013355292, y: 0.93765897, z: -0.0049461876, w: -0.347265}
+  m_LocalPosition: {x: -6.5991244, y: 1.6290458, z: 5.772863}
+  m_LocalScale: {x: 99.99999, y: 100, z: 100.00001}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8155136866877881545}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3670692580342081571
 GameObject:
@@ -8257,7 +8257,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 6723013939459346241}
-  - {fileID: 590430197488632797}
+  - {fileID: 3846892763489737918}
   - {fileID: 7802340364117508792}
   - {fileID: 8217752240160194063}
   - {fileID: 3959223081109407643}
