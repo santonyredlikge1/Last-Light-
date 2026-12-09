@@ -1309,7 +1309,7 @@ Light:
   serializedVersion: 12
   m_Type: 2
   m_Color: {r: 1, g: 0.7, b: 0.42, a: 1}
-  m_Intensity: 0.9
+  m_Intensity: 0.45
   m_Range: 5
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -1482,7 +1482,7 @@ Light:
   serializedVersion: 12
   m_Type: 2
   m_Color: {r: 1, g: 0.7, b: 0.42, a: 1}
-  m_Intensity: 0.9
+  m_Intensity: 0.45
   m_Range: 6
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -1768,7 +1768,7 @@ Light:
   serializedVersion: 12
   m_Type: 2
   m_Color: {r: 1, g: 0.7, b: 0.42, a: 1}
-  m_Intensity: 1.6
+  m_Intensity: 0.8
   m_Range: 7
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -2401,7 +2401,7 @@ Light:
   serializedVersion: 12
   m_Type: 2
   m_Color: {r: 1, g: 0.7, b: 0.42, a: 1}
-  m_Intensity: 0.7
+  m_Intensity: 0.35
   m_Range: 6
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -2924,6 +2924,9 @@ MonoBehaviour:
   spawnAtXROrigin: 1
   walkSpeed: 3
   runSpeed: 6
+  maxStamina: 100
+  staminaIncrease: 15
+  staminaDecrease: -25
   jumpHeight: 1
   gravity: -15
   mouseSensitivity: 0.1
@@ -9002,7 +9005,7 @@ Light:
   serializedVersion: 12
   m_Type: 2
   m_Color: {r: 1, g: 0.7, b: 0.42, a: 1}
-  m_Intensity: 0.8
+  m_Intensity: 0.4
   m_Range: 5
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -10482,7 +10485,7 @@ Light:
   serializedVersion: 12
   m_Type: 2
   m_Color: {r: 1, g: 0.7, b: 0.42, a: 1}
-  m_Intensity: 1.1
+  m_Intensity: 0.55
   m_Range: 6.5
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -10579,7 +10582,7 @@ Light:
   serializedVersion: 12
   m_Type: 2
   m_Color: {r: 0.85, g: 0.92, b: 0.85, a: 1}
-  m_Intensity: 1.2
+  m_Intensity: 0.6
   m_Range: 5.5
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -11085,6 +11088,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1878923579}
     m_Modifications:
+    - target: {fileID: -8895573398712413190, guid: 18c4a54b6b9fa804fb9bd98a250d0d42, type: 3}
+      propertyPath: m_UpdateWhenOffscreen
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: -8895573398712413190, guid: 18c4a54b6b9fa804fb9bd98a250d0d42, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
@@ -11842,14 +11849,14 @@ MonoBehaviour:
   wanderRadius: 15
   viewDistance: 22
   viewAngle: 140
-  eyeHeight: 0.8
-  catchDistance: 1.1
+  eyeHeight: 0.4
+  catchDistance: 0.8
   cellsDrained: 2
   drainBattery: 0
   screamerDuration: 2
-  screamerLead: 0.5
+  screamerLead: 0.15
   pounceTime: 0
-  faceDistance: 0.6
+  faceDistance: 0.42000002
   afterCatchRest: 6
   face: {fileID: 1548909434}
   screamerLightIntensity: 3.5
@@ -13102,7 +13109,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.5, y: 0.5, z: 0.5}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1548909433}

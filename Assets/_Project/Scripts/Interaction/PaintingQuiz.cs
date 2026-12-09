@@ -45,6 +45,7 @@ namespace LastLight
         private string[] _choices;
         private bool _showingResult;
         private float _openedAt;
+        private Vector3 _panelScale;
 
         public string DesktopHint => s_answered.Contains(paintingTitle) ? "E: see the painting again" : "E: painting quiz";
 
@@ -91,8 +92,20 @@ namespace LastLight
             flat.y = 0f;
             if (flat.sqrMagnitude < 0.01f) flat = Vector3.forward;
             flat.Normalize();
-            _panel.transform.position = cam.transform.position + flat * 1.1f - Vector3.up * 0.05f;
+            // IF a wall (the painting's wall) is closer than 1.1 m THEN the panel comes closer, just in front of it
+            // (never inside the wall), and gets smaller so it keeps the same size in the view
+            if (_panelScale == Vector3.zero) _panelScale = _panel.transform.localScale;
+            float d = 1.1f;
+            Vector3 eye = cam.transform.position - Vector3.up * 0.05f;
+            foreach (var hit in Physics.RaycastAll(eye, flat, 1.1f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (hit.collider.GetComponentInParent<CharacterController>() != null) continue; // the player
+                if (hit.rigidbody != null && !hit.rigidbody.isKinematic) continue;             // small props
+                d = Mathf.Min(d, Mathf.Max(0.3f, hit.distance - 0.12f));
+            }
+            _panel.transform.position = eye + flat * d;
             _panel.transform.rotation = Quaternion.LookRotation(flat);
+            _panel.transform.localScale = _panelScale * (d / 1.1f);
             _panel.GetComponent<Canvas>().worldCamera = cam;
             _panel.SetActive(true);
 

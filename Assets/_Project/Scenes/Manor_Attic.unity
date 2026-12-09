@@ -2035,7 +2035,7 @@ Light:
   serializedVersion: 12
   m_Type: 2
   m_Color: {r: 1, g: 0.7, b: 0.42, a: 1}
-  m_Intensity: 1.3
+  m_Intensity: 0.65
   m_Range: 7.5
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -2979,7 +2979,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.8, y: 0.8, z: 0.8}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1273433457}
@@ -5237,7 +5237,7 @@ Light:
   serializedVersion: 12
   m_Type: 2
   m_Color: {r: 1, g: 0.7, b: 0.42, a: 1}
-  m_Intensity: 1
+  m_Intensity: 0.5
   m_Range: 6.5
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -5548,21 +5548,41 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -6084638503655384815, guid: ef4082a73ef5ea14f9ddd7ae0aa1f33f, type: 3}
+      propertyPath: m_UpdateWhenOffscreen
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -6084638503655384815, guid: ef4082a73ef5ea14f9ddd7ae0aa1f33f, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 23a92fc360d3343aa94d7a5b712e4abe, type: 2}
+    - target: {fileID: -6021876802805645294, guid: ef4082a73ef5ea14f9ddd7ae0aa1f33f, type: 3}
+      propertyPath: m_UpdateWhenOffscreen
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: -6021876802805645294, guid: ef4082a73ef5ea14f9ddd7ae0aa1f33f, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 23a92fc360d3343aa94d7a5b712e4abe, type: 2}
     - target: {fileID: -2953574486486010603, guid: ef4082a73ef5ea14f9ddd7ae0aa1f33f, type: 3}
+      propertyPath: m_UpdateWhenOffscreen
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -2953574486486010603, guid: ef4082a73ef5ea14f9ddd7ae0aa1f33f, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 23a92fc360d3343aa94d7a5b712e4abe, type: 2}
     - target: {fileID: -1105723193566459069, guid: ef4082a73ef5ea14f9ddd7ae0aa1f33f, type: 3}
+      propertyPath: m_UpdateWhenOffscreen
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -1105723193566459069, guid: ef4082a73ef5ea14f9ddd7ae0aa1f33f, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 9693d9ab7901d4c49bb3708305a8d3c1, type: 2}
+    - target: {fileID: -724180470415974630, guid: ef4082a73ef5ea14f9ddd7ae0aa1f33f, type: 3}
+      propertyPath: m_UpdateWhenOffscreen
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: -724180470415974630, guid: ef4082a73ef5ea14f9ddd7ae0aa1f33f, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
@@ -5572,25 +5592,49 @@ PrefabInstance:
       value: horror_man_RIG
       objectReference: {fileID: 0}
     - target: {fileID: 2043016435020730602, guid: ef4082a73ef5ea14f9ddd7ae0aa1f33f, type: 3}
+      propertyPath: m_UpdateWhenOffscreen
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2043016435020730602, guid: ef4082a73ef5ea14f9ddd7ae0aa1f33f, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 23a92fc360d3343aa94d7a5b712e4abe, type: 2}
+    - target: {fileID: 2295451801493127944, guid: ef4082a73ef5ea14f9ddd7ae0aa1f33f, type: 3}
+      propertyPath: m_UpdateWhenOffscreen
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 2295451801493127944, guid: ef4082a73ef5ea14f9ddd7ae0aa1f33f, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 23a92fc360d3343aa94d7a5b712e4abe, type: 2}
     - target: {fileID: 3053594156687273279, guid: ef4082a73ef5ea14f9ddd7ae0aa1f33f, type: 3}
+      propertyPath: m_UpdateWhenOffscreen
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3053594156687273279, guid: ef4082a73ef5ea14f9ddd7ae0aa1f33f, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 23a92fc360d3343aa94d7a5b712e4abe, type: 2}
+    - target: {fileID: 4715851666125980649, guid: ef4082a73ef5ea14f9ddd7ae0aa1f33f, type: 3}
+      propertyPath: m_UpdateWhenOffscreen
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 4715851666125980649, guid: ef4082a73ef5ea14f9ddd7ae0aa1f33f, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 9693d9ab7901d4c49bb3708305a8d3c1, type: 2}
     - target: {fileID: 6336637828479255581, guid: ef4082a73ef5ea14f9ddd7ae0aa1f33f, type: 3}
+      propertyPath: m_UpdateWhenOffscreen
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6336637828479255581, guid: ef4082a73ef5ea14f9ddd7ae0aa1f33f, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: af7e597430633494aa74cc0959e9f27c, type: 2}
+    - target: {fileID: 6442474485640847803, guid: ef4082a73ef5ea14f9ddd7ae0aa1f33f, type: 3}
+      propertyPath: m_UpdateWhenOffscreen
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 6442474485640847803, guid: ef4082a73ef5ea14f9ddd7ae0aa1f33f, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
@@ -7172,6 +7216,9 @@ MonoBehaviour:
   spawnAtXROrigin: 1
   walkSpeed: 3
   runSpeed: 6
+  maxStamina: 100
+  staminaIncrease: 15
+  staminaDecrease: -25
   jumpHeight: 1
   gravity: -15
   mouseSensitivity: 0.1
@@ -7263,7 +7310,7 @@ Light:
   serializedVersion: 12
   m_Type: 2
   m_Color: {r: 0.55, g: 0.65, b: 1, a: 1}
-  m_Intensity: 0.8
+  m_Intensity: 0.4
   m_Range: 6
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -7432,14 +7479,14 @@ MonoBehaviour:
   wanderRadius: 12
   viewDistance: 100
   viewAngle: 360
-  eyeHeight: 2
+  eyeHeight: 1.6
   catchDistance: 1.1
   cellsDrained: 2
   drainBattery: 0
   screamerDuration: 2.4
   screamerLead: 0
   pounceTime: 0
-  faceDistance: 0.35
+  faceDistance: 0.308
   afterCatchRest: 6
   face: {fileID: 1273433458}
   screamerLightIntensity: 3.5
@@ -7498,7 +7545,7 @@ NavMeshAgent:
   m_AutoTraverseOffMeshLink: 1
   m_AutoBraking: 1
   m_AutoRepath: 1
-  m_Height: 2.2
+  m_Height: 2
   m_BaseOffset: 0
   m_WalkableMask: 4294967295
   m_ObstacleAvoidanceType: 4
