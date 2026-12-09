@@ -56,6 +56,7 @@ namespace LastLight
         {
             _left = CountLeft();
             _cleared = _total > 0 && _left == 0;
+            if (_total == 0 || _cleared) RunState.MarkFloorCleared(gameObject.scene.name);
             if (stairsUp != null) stairsUp.SetOpen(_total == 0 || _cleared);
 
             // wait for the help-text display (built 2 frames after the start)
@@ -76,6 +77,7 @@ namespace LastLight
             if (_left == 0)
             {
                 _cleared = true;
+                RunState.MarkFloorCleared(gameObject.scene.name);
                 if (stairsUp != null) stairsUp.SetOpen(true);
                 string text = stairsUp != null ? clearedStairsText : clearedText;
                 var score = ScoreManager.Instance;

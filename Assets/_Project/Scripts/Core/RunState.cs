@@ -23,6 +23,11 @@ namespace LastLight
         public static bool IsRelicTaken(string id) => s_relics.Contains(id);
         public static void MarkRelicTaken(string id) => s_relics.Add(id);
 
+        // floors (scene names) whose relics are all found: the basement opens once the attic is cleared
+        private static readonly HashSet<string> s_clearedFloors = new HashSet<string>();
+        public static bool IsFloorCleared(string scene) => s_clearedFloors.Contains(scene);
+        public static void MarkFloorCleared(string scene) => s_clearedFloors.Add(scene);
+
         public static void Reset()
         {
             NextSpawn = "";
@@ -31,6 +36,7 @@ namespace LastLight
             LampOn = false;
             LampHand = 0;
             s_relics.Clear();
+            s_clearedFloors.Clear();
         }
     }
 }

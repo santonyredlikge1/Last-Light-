@@ -35,7 +35,7 @@ namespace LastLight
         [Header("Mini-map (bottom-left)")]
         [Tooltip("In the manor floors, the map is made automatically (house = the \"Manoir\" object, relics = \"Reliques\") when mapArea is empty.")]
         [SerializeField] private bool autoMap = true;
-        [SerializeField] private Vector2 mapPosition = new Vector2(-600f, -480f);
+        [SerializeField] private Vector2 mapPosition = new Vector2(-560f, -440f);
         [Tooltip("Floor of the level: its size gives the map rectangle.")]
         [SerializeField] private Renderer mapArea;
         [Tooltip("Parent of the collectibles shown as gold dots.")]
@@ -297,6 +297,18 @@ namespace LastLight
                     dot.gameObject.name = r.GetInstanceID().ToString();
                     _relicDots.Add(dot);
                 }
+            // the painting of the floor (quiz): a purple rectangle along its wall
+            foreach (var quiz in FindObjectsByType<PaintingQuiz>(FindObjectsSortMode.None))
+            {
+                Bounds pb = new Bounds(quiz.transform.position, Vector3.zero);
+                foreach (var r in quiz.GetComponentsInChildren<Renderer>()) pb.Encapsulate(r.bounds);
+                // IF the painting is wider along X THEN the rectangle lies along X, ELSE along Z
+                bool alongX = pb.size.x >= pb.size.z;
+                var rect = MakeDot(_map, "Painting", new Color(0.75f, 0.3f, 1f), 1f);
+                rect.sizeDelta = alongX ? new Vector2(18f, 7f) : new Vector2(7f, 18f);
+                rect.anchoredPosition = ToMap(pb.center);
+                rect.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.9f);
+            }
             _playerArrow = MakeDot(_map, "Facing", Color.white, 4f);
             _playerArrow.sizeDelta = new Vector2(4f, 20f);
             _playerArrow.pivot = new Vector2(0.5f, 0f);

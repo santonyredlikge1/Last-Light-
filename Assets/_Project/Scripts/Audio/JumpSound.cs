@@ -20,6 +20,10 @@ namespace LastLight
         private bool _airborne, _falling;
         private float _airTime;
         private float _lastY;
+        private Footsteps _steps;
+
+        // outside (village): the jump and the landing are soft steps on the ground under the feet (grass / concrete)
+        private bool Outdoor => _steps != null && _steps.isActiveAndEnabled && _steps.Outdoor;
 
         private void Awake()
         {
@@ -34,6 +38,8 @@ namespace LastLight
         {
             if (controller != null) _lastY = controller.transform.position.y;
             _airborne = false;
+            _steps = controller != null ? controller.GetComponentInChildren<Footsteps>() : null;
+            if (_steps == null) _steps = FindFirstObjectByType<Footsteps>();
         }
 
         private void Update()
@@ -52,8 +58,9 @@ namespace LastLight
                 _airborne = true;
                 _falling = false;
                 _airTime = 0f;
-                Play(jumpClip, 1.15f, volume * 0.7f);
-                Play(_whoosh, 1f, volume * 0.6f);
+                // IF outside THEN a soft push on the ground + a light whoosh, ELSE the indoor jump sound
+                if (Outdoor) { _steps.PlayStep(_steps.StepVolume * 0.8f, 1.05f); Play(_whoosh, 1f, 0.12f); }
+                else { Play(jumpClip, 1.15f, volume * 0.7f); Play(_whoosh, 1f, volume * 0.6f); }
             }
             else if (!_airborne && !controller.isGrounded && vy < -2f)
             {
@@ -70,7 +77,11 @@ namespace LastLight
                 bool landed = _falling && vy > -0.3f;
                 if (landed || _airTime > 3f)
                 {
-                    if (landed && _airTime >= minAirTime) Play(landClip, 0.8f, volume);
+                    if (landed && _airTime >= minAirTime)
+                    {
+                        if (Outdoor) _steps.PlayStep(_steps.StepVolume * 1.2f, 0.85f); // soft landing on grass / concrete
+                        else Play(landClip, 0.8f, volume);
+                    }
                     _airborne = false;
                     _falling = false;
                     _airTime = 0f;
