@@ -402,6 +402,23 @@ namespace LastLight.EditorTools
             return go;
         }
 
+        /// <summary>
+        /// Builds a monster that only dances (model + MonsterDance, no brain / sounds / NavMesh) in the open scene:
+        /// used by the end of the game (VictoryEndingBuilder).
+        /// </summary>
+        public static GameObject BuildDancerFor(string folder, MonsterDance.Style style)
+        {
+            EnsureFolder(OutFolder);
+            EnsureFolder(OutFolder + "/Generated");
+            var spec = Specs.FirstOrDefault(s => s.Folder == folder);
+            if (spec == null) { Debug.LogError("[Fin] Monstre inconnu : " + folder); return null; }
+            var root = new GameObject("Danseur_" + spec.Name);
+            BuildVisual(spec, root.transform, out _);
+            var dance = root.AddComponent<MonsterDance>();
+            dance.DanceStyle = style;
+            return root;
+        }
+
         private static GameObject BuildMonster(Spec spec, Vector3 position)
         {
             var root = new GameObject("Monstre_" + spec.Name);

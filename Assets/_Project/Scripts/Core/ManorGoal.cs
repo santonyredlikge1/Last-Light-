@@ -79,7 +79,17 @@ namespace LastLight
                 if (gameOver != null) gameOver.enabled = false;
                 lamp.enabled = false;
             }
-            StartCoroutine(WinRoutine(left));
+            // final room (black room, dancing monsters...) if the scene has one, else the simple victory screen
+            var ending = GetComponent<VictoryEnding>();
+            if (ending == null) ending = FindFirstObjectByType<VictoryEnding>();
+            if (ending != null)
+            {
+                int s = _score != null ? _score.Score : 0;
+                int r = _score != null ? _score.RequiredScore : 0;
+                int sec = Mathf.CeilToInt(Mathf.Max(0f, left));
+                ending.Begin(exitDoor, string.Format(winDetails, s, r, sec / 60, sec % 60), sceneAfterWin);
+            }
+            else StartCoroutine(WinRoutine(left));
         }
 
         private IEnumerator WinRoutine(float batteryLeft)

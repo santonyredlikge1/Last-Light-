@@ -187,7 +187,7 @@ namespace LastLight
             if (input.sqrMagnitude > 1f) input.Normalize();
             // Shift + moving = run, while there is stamina left (Sucena's stamina)
             float speed = ProcessStamina(input.sqrMagnitude > 0.01f);
-            running = speed >= runSpeed; // the Gollum hears the player running
+            running = speed >= runSpeed;
             Vector3 move = (transform.right * input.x + transform.forward * input.y) * speed;
 
             // gravité + saut
