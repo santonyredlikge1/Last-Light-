@@ -29,6 +29,11 @@ namespace LastLight
         [Range(0f, 1f)] [SerializeField] private float echoWet = 0.25f;
         [SerializeField] private AudioReverbPreset reverb = AudioReverbPreset.Room;
 
+        [Header("Outside (village): grass steps, dry and quieter")]
+        [Tooltip("Scenes played outside: the steps are on grass (clips in Resources/Footsteps/Grass), no echo.")]
+        [SerializeField] private string[] outdoorScenes = { "VillageAbandonne" };
+        [Range(0f, 1f)] [SerializeField] private float outdoorVolume = 0.3f;
+
         /// <summary>Walking slowly (quieter, shorter steps). Set by the player controller.</summary>
         public bool Sneaking { get; set; }
 
@@ -42,6 +47,16 @@ namespace LastLight
         {
             if (tracked == null) tracked = transform;
             if (source == null) source = GetComponent<AudioSource>();
+            // IF this scene is outside THEN grass steps, without echo / reverb, quieter
+            string scene = gameObject.scene.name;
+            if (System.Array.IndexOf(outdoorScenes, scene) >= 0)
+            {
+                var grass = Resources.LoadAll<AudioClip>("Footsteps/Grass");
+                if (grass.Length > 0) steps = grass;
+                runtimeEcho = false;
+                volume = outdoorVolume;
+                sneakVolume = Mathf.Min(sneakVolume, outdoorVolume * 0.5f);
+            }
             BuildVoices();
         }
 
