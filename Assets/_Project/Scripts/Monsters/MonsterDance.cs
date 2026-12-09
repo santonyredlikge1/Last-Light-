@@ -251,18 +251,18 @@ namespace LastLight
             Rot(_head, F, -away * 22f * up * e);
         }
 
-        // one arm rolling in front of the belly: elbows in, forearms crossing, the hand draws a circle that goes
-        // DOWN at the front (forward -> down -> back -> up). The other arm is half a turn behind, so the hands
-        // roll around each other.
+        // one arm of the "moulinet" (rolling): forearm horizontal across the chest, pointing to the other side,
+        // the two forearms crossed and rolling around each other (one above, then below): the hand draws a circle
+        // that goes DOWN at the front (forward -> down -> back -> up). The other arm is half a turn behind.
         private void ArmRoll(Transform arm, Transform fore, float angle, float amount, float e)
         {
             if (arm == null) return;
             float c = Mathf.Cos(angle) * amount, sn = Mathf.Sin(angle) * amount;
-            Rot(arm, R, -(28f + 12f * c) * e);              // elbow forward at the front of the circle
-            Out(arm, 6f * e);
-            Rot(arm, U, -Side(arm) * 35f * e);              // elbows in: the hands meet in front of the belly
-            Rot(fore, R, -(65f - 30f * sn) * e);            // hand lower when sin > 0: down at the front
-            Rot(fore, U, -Side(fore) * 15f * e);            // forearms crossing a little
+            Rot(arm, R, -(30f + 15f * c) * e);              // elbow forward / back with the circle
+            Out(arm, 12f * e);
+            Rot(arm, U, -Side(arm) * 15f * e);
+            Rot(fore, R, -(60f - 28f * sn) * e);            // forearm horizontal; hand lower when sin > 0 (down at the front)
+            Rot(fore, U, -Side(fore) * 70f * e);            // forearm turned across the body: the hands cross in front
         }
 
         // Kuduro (Angola): fast stomps one leg after the other, stiff arms pumping out to the sides, chest pops
