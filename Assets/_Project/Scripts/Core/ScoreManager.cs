@@ -55,6 +55,13 @@ namespace LastLight
             ScoreChanged?.Invoke(s_score, requiredScore);
         }
 
+        /// <summary>New game without going back to the village (Game Over restart in the manor): score, relics and lamp state cleared.</summary>
+        public static void NewGame()
+        {
+            s_score = 0;
+            RunState.Reset();
+        }
+
         public void ResetScore()
         {
             s_score = 0;

@@ -15,20 +15,45 @@ namespace LastLight
         [SerializeField] private float speedMultiplier = 2f;
         [Range(0.1f, 0.9f)] [SerializeField] private float triggerThreshold = 0.5f;
 
+        [Header("Stamina (same values as the PC player)")]
+        [SerializeField] private float maxStamina = 100f;
+        [Tooltip("Stamina regained per second when not sprinting.")]
+        [SerializeField] private float staminaIncrease = 15f;
+        [Tooltip("Stamina lost per second while sprinting.")]
+        [SerializeField] private float staminaDecrease = 25f;
+
         private float _baseSpeed;
         private bool _sprinting;
+        private float _stamina;
+        private bool _outOfStamina;
 
         public bool IsSprinting => _sprinting;
+        /// <summary>Stamina between 0 (empty) and 1 (full), for the UI.</summary>
+        public float Stamina01 => maxStamina > 0f ? _stamina / maxStamina : 0f;
+        /// <summary>True while exhausted: no sprint until the stamina is full again.</summary>
+        public bool IsOutOfStamina => _outOfStamina;
 
         private void Awake()
         {
             if (moveProvider == null) moveProvider = GetComponentInChildren<ContinuousMoveProvider>(true);
+            _stamina = maxStamina;
         }
 
         private void Update()
         {
             if (moveProvider == null) return;
-            bool held = TriggerHeld();
+            // IF exhausted THEN no sprint until the stamina is full, ELSE sprint while the trigger is held
+            bool held = TriggerHeld() && !_outOfStamina;
+            if (held && _sprinting)
+            {
+                _stamina = Mathf.Max(0f, _stamina - staminaDecrease * Time.deltaTime);
+                if (_stamina <= 0f) { _outOfStamina = true; held = false; }
+            }
+            else
+            {
+                _stamina = Mathf.Min(maxStamina, _stamina + staminaIncrease * Time.deltaTime);
+                if (_outOfStamina && _stamina >= maxStamina) _outOfStamina = false;
+            }
             // IF the left trigger is held THEN faster, ELSE normal speed
             if (held && !_sprinting)
             {

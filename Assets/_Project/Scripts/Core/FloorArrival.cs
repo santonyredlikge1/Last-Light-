@@ -17,6 +17,10 @@ namespace LastLight
         [Tooltip("Parent of the spawn points (Spawn_FromBelow, Spawn_FromAbove...).")]
         [SerializeField] private Transform spawns;
 
+        private static Vector3 s_startPos;
+        private static Vector3 s_startForward = Vector3.forward;
+        private static bool s_hasStart;
+
         private void Awake()
         {
             // before the players' Start: the PC player appears where the XR Origin is
@@ -41,7 +45,50 @@ namespace LastLight
                 origin.MoveCameraToWorldLocation(new Vector3(spawn.position.x, cam.y, spawn.position.z));
             }
 
+            // remember where the player started this floor (a monster that catches him sends him back here)
+            if (spawn != null) { s_startPos = spawn.position; s_startForward = spawn.forward; }
+            else
+            {
+                s_startPos = PlayerTracker.Feet;
+                var head = PlayerTracker.Head;
+                s_startForward = head != null ? head.forward : Vector3.forward;
+            }
+            s_startForward.y = 0f;
+            if (s_startForward.sqrMagnitude < 0.01f) s_startForward = Vector3.forward;
+            s_hasStart = true;
+
             if (RunState.HasLamp) GiveLampBack(origin);
+        }
+
+        private void OnDestroy() => s_hasStart = false;
+
+        /// <summary>
+        /// Puts the player back where he started this floor (VR: the head on the point; PC: the player root).
+        /// Used when a monster catches him. Returns false if the start point is unknown.
+        /// </summary>
+        public static bool SendPlayerBack()
+        {
+            if (!s_hasStart) return false;
+            var pc = FindFirstObjectByType<DesktopPlayer>();
+            if (pc != null && pc.isActiveAndEnabled)
+            {
+                var cc = pc.GetComponent<CharacterController>();
+                if (cc != null) cc.enabled = false;
+                pc.transform.SetPositionAndRotation(s_startPos + Vector3.up * 0.05f, Quaternion.LookRotation(s_startForward));
+                if (cc != null) cc.enabled = true;
+                return true;
+            }
+            var origin = FindFirstObjectByType<XROrigin>();
+            if (origin == null || origin.Camera == null) return false;
+            var occ = origin.GetComponent<CharacterController>();
+            if (occ != null) occ.enabled = false;
+            origin.MatchOriginUpCameraForward(Vector3.up, s_startForward);
+            Vector3 cam = origin.Camera.transform.position;
+            origin.MoveCameraToWorldLocation(new Vector3(s_startPos.x, cam.y - origin.transform.position.y + s_startPos.y, s_startPos.z));
+            Vector3 p = origin.transform.position; p.y = s_startPos.y;
+            origin.transform.position = p;
+            if (occ != null) occ.enabled = true;
+            return true;
         }
 
         private Transform FindSpawn(string name)

@@ -216,7 +216,7 @@ namespace LastLight
 
         private const float SpeedStep = 0.1f;
 
-        private static string RowName(int row) => row == 0 ? "Tous les monstres" : MonsterSpeed.Names[row - 1];
+        private static string RowName(int row) => row == 0 ? "All monsters" : MonsterSpeed.Names[row - 1];
 
         private static float GetRow(int row) => row == 0 ? MonsterSpeed.All : MonsterSpeed.Get(MonsterSpeed.Names[row - 1]);
 
@@ -271,7 +271,7 @@ namespace LastLight
             {
                 float v = GetRow(r);
                 _sliders[r].SetValueWithoutNotify(v);
-                string real = r == 0 ? "" : $"   <size=75%>(réelle x{MonsterSpeed.All * v:0.0})</size>";
+                string real = r == 0 ? "" : $"   <size=75%>(real x{MonsterSpeed.All * v:0.0})</size>";
                 _sliderValues[r].text = $"x{v:0.0}{real}";
                 _rowBacks[r].color = r == _speedRow ? new Color(0.45f, 0.33f, 0.18f, 1f) : new Color(0.16f, 0.13f, 0.12f, 1f);
             }
@@ -296,8 +296,8 @@ namespace LastLight
 
             var title = MakeText(_speedPanel.transform, "MONSTER SPEED", 40f, new Color(1f, 0.8f, 0.3f));
             title.rectTransform.anchoredPosition = new Vector2(0f, h / 2f - 45f);
-            var help = MakeText(_speedPanel.transform, "PC : flèches haut/bas = ligne, gauche/droite = -/+, 0 = tout à x1, Retour = menu\n" +
-                "<size=80%>Xénomorphe phase 2 (radio sans batterie) : non concerné</size>", 24f, new Color(0.8f, 0.8f, 0.8f));
+            var help = MakeText(_speedPanel.transform, "PC: up/down arrows = row, left/right = -/+, 0 = all at x1, Backspace = menu\n" +
+                "<size=80%>Xenomorph phase 2 (radio out of battery): not affected</size>", 24f, new Color(0.8f, 0.8f, 0.8f));
             help.rectTransform.sizeDelta = new Vector2(860f, 70f);
             help.rectTransform.anchoredPosition = new Vector2(0f, h / 2f - 105f);
 
@@ -334,10 +334,10 @@ namespace LastLight
                 _sliderValues.Add(value);
             }
 
-            var all1 = MakeSmallButton(_speedPanel.transform, "Tout à x1", new Vector2(-150f, -h / 2f + 55f),
+            var all1 = MakeSmallButton(_speedPanel.transform, "All at x1", new Vector2(-150f, -h / 2f + 55f),
                 () => { for (int r = 0; r < RowCount; r++) SetRow(r, 1f); RefreshSpeed(); });
             ((RectTransform)all1.transform).sizeDelta = new Vector2(240f, 60f);
-            var back2 = MakeSmallButton(_speedPanel.transform, "Retour", new Vector2(150f, -h / 2f + 55f), BackToMenu);
+            var back2 = MakeSmallButton(_speedPanel.transform, "Back", new Vector2(150f, -h / 2f + 55f), BackToMenu);
             ((RectTransform)back2.transform).sizeDelta = new Vector2(240f, 60f);
             _speedPanel.SetActive(false);
         }

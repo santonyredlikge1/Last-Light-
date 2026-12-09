@@ -62,13 +62,32 @@ namespace LastLight
         private static DesktopPlayer cachedPc;
         private static int pcSearchFrame = -1000;
 
+        private static Sprint cachedSprint;
+        private static int runSearchFrame = -1000;
+
+        /// <summary>
+        /// True while the player runs: PC = Shift + moving, VR = left trigger held (Sprint) + left stick pushed.
+        /// </summary>
         public static bool isRunning {
             get {
-                if (cachedPc == null) {
-                    cachedPc = Object.FindAnyObjectByType<DesktopPlayer>();
+                // IF nothing found yet THEN search again, at most once per second (FindAnyObjectByType is slow on Quest)
+                if ((cachedPc == null || cachedSprint == null) && Time.frameCount - runSearchFrame > 60) {
+                    runSearchFrame = Time.frameCount;
+                    if (cachedPc == null) cachedPc = Object.FindAnyObjectByType<DesktopPlayer>();
+                    if (cachedSprint == null) cachedSprint = Object.FindAnyObjectByType<Sprint>();
                 }
-                return cachedPc != null && cachedPc.isRunning();
+                if (cachedPc != null && cachedPc.isRunning()) return true;
+                return cachedSprint != null && cachedSprint.isActiveAndEnabled && cachedSprint.IsSprinting && LeftStickPushed();
             }
+        }
+
+        private static bool LeftStickPushed()
+        {
+            var left = UnityEngine.InputSystem.XR.XRController.leftHand;
+            if (left == null) return false;
+            var stick = left.TryGetChildControl<UnityEngine.InputSystem.Controls.Vector2Control>("primary2DAxis")
+                        ?? left.TryGetChildControl<UnityEngine.InputSystem.Controls.Vector2Control>("thumbstick");
+            return stick != null && stick.ReadValue().sqrMagnitude > 0.04f;
         }
 
         public static bool IsPcMode

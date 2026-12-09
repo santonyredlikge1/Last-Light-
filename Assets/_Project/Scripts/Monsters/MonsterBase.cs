@@ -29,8 +29,10 @@ namespace LastLight
 
         [Header("Attraper le joueur")]
         [SerializeField] protected float catchDistance = 1.1f;
-        [Tooltip("Crans de pile perdus (sur 4) quand il attrape le joueur.")]
+        [Tooltip("Crans de pile perdus (sur 4) quand il attrape le joueur (seulement si drainBattery).")]
         [SerializeField] protected int cellsDrained = 1;
+        [Tooltip("Off (playtest choice): the catch costs NO battery, the player is sent back to where he started the floor.")]
+        [SerializeField] protected bool drainBattery = false;
         [Tooltip("Durée du screamer (visage devant les yeux).")]
         [SerializeField] protected float screamerDuration = 1.4f;
         [Tooltip("Le cri du screamer part ce nombre de secondes AVANT l'attaque (quand le monstre va t'atteindre).")]
@@ -40,15 +42,22 @@ namespace LastLight
         [Tooltip("Distance du visage devant les yeux pendant le screamer.")]
         [SerializeField] protected float faceDistance = 0.45f;
         [Tooltip("Pause après une attaque avant de chasser à nouveau.")]
-        [SerializeField] protected float afterCatchRest = 4f;
+        [SerializeField] protected float afterCatchRest = 6f;
         [Tooltip("Point du visage (optionnel) : sert à centrer le screamer et la caméra PC.")]
         [SerializeField] protected Transform face;
         [Tooltip("Lumière qui éclaire le visage du monstre pendant le screamer (pour bien le voir).")]
         [SerializeField] protected float screamerLightIntensity = 3.5f;
         [SerializeField] protected Color screamerLightColor = new Color(1f, 0.88f, 0.78f);
 
+        [Header("Arrival on the floor")]
+        [Tooltip("When the player arrives on the floor, the monster appears this far from him (walking distance), on the way to its own place. 0 = stays where it was placed.")]
+        [SerializeField] protected float appearDistance = 7f;
+
         [Header("Test")]
         [SerializeField] protected bool showDebug = true;
+
+        /// <summary>What the player must do against this monster (shown on arrival and after an attack).</summary>
+        public virtual string Hint => "";
 
         protected NavMeshAgent agent;
         protected MonsterSounds sounds;
@@ -108,6 +117,35 @@ namespace LastLight
             agent.acceleration = 20f;
             agent.autoBraking = true;
             agent.stoppingDistance = 0.3f;
+            if (appearDistance > 0f) StartCoroutine(AppearNearPlayer());
+        }
+
+        /// <summary>
+        /// IF the player has just arrived on the floor THEN the monster is put "appearDistance" metres away from him
+        /// (along the path toward its own place), so it is met at once, every time the floor is entered.
+        /// </summary>
+        private IEnumerator AppearNearPlayer()
+        {
+            restUntil = Time.time + 1.5f; // stays still while the player arrives (FloorArrival moves him)
+            yield return new WaitForSeconds(0.3f);
+            Vector3 feet = PlayerFeet;
+            if (!NavMesh.SamplePosition(feet, out var from, 2f, NavMesh.AllAreas)) yield break;
+            var path = new NavMeshPath();
+            if (!NavMesh.CalculatePath(from.position, spawnPos, NavMesh.AllAreas, path) || path.corners.Length < 2) yield break;
+            // walk along the path for appearDistance metres
+            Vector3 point = path.corners[path.corners.Length - 1];
+            float left = appearDistance;
+            for (int i = 1; i < path.corners.Length; i++)
+            {
+                float seg = Vector3.Distance(path.corners[i - 1], path.corners[i]);
+                if (seg >= left) { point = Vector3.Lerp(path.corners[i - 1], path.corners[i], left / seg); break; }
+                left -= seg;
+            }
+            agent.Warp(point);
+            spawnPos = point;
+            Vector3 look = feet - point; look.y = 0f;
+            if (look.sqrMagnitude > 0.01f) { transform.rotation = Quaternion.LookRotation(look); spawnRot = transform.rotation; }
+            if (!string.IsNullOrEmpty(Hint)) { yield return new WaitForSeconds(4f); Messages.Show(Hint); }
         }
 
         protected virtual void Update()
@@ -245,6 +283,8 @@ namespace LastLight
             {
                 if (hit.transform.IsChildOf(transform)) continue;
                 if (hit.collider.GetComponentInParent<CharacterController>() != null) continue; // the player
+                // a door (open or closed) always blocks the view: monsters never see through doors
+                if (hit.collider.GetComponentInParent<Door>() != null || hit.collider.GetComponentInParent<Openable>() != null) return false;
                 if (hit.rigidbody != null && !hit.rigidbody.isKinematic) continue;             // small props
                 return false;
             }
@@ -372,11 +412,21 @@ namespace LastLight
             yield return ScreenFader.Instance.FadeOut(0.08f);
             sounds.StopScreamer();
             var lamp = PlayerTracker.Lamp;
-            if (lamp != null && !lamp.InfiniteBattery)
+            if (drainBattery)
             {
-                lamp.DrainCells(cellsDrained);
-                GameHUD.Flash($"-{cellsDrained} batterie", new Color(1f, 0.25f, 0.2f), 3.5f);
+                if (lamp != null && !lamp.InfiniteBattery)
+                {
+                    lamp.DrainCells(cellsDrained);
+                    GameHUD.Flash($"-{cellsDrained} battery", new Color(1f, 0.25f, 0.2f), 3.5f);
+                }
             }
+            else
+            {
+                // no battery lost: the player wakes up back where he started this floor
+                FloorArrival.SendPlayerBack();
+                GameHUD.Flash("Caught! Back to the start", new Color(1f, 0.25f, 0.2f), 3.5f);
+            }
+            if (!string.IsNullOrEmpty(Hint) && (lamp == null || lamp.SecondsLeft > 0f)) Messages.Show(Hint);
             transform.SetPositionAndRotation(spawnPos, spawnRot);
             agent.enabled = true;
             agent.Warp(spawnPos);
@@ -417,10 +467,10 @@ namespace LastLight
 
         private void OnGUI()
         {
-            if (!showDebug) return;
+            if (!showDebug || !Application.isEditor) return;
             int i = System.Array.IndexOf(FindObjectsByType<MonsterBase>(FindObjectsSortMode.InstanceID), this);
             GUI.Label(new Rect(10f, 10f + 20f * i, 600f, 20f),
-                $"{name} : {state}   (distance {DistanceToPlayer:0.0} m, lampe {(PlayerTracker.IsLampOn ? "allumée" : "éteinte")})");
+                $"{name}: {state}   (distance {DistanceToPlayer:0.0} m, lamp {(PlayerTracker.IsLampOn ? "on" : "off")})");
         }
 
         private void OnDrawGizmosSelected()
