@@ -5862,7 +5862,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8514e59f835e456e8e801e6968a717a1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LastLight.LureObject
-  lifetime: 90
+  lifetime: 10
   cooldown: 0
   loopSound: {fileID: 0}
   glow: {fileID: 402635849}

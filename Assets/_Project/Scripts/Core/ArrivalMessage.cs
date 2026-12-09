@@ -15,8 +15,6 @@ namespace LastLight
         [SerializeField] private Color color = new Color(1f, 0.85f, 0.55f);
         [Tooltip("How long the message and the countdown last (seconds, from the scene start).")]
         [SerializeField] private float seconds = 15f;
-        [Tooltip("After being caught, wait for the \"Caught!\" message to end before showing this one.")]
-        [SerializeField] private float delayAfterCaught = 3.5f;
 
         [Header("Rumble")]
         [Tooltip("Deep sound that grows during the countdown (empty = built in code).")]
@@ -32,13 +30,15 @@ namespace LastLight
 
         private IEnumerator Start()
         {
+            // IF the floor was reloaded after a catch THEN no message, no countdown, no rumble
+            // (the monster does not wait either: see MonsterBase.startRest), ELSE the full arrival countdown
+            if (_afterCaught) yield break;
+
             float end = Time.time + seconds;
             StartRumble();
 
             // wait until the HUD is built (2 frames after the start)
             yield return null; yield return null; yield return null;
-            // IF the player was just caught THEN let "Caught!" be read first, ELSE show the message right away
-            float showFrom = _afterCaught ? Time.time + delayAfterCaught : Time.time;
 
             int shown = -1;
             while (Time.time < end)
@@ -51,7 +51,7 @@ namespace LastLight
                     _source.volume = Mathf.Lerp(startVolume, endVolume, k * k);
                 }
                 int s = Mathf.CeilToInt(left);
-                if (Time.time >= showFrom && s != shown)
+                if (s != shown)
                 {
                     shown = s;
                     // a new Flash each second: the number pops, the text fades during the last second

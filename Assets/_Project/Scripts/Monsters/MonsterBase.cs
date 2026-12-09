@@ -53,7 +53,8 @@ namespace LastLight
         [Tooltip("When the player arrives on the floor, the monster appears this far from him (walking distance), on the way to its own place. 0 = stays where it was placed.")]
         [SerializeField] protected float appearDistance = 7f;
 
-        [Tooltip("Seconds the monster stays still when the scene starts (e.g. basement: 15 s while the arrival message is shown). 0 = moves at once.")]
+        [Tooltip("Seconds the monster stays still when the scene starts (e.g. basement: 15 s while the arrival message is shown). " +
+                 "Only on the first arrival: not again when the floor is reloaded after a catch. 0 = moves at once.")]
         [SerializeField] protected float startRest = 0f;
 
         [Header("Test")]
@@ -70,6 +71,7 @@ namespace LastLight
 
         private bool catching;
         private float restUntil;
+        private bool reloadedAfterCatch;
         private Vector3 wanderTarget;
         private float nextWanderPick;
         private bool hasWanderTarget;
@@ -104,6 +106,8 @@ namespace LastLight
             agent = GetComponent<NavMeshAgent>();
             sounds = GetComponent<MonsterSounds>();
             agent.enabled = false; // enabled in Start, once the NavMesh exists
+            // FloorArrival.Awake (earlier execution order) has already said whether the floor was reloaded after a catch
+            reloadedAfterCatch = FloorArrival.JustRestarted;
             spawnPos = transform.position;
             spawnRot = transform.rotation;
             if (face == null)
@@ -123,8 +127,9 @@ namespace LastLight
             agent.acceleration = 20f;
             agent.autoBraking = true;
             agent.stoppingDistance = 0.3f;
-            // IF a start rest is set THEN the monster waits that long before hunting, ELSE it moves at once
-            if (startRest > 0f) restUntil = Time.time + startRest;
+            // IF a start rest is set AND this is the first arrival (not a reload after a catch)
+            // THEN the monster waits that long before hunting, ELSE it moves at once
+            if (startRest > 0f && !reloadedAfterCatch) restUntil = Time.time + startRest;
             // the monster now always starts at its own place (farthest room / far corner), also after a restart:
             // it is no longer moved next to the arriving player (appearDistance is not used any more)
             StartCoroutine(ShowHintLater());
