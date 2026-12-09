@@ -24,6 +24,7 @@ namespace LastLight
 
         public int Score => s_score;
         public int RequiredScore => requiredScore;
+        public GameConfig Config => config;
         public bool HasEnough => s_score >= requiredScore;
 
         /// <summary>Raised with (newScore, requiredScore).</summary>
