@@ -200,10 +200,11 @@ namespace LastLight
 
         // Logobi (the "moulinet"): 5 fast hand rolls in front of the chest, then the right arm goes up
         // to the shoulder and comes back down, and again. Knees slightly bent, swaying left / right.
-        // One phrase = 4 beats: 0-2.5 rolls (2 per beat), 2.5-3.25 right arm up, 3.25-4 back down.
+        // One phrase = 2 beats: 0-1.25 five very fast rolls (4 per beat, hands rolling DOWN around each other
+        // in front of the belly), 1.25-1.65 right hand to the shoulder (head tilted the other way), 1.65-2 back down.
         private void Logobi(float beat, float s, float hit, float bounce, float e)
         {
-            float phrase = Mathf.Repeat(beat, 4f);
+            float phrase = Mathf.Repeat(beat, 2f);
             float sway = Mathf.Sin(beat * Mathf.PI); // knees: left on one beat, right on the next
 
             // body: low, small bounce on each beat
@@ -227,11 +228,11 @@ namespace LastLight
             foreach (var w in _wings) Rot(w, U, Side(w) * 10f * Mathf.Sin(beat * Mathf.PI * 2f) * e);
 
             // weight of the "right arm to the shoulder" move (0 = rolling, 1 = hand on the shoulder)
-            float up = phrase < 2.5f ? 0f
-                     : phrase < 3.25f ? Mathf.SmoothStep(0f, 1f, (phrase - 2.5f) / 0.4f)
-                     : Mathf.SmoothStep(1f, 0f, (phrase - 3.25f) / 0.4f);
-            // the rolls slow down (and stop) while the right arm is up
-            float roll = (phrase < 2.5f ? phrase : 2.5f) * 2f * Mathf.PI * 2f; // 2 rolls per beat -> 5 rolls
+            float up = phrase < 1.25f ? 0f
+                     : phrase < 1.65f ? Mathf.SmoothStep(0f, 1f, (phrase - 1.25f) / 0.2f)
+                     : Mathf.SmoothStep(1f, 0f, (phrase - 1.65f) / 0.25f);
+            // the rolls stop while the right arm is up
+            float roll = (phrase < 1.25f ? phrase : 1.25f) * 4f * Mathf.PI * 2f; // 4 rolls per beat -> 5 rolls
             float rollAmount = 1f - up;
 
             ArmRoll(_armL, _foreL, roll, rollAmount, e);
@@ -244,17 +245,24 @@ namespace LastLight
                 Rot(_armR, R, 30f * up * e); // cancel part of the "in front of the chest" pose
                 Rot(_foreR, U, -Side(_foreR) * 120f * up * e);
             }
+            // head tilted towards the side opposite to the shoulder the hand goes to (right hand -> head to the left)
+            float away = -Side(_armR);
+            Rot(_neck, F, -away * 10f * up * e);
+            Rot(_head, F, -away * 22f * up * e);
         }
 
-        // one arm rolling in front of the chest: elbow bent, the hand draws a circle (the other arm is opposite)
+        // one arm rolling in front of the belly: elbows in, forearms crossing, the hand draws a circle that goes
+        // DOWN at the front (forward -> down -> back -> up). The other arm is half a turn behind, so the hands
+        // roll around each other.
         private void ArmRoll(Transform arm, Transform fore, float angle, float amount, float e)
         {
             if (arm == null) return;
-            Rot(arm, R, -(50f + 12f * Mathf.Sin(angle) * amount) * e);   // upper arm forward
-            Out(arm, (12f + 8f * Mathf.Cos(angle) * amount) * e);
-            Rot(arm, U, -Side(arm) * 25f * e);                          // elbows a little inwards
-            Rot(fore, R, -(75f + 28f * Mathf.Cos(angle) * amount) * e);  // elbow bent, hand going round
-            Rot(fore, U, -Side(fore) * 18f * Mathf.Sin(angle) * amount * e);
+            float c = Mathf.Cos(angle) * amount, sn = Mathf.Sin(angle) * amount;
+            Rot(arm, R, -(28f + 12f * c) * e);              // elbow forward at the front of the circle
+            Out(arm, 6f * e);
+            Rot(arm, U, -Side(arm) * 35f * e);              // elbows in: the hands meet in front of the belly
+            Rot(fore, R, -(65f - 30f * sn) * e);            // hand lower when sin > 0: down at the front
+            Rot(fore, U, -Side(fore) * 15f * e);            // forearms crossing a little
         }
 
         // Kuduro (Angola): fast stomps one leg after the other, stiff arms pumping out to the sides, chest pops
@@ -330,7 +338,7 @@ namespace LastLight
             Rot(_head, U, -10f * s * e);
 
             // 4-beat phrase: right arm "throws" forward then up, then the left arm
-            float phrase = Mathf.Repeat(beat, 4f);
+            float phrase = Mathf.Repeat(beat, 2f);
             float right = phrase < 2f ? Mathf.Sin(phrase / 2f * Mathf.PI) : 0f;
             float left = phrase >= 2f ? Mathf.Sin((phrase - 2f) / 2f * Mathf.PI) : 0f;
             Rot(_armR, R, -(20f + 100f * right) * e);
