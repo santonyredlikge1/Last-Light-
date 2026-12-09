@@ -534,8 +534,7 @@ namespace LastLight.EditorTools
             {
                 // one state per clip, named after the clip ("...|run1" -> "run1"): XenoAnimator picks them by name
                 string ctrlPath = $"{OutFolder}/Generated/{spec.Folder}_Auto.controller";
-                AssetDatabase.DeleteAsset(ctrlPath);
-                var ctrl = AnimatorController.CreateAnimatorControllerAtPath(ctrlPath);
+                var ctrl = ReuseController(ctrlPath);
                 var sm = ctrl.layers[0].stateMachine;
                 foreach (var c in clips)
                 {
@@ -558,9 +557,9 @@ namespace LastLight.EditorTools
             else if (clips.Length > 0)
             {
                 string ctrlPath = $"{OutFolder}/Generated/{spec.Folder}_Auto.controller";
-                AssetDatabase.DeleteAsset(ctrlPath);
-                var ctrl = AnimatorController.CreateAnimatorControllerAtPathWithClip(ctrlPath, clips[0]);
-                for (int i = 1; i < clips.Length; i++) ctrl.AddMotion(clips[i]);
+                var ctrl = ReuseController(ctrlPath);
+                for (int i = 0; i < clips.Length; i++) ctrl.AddMotion(clips[i]);
+                EditorUtility.SetDirty(ctrl);
                 var animator = model.GetComponent<Animator>();
                 if (animator == null) animator = model.AddComponent<Animator>();
                 animator.runtimeAnimatorController = ctrl;
@@ -666,6 +665,18 @@ namespace LastLight.EditorTools
             }
         }
 
+        /// <summary>Same controller asset (same GUID) emptied, or a new one: re-creating it would break older scenes.</summary>
+        private static AnimatorController ReuseController(string path)
+        {
+            var ctrl = AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
+            if (ctrl == null) return AnimatorController.CreateAnimatorControllerAtPath(path);
+            var sm = ctrl.layers[0].stateMachine;
+            foreach (var st in sm.states.ToArray()) sm.RemoveState(st.state);
+            sm.defaultState = null;
+            EditorUtility.SetDirty(ctrl);
+            return ctrl;
+        }
+
         /// <summary>The texture whose name matches the material name, else the only / first one.</summary>
         private static string Pick(List<string> paths, string materialName)
         {
@@ -683,8 +694,18 @@ namespace LastLight.EditorTools
         {
             string safe = new string(key.Where(char.IsLetterOrDigit).ToArray());
             string path = $"{OutFolder}/Generated/{spec.Folder}_{safe}.mat";
-            AssetDatabase.DeleteAsset(path);
-            var mat = new Material(shader);
+            // keep the same asset (same GUID) when it already exists: deleting / re-creating it would break every
+            // scene and prefab built before (floors, test scenes, dancers) -> pink monsters
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            bool isNew = mat == null;
+            if (isNew) mat = new Material(shader);
+            else
+            {
+                mat.shader = shader;
+                mat.shaderKeywords = new string[0];
+                mat.SetTexture("_BaseMap", null);
+                mat.SetTexture("_BumpMap", null);
+            }
 
             Color color = basePath != null ? Color.white : spec.SkinColor;
             color.a = 1f;
@@ -713,7 +734,8 @@ namespace LastLight.EditorTools
             mat.SetColor("_EmissionColor", Color.black);
             mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
 
-            AssetDatabase.CreateAsset(mat, path);
+            if (isNew) AssetDatabase.CreateAsset(mat, path);
+            else EditorUtility.SetDirty(mat);
             Debug.Log($"[Monstres] {spec.Name} : matériau {key} -> couleur={(baseTex != null ? baseTex.name : "aucune (couleur unie)")}, " +
                       $"normal={(normal != null ? normal.name : "aucune")}");
             return mat;
