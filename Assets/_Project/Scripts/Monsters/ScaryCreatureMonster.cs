@@ -33,7 +33,7 @@ namespace LastLight
         [Tooltip("Délai minimum entre deux cris de poursuite (secondes).")]
         [SerializeField] private float chaseCryEvery = 9f;
 
-        public override string Hint => "Switch on the radio near the stairs: the creature will go to it. Find the relics before the radio dies.";
+        public override string Hint => "Find the radio and switch it on: the creature will go to it. Find the relics before the radio dies.";
 
         public override void ApplyDefaults()
         {

@@ -53,6 +53,9 @@ namespace LastLight
         [Tooltip("When the player arrives on the floor, the monster appears this far from him (walking distance), on the way to its own place. 0 = stays where it was placed.")]
         [SerializeField] protected float appearDistance = 7f;
 
+        [Tooltip("Seconds the monster stays still when the scene starts (e.g. basement: 15 s while the arrival message is shown). 0 = moves at once.")]
+        [SerializeField] protected float startRest = 0f;
+
         [Header("Test")]
         [SerializeField] protected bool showDebug = true;
 
@@ -120,6 +123,8 @@ namespace LastLight
             agent.acceleration = 20f;
             agent.autoBraking = true;
             agent.stoppingDistance = 0.3f;
+            // IF a start rest is set THEN the monster waits that long before hunting, ELSE it moves at once
+            if (startRest > 0f) restUntil = Time.time + startRest;
             // the monster now always starts at its own place (farthest room / far corner), also after a restart:
             // it is no longer moved next to the arriving player (appearDistance is not used any more)
             StartCoroutine(ShowHintLater());

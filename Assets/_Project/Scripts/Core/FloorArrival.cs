@@ -16,6 +16,12 @@ namespace LastLight
     {
         [Tooltip("Parent of the spawn points (Spawn_FromBelow, Spawn_FromAbove...).")]
         [SerializeField] private Transform spawns;
+        [Tooltip("Checked: the player arrives with his back to the stairs, looking into the room (e.g. basement). " +
+                 "Unchecked: he arrives facing the stairs he has just taken.")]
+        [SerializeField] private bool backToStairs;
+
+        /// <summary>True during the first frames of a floor reloaded after the player was caught.</summary>
+        public static bool JustRestarted => s_justRestarted;
 
         private static Vector3 s_startPos;
         private static Vector3 s_startForward = Vector3.forward;
@@ -145,10 +151,11 @@ namespace LastLight
         /// <summary>
         /// The player arrives (or comes back after being caught) facing the stairs he has just taken, with the room
         /// around: the spawn points look away from the stairs, so the player looks the other way.
+        /// IF backToStairs is checked THEN he looks the way the spawn point looks (back to the stairs), ELSE the other way.
         /// </summary>
-        private static Vector3 FacingStairs(Transform spawn)
+        private Vector3 FacingStairs(Transform spawn)
         {
-            Vector3 f = -spawn.forward; f.y = 0f;
+            Vector3 f = backToStairs ? spawn.forward : -spawn.forward; f.y = 0f;
             return f.sqrMagnitude > 0.001f ? f.normalized : Vector3.forward;
         }
 
