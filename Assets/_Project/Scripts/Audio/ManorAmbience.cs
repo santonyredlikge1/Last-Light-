@@ -16,7 +16,7 @@ namespace LastLight
     public class ManorAmbience : MonoBehaviour
     {
         [Header("Volumes (low: atmosphere only)")]
-        [Range(0f, 1f)] public float rainVolume = 0.2f;
+        [Range(0f, 1f)] public float rainVolume = 0f;   // 0 = no rain (and no thunder)
         [Range(0f, 1f)] public float thunderVolume = 0.3f;
         [Range(0f, 1f)] public float cricketVolume = 0.12f;
         [Range(0f, 1f)] public float creakVolume = 0.18f;
@@ -75,7 +75,8 @@ namespace LastLight
 
             _house = FindHouseBounds();
             for (int i = 0; i < 6; i++) _pool.Add(MakeSource("One shot " + (i + 1), 1f, 14f));
-            if (_rain != null) BuildRain();
+            // no rain inside the manor any more (its hiss came and went at random): only creaks, crickets, impacts
+            if (_rain != null && rainVolume > 0f) BuildRain();
 
             float now = Time.time;
             _rainTarget = Random.value < 0.6f ? 1f : 0f; // often raining when arriving
@@ -116,7 +117,7 @@ namespace LastLight
             float rv = rainVolume * _rainLevel * (_underground ? 0.35f : 1f);
             foreach (var s in _rainSources) s.volume = rv;
 
-            if (_thunder != null && _rainLevel > 0.7f && now >= _nextThunder)
+            if (_thunder != null && rainVolume > 0f && _rainLevel > 0.7f && now >= _nextThunder)
             {
                 _nextThunder = now + Random.Range(35f, 90f);
                 Vector3 far = _house.center + Random.onUnitSphere.Flat().normalized * (_house.extents.magnitude + 15f) + Vector3.up * 10f;
