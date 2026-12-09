@@ -422,9 +422,10 @@ namespace LastLight
             }
             else
             {
-                // no battery lost: the player wakes up back where he started this floor
-                FloorArrival.SendPlayerBack();
-                GameHUD.Flash("Caught! Back to the start", new Color(1f, 0.25f, 0.2f), 3.5f);
+                // no battery lost: the floor starts again (scene reloaded: monsters back to their places)
+                sounds.StopScreamer();
+                FloorArrival.RestartFloor();
+                yield break;
             }
             if (!string.IsNullOrEmpty(Hint) && (lamp == null || lamp.SecondsLeft > 0f)) Messages.Show(Hint);
             transform.SetPositionAndRotation(spawnPos, spawnRot);
