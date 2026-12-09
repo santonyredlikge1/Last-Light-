@@ -161,6 +161,49 @@ namespace LastLight.EditorTools
             EditorUtility.DisplayDialog("Xénomorphe", msg, "OK");
         }
 
+        /// <summary>
+        /// Adds the painting (with its quiz) only on the floors that have none, without touching anything else
+        /// (monsters, radio, NavMesh and objects moved by hand stay as they are).
+        /// </summary>
+        [MenuItem("Last Light/Intégration/Placer les tableaux manquants")]
+        public static void PlaceMissingPaintings()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            var report = new StringBuilder();
+            PreparePaintingTextures(report);
+            foreach (var floor in Floors)
+            {
+                var scene = EditorSceneManager.OpenScene(ScenesDir + floor.Scene + ".unity", OpenSceneMode.Single);
+                var root = scene.GetRootGameObjects().FirstOrDefault(g => g.name == RootName);
+                if (root == null) { report.AppendLine($"ÉCHEC {floor.Scene} : pas de {RootName} (lancer d'abord « Placer monstres, radio et tableaux »)."); continue; }
+                if (root.GetComponentInChildren<PaintingQuiz>(true) != null) { report.AppendLine($"{floor.Scene} : tableau déjà présent."); continue; }
+                var baked = root.GetComponent<BakedNavMesh>();
+                var spawn = FindInScene(scene, floor.Spawn) ?? FindInScene(scene, "Spawn_FromBelow") ?? FindInScene(scene, "Spawn_FromAbove");
+                if (baked == null || baked.Data == null || spawn == null) { report.AppendLine($"ÉCHEC {floor.Scene} : NavMesh ou point d'arrivée introuvable."); continue; }
+                var instance = NavMesh.AddNavMeshData(baked.Data);
+                try
+                {
+                    if (!NavMesh.SamplePosition(spawn.position, out var start, 2f, NavMesh.AllAreas)) { report.AppendLine($"ÉCHEC {floor.Scene} : pas de NavMesh au point d'arrivée."); continue; }
+                    var points = ReachablePoints(baked.Data.sourceBounds, start.position);
+                    if (points.Count == 0) { report.AppendLine($"ÉCHEC {floor.Scene} : aucun point accessible."); continue; }
+                    float max = points.Max(p => p.Length);
+                    var painting = Paintings[floor.Painting];
+                    if (FindWall(points, max, out var wallPoint, out var normal, out var standPoint))
+                    {
+                        var go = BuildPainting(painting, wallPoint, normal, FloorY(standPoint), root.transform);
+                        report.AppendLine($"OK {floor.Scene} : tableau « {painting.Title} » à {go.transform.position:F1}.");
+                        EditorSceneManager.MarkSceneDirty(scene);
+                        EditorSceneManager.SaveScene(scene);
+                    }
+                    else report.AppendLine($"ÉCHEC {floor.Scene} : aucun mur libre trouvé pour « {painting.Title} ».");
+                }
+                finally { instance.Remove(); }
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Intégration]\n" + report);
+            EditorUtility.DisplayDialog("Tableaux", report.ToString(), "OK");
+        }
+
         // ---------------- one floor ----------------
 
         private static void BuildFloor(Floor floor, StringBuilder report)
@@ -330,8 +373,12 @@ namespace LastLight.EditorTools
         {
             wallPoint = normal = standPoint = Vector3.zero;
             float target = 0.35f * max;
+            // first on the way (15-65 % of the longest walk), then anywhere if no wall fits there
             var ordered = points.Where(p => p.Length >= Mathf.Max(3f, 0.15f * max) && p.Length <= 0.65f * max)
-                .OrderBy(p => Mathf.Abs(p.Length - target)).ToList();
+                .OrderBy(p => Mathf.Abs(p.Length - target))
+                .Concat(points.Where(p => p.Length >= 2f && (p.Length < Mathf.Max(3f, 0.15f * max) || p.Length > 0.65f * max))
+                    .OrderBy(p => Mathf.Abs(p.Length - target)))
+                .ToList();
             foreach (var p in ordered)
             {
                 Vector3 eye = p.Pos + Vector3.up * 1.55f;
