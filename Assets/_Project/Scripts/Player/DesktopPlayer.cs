@@ -10,7 +10,8 @@ namespace LastLight
     /// <summary>
     /// Joueur simple clavier/souris (sans casque) : déplacement ZQSD/WASD (touches physiques), souris pour regarder,
     /// Maj pour courir, Espace pour sauter, Échap pour libérer la souris (clic pour la reprendre).
-    /// E ou clic gauche : ouvrir/fermer la porte visée (Door), prendre une clé (KeyItem), ou ramasser/lâcher l'objet visé (XRGrabInteractable).
+    /// F : allumer / éteindre la lampe tenue.
+    /// E ou clic gauche : utiliser un objet (IDesktopInteractable), ouvrir/fermer la porte visée (Door), prendre une clé (KeyItem), ou ramasser/lâcher l'objet visé (XRGrabInteractable).
     /// Pendant une cinématique (PlayerLock : démon, mort), le joueur ne bouge plus et la caméra regarde le démon.
     /// Si un casque VR est actif, ce joueur se désactive et laisse la place au XR Origin ; sinon c'est l'inverse.
     /// </summary>
@@ -38,9 +39,12 @@ namespace LastLight
         private float verticalVelocity;
         private Rigidbody held;
         private Transform heldParent;
+        private RigidbodyInterpolation heldInterpolation;
         private bool locked;
         private Transform lockFocus;
         private string aimHint;
+
+        public bool isRunning() => controller.velocity.magnitude == runSpeed;
 
         private void Awake()
         {
@@ -64,7 +68,7 @@ namespace LastLight
         {
             locked = isLocked;
             lockFocus = focus;
-            if (isLocked && held != null) Drop();
+            // the held object (flashlight...) stays in the hand during cutscenes / monster attacks
         }
 
         private IEnumerator Start()
@@ -155,6 +159,9 @@ namespace LastLight
             aimHint = AimHint();
             bool click = mouse.leftButton.wasPressedThisFrame && !clickToLock && Cursor.lockState == CursorLockMode.Locked;
             if (kb.eKey.wasPressedThisFrame || click) Interact();
+
+            // F : allumer / éteindre la lampe tenue (en VR : gâchette)
+            if (kb.fKey.wasPressedThisFrame && held != null && held.TryGetComponent(out Flashlight lamp)) lamp.Toggle();
         }
 
         private void LookAtFocus()
@@ -173,9 +180,11 @@ namespace LastLight
         // texte sous le viseur : ce que E / clic va faire sur l'objet visé
         private string AimHint()
         {
-            if (held != null) return "E : lâcher";
+            if (held != null) return held.GetComponent<Flashlight>() != null ? "F : allumer/éteindre   E : lâcher" : "E : lâcher";
             if (cameraTransform == null) return null;
             if (!Physics.Raycast(cameraTransform.position, cameraTransform.forward, out var hit, interactDistance, ~0, QueryTriggerInteraction.Ignore)) return null;
+            var usable = hit.collider.GetComponentInParent<IDesktopInteractable>();
+            if (usable != null) return usable.DesktopHint;
             var door = hit.collider.GetComponentInParent<Door>();
             if (door != null) return door.IsLocked ? "E : verrouillée" : door.IsOpen ? "E : fermer" : "E : ouvrir";
             var openable = hit.collider.GetComponentInParent<Openable>();
@@ -194,6 +203,9 @@ namespace LastLight
             if (RadioInteractive.EssayerInteraction(cameraTransform)) return; // fenêtre d'aide affichée = E agit sur la radio
             if (!Physics.Raycast(cameraTransform.position, cameraTransform.forward, out var hit, interactDistance, ~0, QueryTriggerInteraction.Ignore)) return;
 
+            var usable = hit.collider.GetComponentInParent<IDesktopInteractable>();
+            if (usable != null) { usable.DesktopInteract(); return; }
+
             var door = hit.collider.GetComponentInParent<Door>();
             if (door != null) { door.Toggle(transform.position); return; }
             var openable = hit.collider.GetComponentInParent<Openable>();
@@ -209,10 +221,12 @@ namespace LastLight
             if (grab != null && grab.TryGetComponent(out Rigidbody rb)) PickUp(rb);
         }
 
-        /// <summary>Holds an object directly (e.g. the flashlight when arriving on a new floor).</summary>
+        /// <summary>Puts an object in the hand (e.g. the flashlight at the start of a test scene).</summary>
         public void Hold(Rigidbody rb)
         {
-            if (rb != null && held == null) PickUp(rb);
+            if (rb == null || held == rb) return;
+            if (held != null) Drop();
+            PickUp(rb);
         }
 
         private void PickUp(Rigidbody rb)
@@ -223,9 +237,20 @@ namespace LastLight
             held = rb;
             heldParent = rb.transform.parent;
             rb.isKinematic = true;
+            // the interpolation would put the object back at its last physics position every frame:
+            // it would stay where it was picked up instead of following the camera
+            heldInterpolation = rb.interpolation;
+            rb.interpolation = RigidbodyInterpolation.None;
             SetCollidersEnabled(rb, false); // sinon l'objet tenu bloque le CharacterController
             rb.transform.SetParent(cameraTransform, true);
             rb.transform.localPosition = new Vector3(0.25f, -0.25f, holdDistance);
+            // une lampe tenue éclaire droit devant (là où on regarde)
+            var beam = rb.GetComponentInChildren<Light>(true);
+            if (beam != null && rb.GetComponent<Flashlight>() != null)
+            {
+                Quaternion beamLocal = Quaternion.Inverse(rb.transform.rotation) * beam.transform.rotation;
+                rb.transform.rotation = cameraTransform.rotation * Quaternion.Inverse(beamLocal);
+            }
         }
 
         private void Drop()
@@ -233,6 +258,7 @@ namespace LastLight
             held.transform.SetParent(heldParent, true);
             SetCollidersEnabled(held, true);
             held.isKinematic = false;
+            held.interpolation = heldInterpolation;
             held.linearVelocity = cameraTransform.forward * 1.5f; // petit lancer vers l'avant
             held = null;
         }
@@ -248,7 +274,7 @@ namespace LastLight
             if (Cursor.lockState != CursorLockMode.Locked) return;
             GUI.Label(new Rect(Screen.width / 2f - 4f, Screen.height / 2f - 10f, 20f, 20f), held != null ? "o" : "+");
             if (!string.IsNullOrEmpty(aimHint))
-                GUI.Label(new Rect(Screen.width / 2f - 60f, Screen.height / 2f + 12f, 200f, 24f), aimHint);
+                GUI.Label(new Rect(Screen.width / 2f - 60f, Screen.height / 2f + 12f, 420f, 24f), aimHint);
         }
 
         private static void LockCursor(bool locked)
