@@ -387,7 +387,22 @@ namespace LastLight.EditorTools
 
         // ---------------- monster ----------------
 
-        private static void BuildMonster(Spec spec, Vector3 position)
+        /// <summary>
+        /// Builds a monster (model, sounds, brain, animation) in the open scene: used by the floor integration
+        /// (FloorIntegrationBuilder). folder = Spider, Gollum, Xenomorph or Shadow.
+        /// </summary>
+        public static GameObject BuildMonsterFor(string folder, Vector3 position, Quaternion rotation)
+        {
+            EnsureFolder(OutFolder);
+            EnsureFolder(OutFolder + "/Generated");
+            var spec = Specs.FirstOrDefault(s => s.Folder == folder);
+            if (spec == null) { Debug.LogError("[Intégration] Monstre inconnu : " + folder); return null; }
+            var go = BuildMonster(spec, position);
+            go.transform.rotation = rotation;
+            return go;
+        }
+
+        private static GameObject BuildMonster(Spec spec, Vector3 position)
         {
             var root = new GameObject("Monstre_" + spec.Name);
             root.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, 180f, 0f));
@@ -425,7 +440,7 @@ namespace LastLight.EditorTools
             if (model != null) gso.FindProperty("amount").floatValue = spec.GaitAmountWithModel;
             gso.ApplyModifiedPropertiesWithoutUndo();
 
-            if (model == null) return; // placeholder: no bones
+            if (model == null) return root; // placeholder: no bones
 
             // bone animation on top of the model's own clip
             if (spec.Bones == BoneAnim.SpiderLegs) Set(root.AddComponent<SpiderLegs>(), "modelRoot", model);
@@ -449,6 +464,7 @@ namespace LastLight.EditorTools
             var head = RigUtil.FindHead(model);
             if (head != null) Set(brain, "face", head);
             else Debug.Log($"[Monstres] {spec.Name} : pas d'os de tête trouvé, le screamer utilise un point par défaut.");
+            return root;
         }
 
         /// <summary>

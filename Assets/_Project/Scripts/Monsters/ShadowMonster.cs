@@ -31,7 +31,7 @@ namespace LastLight
             viewDistance = 100f;
             viewAngle = 360f;
             eyeHeight = 2f;
-            cellsDrained = 1;
+            cellsDrained = 2;
             faceDistance = 0.35f; // face very close to the screen
             screamerDuration = 2.4f;
         }

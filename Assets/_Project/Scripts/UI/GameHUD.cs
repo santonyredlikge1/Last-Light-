@@ -41,7 +41,8 @@ namespace LastLight
         [SerializeField] private float mapPixels = 250f;
 
         private static GameHUD s_instance;
-        private TMP_Text _relics, _battery, _objective;
+        private TMP_Text _relics, _battery, _objective, _flash;
+        private float _flashUntil = -1f, _flashSeconds = 1f;
         private float _objectiveUntil = -1f;
         private Flashlight _lamp;
         private bool _lampWasPicked;
@@ -57,6 +58,16 @@ namespace LastLight
             if (s_instance == null || s_instance._objective == null) return;
             s_instance._objective.text = text ?? "";
             s_instance._objectiveUntil = seconds > 0f ? Time.time + seconds : -1f;
+        }
+
+        /// <summary>Big short message in the middle of the view (e.g. "-2 batterie" after a screamer, "+1 batterie").</summary>
+        public static void Flash(string text, Color color, float seconds = 2.5f)
+        {
+            if (s_instance == null || s_instance._flash == null) { Messages.Show(text); return; }
+            s_instance._flash.text = text;
+            s_instance._flash.color = color;
+            s_instance._flashUntil = Time.time + seconds;
+            s_instance._flashSeconds = seconds;
         }
 
         /// <summary>Hides the whole HUD (victory / death screens).</summary>
@@ -108,6 +119,7 @@ namespace LastLight
         {
             if (_objective == null) return;
             UpdateMap();
+            UpdateFlash();
 
             // IF the demon is talking THEN no objective text over its subtitles
             if (_demon == null) _demon = FindFirstObjectByType<DemonIntro>();
@@ -144,6 +156,18 @@ namespace LastLight
             else _battery.color = new Color(1f, 0.92f, 0.75f);
         }
 
+        private void UpdateFlash()
+        {
+            if (_flash == null || _flash.text.Length == 0) return;
+            float left = _flashUntil - Time.time;
+            // IF the time is over THEN clear the text, ELSE fade out during the last second
+            if (left <= 0f) { _flash.text = ""; return; }
+            var c = _flash.color;
+            c.a = Mathf.Clamp01(left);
+            _flash.color = c;
+            _flash.rectTransform.localScale = Vector3.one * (1f + 0.25f * Mathf.Clamp01((left - _flashSeconds + 0.25f) / 0.25f));
+        }
+
         private void Build(Transform cam)
         {
             var go = new GameObject("HUD (runtime)");
@@ -163,6 +187,10 @@ namespace LastLight
             if (showBattery) _battery = MakeText(go.transform, "Battery", new Vector2(560f, 540f), TextAlignmentOptions.Right, 38f);
             _objective = MakeText(go.transform, "Objective", new Vector2(0f, -330f), TextAlignmentOptions.Center, 38f);
             _objective.rectTransform.sizeDelta = new Vector2(700f, 140f);
+            _flash = MakeText(go.transform, "Flash", new Vector2(0f, 160f), TextAlignmentOptions.Center, 72f);
+            _flash.rectTransform.sizeDelta = new Vector2(900f, 120f);
+            _flash.fontStyle = FontStyles.Bold;
+            _flash.text = "";
         }
 
         /// IF the active camera has no working AudioListener THEN add one, ELSE keep it (no listener = no sound at all).

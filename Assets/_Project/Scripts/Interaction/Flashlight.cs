@@ -182,7 +182,7 @@ namespace LastLight
         public void SetBattery(float seconds, bool on)
         {
             MarkPickedUp();
-            _battery = Mathf.Clamp(seconds, 0f, batterySeconds);
+            _battery = Mathf.Max(0f, seconds); // may be above full: bonus cells (painting quiz)
             if (spotLight != null) spotLight.enabled = on && _battery > 0f;
         }
 
@@ -207,6 +207,14 @@ namespace LastLight
                 spotLight.enabled = false;
                 if (deadSound != null) deadSound.Play();
             }
+        }
+
+        /// <summary>
+        /// Adds "cells" notches of battery out of "totalCells" (painting quiz bonus). Can go above a full battery.
+        /// </summary>
+        public void AddCells(int cells, int totalCells = 4)
+        {
+            _battery += batterySeconds * cells / Mathf.Max(1, totalCells);
         }
 
         /// <summary>Call from a battery pickup (UnityEvent) to recharge.</summary>

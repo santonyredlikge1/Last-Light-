@@ -25,6 +25,10 @@ namespace LastLight
         private LureObject lure;
         private float shriekUntil;
         private float rageUntil;
+        private bool phase2;
+
+        /// <summary>Phase 2: the radio has no battery left, it hunts for good at full speed (not changed by the test menu).</summary>
+        public bool InPhase2 => phase2;
         private float nextChaseCry;
         [Tooltip("Délai minimum entre deux cris de poursuite (secondes).")]
         [SerializeField] private float chaseCryEvery = 9f;
@@ -36,7 +40,7 @@ namespace LastLight
             viewDistance = 30f;
             viewAngle = 360f;
             eyeHeight = 1.9f;
-            cellsDrained = 1;
+            cellsDrained = 3;
             screamerDuration = 2.5f; // the whole screech
             faceDistance = 0.8f;     // a bit further back: its long head fits in the view
         }
@@ -55,6 +59,7 @@ namespace LastLight
 
         private void OnLureStarted(LureObject l)
         {
+            if (phase2) return;
             lure = l;
             mode = Mode.GoToLure;
         }
@@ -63,6 +68,8 @@ namespace LastLight
         {
             if (l != lure) return;
             lure = null;
+            // IF the radio's battery is over for good THEN phase 2 after the shriek, ELSE a short rage only
+            if (l.Spent) phase2 = true;
             mode = Mode.Shriek;
             shriekUntil = Time.time + shriekPause;
             sounds.PlaySpecial(); // cri strident
@@ -101,13 +108,15 @@ namespace LastLight
                     state = "CRI STRIDENT";
                     Stop();
                     FacePlayer(240f);
-                    if (Time.time >= shriekUntil) { mode = Mode.Hunt; rageUntil = Time.time + rageDuration; }
+                    if (Time.time >= shriekUntil) { mode = Mode.Hunt; rageUntil = phase2 ? float.MaxValue : Time.time + rageDuration; }
                     break;
 
                 default:
                     bool rage = Time.time < rageUntil;
-                    state = rage ? "POURSUITE (furieux)" : "poursuit";
-                    MoveTo(PlayerFeet, rage ? rageSpeed : chaseSpeed);
+                    state = phase2 ? "PHASE 2 (furieux)" : rage ? "POURSUITE (furieux)" : "poursuit";
+                    // phase 2 ignores the test menu speed setting
+                    if (phase2) MoveToUnscaled(PlayerFeet, rageSpeed);
+                    else MoveTo(PlayerFeet, rage ? rageSpeed : chaseSpeed);
                     // chase cry when it sees its prey (not more often than every few seconds)
                     if (Time.time >= nextChaseCry && CanSeePlayer())
                     {

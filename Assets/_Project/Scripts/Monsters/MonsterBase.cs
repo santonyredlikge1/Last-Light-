@@ -113,6 +113,13 @@ namespace LastLight
         protected virtual void Update()
         {
             if (catching || !agent.enabled || !agent.isOnNavMesh) return;
+            // IF the player is answering a painting quiz THEN the monsters wait, ELSE they act normally
+            if (PaintingQuiz.IsOpen)
+            {
+                Stop();
+                state = "attend (quiz)";
+                return;
+            }
             if (Time.time < restUntil)
             {
                 Stop();
@@ -157,7 +164,11 @@ namespace LastLight
 
         // ---------- movement helpers ----------
 
-        protected void MoveTo(Vector3 target, float speed)
+        /// <summary>Walk / run to a point. The speed is multiplied by the test menu setting (MonsterSpeed).</summary>
+        protected void MoveTo(Vector3 target, float speed) => MoveToUnscaled(target, speed * MonsterSpeed.For(this));
+
+        /// <summary>Same as MoveTo but ignores the test menu speed setting (e.g. Xenomorph phase 2).</summary>
+        protected void MoveToUnscaled(Vector3 target, float speed)
         {
             if (!agent.isOnNavMesh) return;
             agent.isStopped = false;
@@ -361,7 +372,11 @@ namespace LastLight
             yield return ScreenFader.Instance.FadeOut(0.08f);
             sounds.StopScreamer();
             var lamp = PlayerTracker.Lamp;
-            if (lamp != null) lamp.DrainCells(cellsDrained);
+            if (lamp != null && !lamp.InfiniteBattery)
+            {
+                lamp.DrainCells(cellsDrained);
+                GameHUD.Flash($"-{cellsDrained} batterie", new Color(1f, 0.25f, 0.2f), 3.5f);
+            }
             transform.SetPositionAndRotation(spawnPos, spawnRot);
             agent.enabled = true;
             agent.Warp(spawnPos);
