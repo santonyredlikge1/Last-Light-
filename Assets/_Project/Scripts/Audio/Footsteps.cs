@@ -29,10 +29,12 @@ namespace LastLight
         [Range(0f, 1f)] [SerializeField] private float echoWet = 0.25f;
         [SerializeField] private AudioReverbPreset reverb = AudioReverbPreset.Room;
 
-        [Header("Outside (village): grass steps, dry and quieter")]
-        [Tooltip("Scenes played outside: the steps are on grass (clips in Resources/Footsteps/Grass), no echo.")]
+        [Header("Outside (village): grass or concrete steps, dry and soft")]
+        [Tooltip("Scenes played outside: steps on grass (Resources/Footsteps/Grass) or on hard ground (Resources/Footsteps/Concrete), no echo.")]
         [SerializeField] private string[] outdoorScenes = { "VillageAbandonne" };
         [Range(0f, 1f)] [SerializeField] private float outdoorVolume = 0.3f;
+        [Tooltip("Outside the volume is never louder than this (the old value 0.3 saturated with the old grass clips).")]
+        [Range(0f, 1f)] [SerializeField] private float outdoorMaxVolume = 0.18f;
 
         /// <summary>Walking slowly (quieter, shorter steps). Set by the player controller.</summary>
         public bool Sneaking { get; set; }
@@ -42,6 +44,12 @@ namespace LastLight
         private int _lastClip = -1;
         private AudioSource[] _voices;
         private int _voice;
+        private bool _outdoor;
+        private AudioClip[] _grass, _concrete;
+        private readonly System.Collections.Generic.List<Renderer> _paved = new System.Collections.Generic.List<Renderer>();
+
+        /// <summary>True when the player is outside (village).</summary>
+        public bool Outdoor => _outdoor;
 
         private void Awake()
         {
@@ -51,11 +59,16 @@ namespace LastLight
             string scene = gameObject.scene.name;
             if (System.Array.IndexOf(outdoorScenes, scene) >= 0)
             {
-                var grass = Resources.LoadAll<AudioClip>("Footsteps/Grass");
-                if (grass.Length > 0) steps = grass;
+                _outdoor = true;
+                _grass = Resources.LoadAll<AudioClip>("Footsteps/Grass");
+                _concrete = Resources.LoadAll<AudioClip>("Footsteps/Concrete");
+                if (_grass.Length > 0) steps = _grass;
                 runtimeEcho = false;
-                volume = outdoorVolume;
-                sneakVolume = Mathf.Min(sneakVolume, outdoorVolume * 0.5f);
+                volume = Mathf.Min(outdoorVolume, outdoorMaxVolume);
+                sneakVolume = Mathf.Min(sneakVolume, volume * 0.5f);
+                // paved places without a collider of their own (the cobbles of the square lie on the grass ground)
+                foreach (var r in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+                    if ((IsHardName(r.name) || (r.sharedMaterial != null && IsHardName(r.sharedMaterial.name))) && r.bounds.size.y < 0.5f) _paved.Add(r);
             }
             BuildVoices();
         }
@@ -104,16 +117,70 @@ namespace LastLight
             if (_distance < needed) return;
             _distance = 0f;
 
+            PlayStep(Sneaking ? sneakVolume : volume, 1f);
+        }
+
+        /// <summary>One step sound on the ground under the player (also used for the landing of a jump outside).</summary>
+        public void PlayStep(float vol, float pitch)
+        {
+            if (_voices == null) return;
+            var clips = steps;
+            // IF outside THEN grass clips on grass, ELSE concrete clips on hard ground (cobbles, houses, stairs, rocks)
+            if (_outdoor && tracked != null)
+            {
+                bool hard = OnHardGround(tracked.position);
+                var set = hard ? _concrete : _grass;
+                if (set != null && set.Length > 0) clips = set;
+            }
+            if (clips == null || clips.Length == 0) return;
             // Random clip, never the same twice in a row, on the next voice.
-            int i = Random.Range(0, steps.Length);
-            if (steps.Length > 1 && i == _lastClip) i = (i + 1) % steps.Length;
+            int i = Random.Range(0, clips.Length);
+            if (clips.Length > 1 && i == _lastClip) i = (i + 1) % clips.Length;
             _lastClip = i;
             var voice = _voices[_voice];
             _voice = (_voice + 1) % _voices.Length;
-            voice.pitch = 1f + Random.Range(-pitchVariation, pitchVariation);
-            voice.volume = Sneaking ? sneakVolume : volume;
-            voice.clip = steps[i];
+            voice.pitch = pitch + Random.Range(-pitchVariation, pitchVariation);
+            voice.volume = vol;
+            voice.clip = clips[i];
             voice.Play();
+        }
+
+        /// <summary>Volume of a normal step (outside: the soft outdoor volume).</summary>
+        public float StepVolume => volume;
+
+        private bool OnHardGround(Vector3 p)
+        {
+            // the ground under the feet: the big moss ground = grass, any other solid thing (house floor, stairs, rock...) = hard
+            var hits = Physics.RaycastAll(p + Vector3.up * 0.2f, Vector3.down, 4f, ~0, QueryTriggerInteraction.Ignore);
+            RaycastHit best = default; float bestD = float.MaxValue;
+            foreach (var h in hits)
+            {
+                if (h.collider is CharacterController || h.collider.attachedRigidbody != null) continue;
+                if (h.distance < bestD) { bestD = h.distance; best = h; }
+            }
+            if (best.collider == null) return false;
+            string n = best.collider.name.ToLower();
+            var rend = best.collider.GetComponent<Renderer>();
+            string m = rend != null && rend.sharedMaterial != null ? rend.sharedMaterial.name.ToLower() : "";
+            bool soft = n == "sol" || n.Contains("grass") || n.Contains("bush") || m.Contains("moss") || m.Contains("grass") || m.Contains("bush");
+            if (!soft) return true;
+            // IF the point is on a paved place lying on the ground THEN hard
+            foreach (var r in _paved)
+            {
+                if (r == null) continue;
+                // IF the point is on the flat paved place (its outline seen from above, same height) THEN hard
+                // (world bounds: the meshes of the village are static-batched, their own mesh bounds are not usable)
+                Bounds wb = r.bounds;
+                if (Mathf.Abs(best.point.y - wb.center.y) > 1f) continue;
+                if (best.point.x >= wb.min.x && best.point.x <= wb.max.x && best.point.z >= wb.min.z && best.point.z <= wb.max.z) return true;
+            }
+            return false;
+        }
+
+        private static bool IsHardName(string s)
+        {
+            s = s.ToLower();
+            return s.Contains("pavage") || s.Contains("place_paves") || s.Contains("road") || s.Contains("asphalt") || s.Contains("concrete") || s.Contains("beton");
         }
 
         private static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
