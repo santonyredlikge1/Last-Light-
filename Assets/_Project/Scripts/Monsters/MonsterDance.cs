@@ -57,6 +57,9 @@ namespace LastLight
 
         private void OnEnable() => _t0 = Time.time;
 
+        /// <summary>Starts the beat count now (call it when the music starts, so the moves fall on the beat).</summary>
+        public void Restart() { _t0 = Time.time; _phase = 0f; }
+
         // ---------------- bones ----------------
 
         private List<Transform> All(params string[] keys)

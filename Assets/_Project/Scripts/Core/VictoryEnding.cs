@@ -24,6 +24,8 @@ namespace LastLight
         [SerializeField] private AudioClip bamSound;
         [SerializeField] private AudioClip victoryMusic;
         [SerializeField] private float sinisterSeconds = 6f;
+        [Tooltip("Tempo of the victory music: the monsters dance on it.")]
+        [SerializeField] private float victoryBpm = 120f;
         [Range(0f, 1f)] [SerializeField] private float musicVolume = 0.9f;
 
         [Header("Look")]
@@ -116,6 +118,7 @@ namespace LastLight
                 _audio.clip = victoryMusic;
                 _audio.loop = true;
                 _audio.Play();
+                foreach (var dance in FindObjectsByType<MonsterDance>(FindObjectsSortMode.None)) dance.Restart();
             }
 
             // 4. then a new game (the player is free to move during the party)
@@ -211,6 +214,7 @@ namespace LastLight
                 Vector3 pos = stage + right * x - look * back;
                 var d = Instantiate(dancers[i], pos, Quaternion.LookRotation(-look));
                 SetLayer(d, endingLayer);
+                foreach (var dance in d.GetComponentsInChildren<MonsterDance>()) dance.Bpm = victoryBpm;
                 foreach (var smr in d.GetComponentsInChildren<SkinnedMeshRenderer>()) smr.updateWhenOffscreen = true;
             }
         }
@@ -353,7 +357,7 @@ namespace LastLight
             t.color = color;
             t.fontStyle = FontStyles.Bold;
             t.text = text;
-            go.AddComponent<PartyTextPulse>();
+            go.AddComponent<PartyTextPulse>().Bpm = victoryBpm;
         }
 
         private static void SetLayer(GameObject go, int layer)
@@ -392,7 +396,8 @@ namespace LastLight
     /// <summary>Victory text beating with the music.</summary>
     public class PartyTextPulse : MonoBehaviour
     {
-        [SerializeField] private float bpm = 124f;
+        [SerializeField] private float bpm = 120f;
+        public float Bpm { get => bpm; set => bpm = value; }
 
         private void Update()
         {
