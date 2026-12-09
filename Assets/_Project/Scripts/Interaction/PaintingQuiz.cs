@@ -18,8 +18,8 @@ namespace LastLight
     /// </summary>
     public class PaintingQuiz : MonoBehaviour, IDesktopInteractable
     {
-        [SerializeField] private string paintingTitle = "La Joconde";
-        [SerializeField] private string painter = "Léonard de Vinci";
+        [SerializeField] private string paintingTitle = "Mona Lisa";
+        [SerializeField] private string painter = "Leonardo da Vinci";
         [SerializeField] private string country = "France";
         [TextArea(3, 8)]
         [SerializeField] private string funFact = "";
@@ -29,7 +29,7 @@ namespace LastLight
         [SerializeField] private float closeDistance = 4f;
 
         /// <summary>Countries of the project's universities: the wrong answers are taken from here.</summary>
-        public static readonly string[] Countries = { "France", "Norvège", "Allemagne", "Hongrie", "Suède", "Portugal", "Espagne", "Serbie" };
+        public static readonly string[] Countries = { "France", "Norway", "Germany", "Hungary", "Sweden", "Portugal", "Spain", "Serbia" };
 
         /// <summary>True while a quiz is on screen (the monsters wait).</summary>
         public static bool IsOpen => s_open != null;
@@ -46,7 +46,7 @@ namespace LastLight
         private bool _showingResult;
         private float _openedAt;
 
-        public string DesktopHint => s_answered.Contains(paintingTitle) ? "E : revoir le tableau" : "E : quiz (tableau)";
+        public string DesktopHint => s_answered.Contains(paintingTitle) ? "E: see the painting again" : "E: painting quiz";
 
         public void DesktopInteract() => Toggle();
 
@@ -112,7 +112,7 @@ namespace LastLight
             _choices = all.ToArray();
 
             _title.text = $"<b>{paintingTitle}</b>";
-            _body.text = "De quel pays vient ce tableau ?";
+            _body.text = "Which country does this painting come from?";
             for (int i = 0; i < _buttons.Count; i++)
             {
                 _buttons[i].gameObject.SetActive(true);
@@ -129,7 +129,7 @@ namespace LastLight
             {
                 var lamp = PlayerTracker.Lamp;
                 if (lamp != null) lamp.AddCells(bonusCells);
-                GameHUD.Flash($"+{bonusCells} batterie", new Color(0.45f, 1f, 0.5f), 3f);
+                GameHUD.Flash($"+{bonusCells} battery", new Color(0.45f, 1f, 0.5f), 3f);
             }
             ShowResult(right);
         }
@@ -139,16 +139,16 @@ namespace LastLight
         {
             _showingResult = true;
             string head;
-            if (right == true) head = $"<color=#6cff7a><b>Bonne réponse !</b></color>  +{bonusCells} batterie pour la lampe";
-            else if (right == false) head = $"<color=#ff6a5a><b>Mauvaise réponse...</b></color>  C'était : <b>{country}</b>";
-            else head = $"Pays : <b>{country}</b>";
+            if (right == true) head = $"<color=#6cff7a><b>Right answer!</b></color>  +{bonusCells} battery for the flashlight";
+            else if (right == false) head = $"<color=#ff6a5a><b>Wrong answer...</b></color>  It was: <b>{country}</b>";
+            else head = $"Country: <b>{country}</b>";
             _title.text = $"<b>{paintingTitle}</b>  —  {painter}";
             _body.text = head + "\n\n<size=80%>" + funFact + "</size>";
             for (int i = 0; i < _buttons.Count; i++)
             {
                 bool closeButton = i == 0;
                 _buttons[i].gameObject.SetActive(closeButton);
-                if (closeButton) _labels[i].text = "1.  Fermer";
+                if (closeButton) _labels[i].text = "1.  Close";
             }
         }
 

@@ -878,6 +878,7 @@ MonoBehaviour:
   followCamera: 1
   distance: 1.5
   sceneLoader: {fileID: 0}
+  restartScene: Manor_GroundFloor
   menuScene: VillageAbandonne
 --- !u!82 &9009836636667288127
 AudioSource:

@@ -25,6 +25,8 @@ namespace LastLight
         private float lastSeenTime;
         private float reactUntil;
 
+        public override string Hint => "This creature senses light and running: switch your lamp off and walk slowly near it.";
+
         public override void ApplyDefaults()
         {
             walkSpeed = 1.8f;
@@ -44,7 +46,9 @@ namespace LastLight
             bool lamp = PlayerTracker.IsLampOn;
             // real distance (height included: not through a floor), any direction, even behind it
             bool inZone = Vector3.Distance(transform.position, PlayerFeet) <= senseRadius;
-            bool triggered = inZone && (lamp || PlayerTracker.isRunning);
+            // it must be able to reach the player in a straight line: never through a wall or a door
+            bool triggered = inZone && (lamp || PlayerTracker.isRunning)
+                             && PlayerTracker.Head != null && HasLineOfSight(Eyes, PlayerTracker.Head.position);
 
             switch (mode)
             {
@@ -68,9 +72,19 @@ namespace LastLight
 
                 case Mode.Chase:
                     state = "POURSUITE";
-                    MoveTo(PlayerFeet, chaseSpeed);
-                    if (triggered) lastSeenTime = Time.time;
-                    else if (Time.time - lastSeenTime > loseAfter) mode = Mode.Wander; // left the zone / light off
+                    if (triggered)
+                    {
+                        MoveTo(PlayerFeet, chaseSpeed);
+                        lastSeenTime = Time.time;
+                    }
+                    else
+                    {
+                        // IF the player left the zone / switched the light off THEN it stops dead (no sliding)
+                        state = "stopped, listening";
+                        Stop();
+                        agent.velocity = Vector3.zero;
+                        if (Time.time - lastSeenTime > loseAfter) mode = Mode.Wander;
+                    }
                     break;
             }
         }

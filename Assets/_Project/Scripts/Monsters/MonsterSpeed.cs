@@ -14,10 +14,11 @@ namespace LastLight
         public const float Min = 0f, Max = 3f;
 
         /// <summary>Monsters that can be set one by one (names shown in the menu).</summary>
-        public static readonly string[] Names = { "Araignée", "Gollum", "Ombre", "Xénomorphe" };
+        public static readonly string[] Names = { "Spider", "Gollum", "Shadow", "Xenomorph" };
 
         private static float s_all = 1f;
-        private static readonly Dictionary<string, float> s_each = new Dictionary<string, float>();
+        // default multipliers (playtest): the shadow is very slow, it must be frozen with the light, not outrun
+        private static readonly Dictionary<string, float> s_each = new Dictionary<string, float> { { "Shadow", 0.2f } };
 
         public static float All
         {
@@ -34,10 +35,10 @@ namespace LastLight
         {
             switch (monster)
             {
-                case SpiderMonster _: return "Araignée";
+                case SpiderMonster _: return "Spider";
                 case GollumMonster _: return "Gollum";
-                case ShadowMonster _: return "Ombre";
-                case ScaryCreatureMonster _: return "Xénomorphe";
+                case ShadowMonster _: return "Shadow";
+                case ScaryCreatureMonster _: return "Xenomorph";
                 default: return monster.GetType().Name;
             }
         }

@@ -24,6 +24,8 @@ namespace LastLight
 
         public override bool IsFrozen => frozen;
 
+        public override string Hint => "The shadow only moves in the dark: keep your flashlight pointed at it.";
+
         public override void ApplyDefaults()
         {
             walkSpeed = 4f;

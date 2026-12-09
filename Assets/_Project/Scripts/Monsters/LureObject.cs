@@ -42,8 +42,8 @@ namespace LastLight
         private float glowIntensity = 1f;
         private XRBaseInteractable interactable;
 
-        public string DesktopHint => Spent ? "plus de batterie" : IsActive ? $"actif ({endTime - Time.time:0} s)"
-            : Time.time < readyTime ? "se recharge..." : "E : activer";
+        public string DesktopHint => Spent ? "no battery left" : IsActive ? $"on ({endTime - Time.time:0} s)"
+            : Time.time < readyTime ? "recharging..." : "E: switch on";
 
         private void Awake()
         {

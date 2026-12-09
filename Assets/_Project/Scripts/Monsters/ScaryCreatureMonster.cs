@@ -18,7 +18,7 @@ namespace LastLight
         [SerializeField] private float shriekPause = 2.6f;
         [Tooltip("Vitesse bonus juste après le cri (secondes).")]
         [SerializeField] private float rageDuration = 6f;
-        [SerializeField] private float rageSpeed = 6.5f;
+        [SerializeField] private float rageSpeed = 4.8f;
 
         private enum Mode { Hunt, GoToLure, Guard, Shriek }
         private Mode mode = Mode.Hunt;
@@ -33,14 +33,16 @@ namespace LastLight
         [Tooltip("Délai minimum entre deux cris de poursuite (secondes).")]
         [SerializeField] private float chaseCryEvery = 9f;
 
+        public override string Hint => "Switch on the radio near the stairs: the creature will go to it. Find the relics before the radio dies.";
+
         public override void ApplyDefaults()
         {
             walkSpeed = 1.6f;
-            chaseSpeed = 5.2f; // runs and claws (XenoAnimator): much faster than the player walking, a bit slower than running
+            chaseSpeed = 3.8f; // runs and claws (XenoAnimator): much faster than the player walking, a bit slower than running
             viewDistance = 30f;
             viewAngle = 360f;
             eyeHeight = 1.9f;
-            cellsDrained = 3;
+            cellsDrained = 2;
             screamerDuration = 2.5f; // the whole screech
             faceDistance = 0.8f;     // a bit further back: its long head fits in the view
         }
