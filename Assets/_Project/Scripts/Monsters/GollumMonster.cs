@@ -38,7 +38,8 @@ namespace LastLight
             wanderRadius = 15f;
             faceDistance = 0.6f;      // a bit further: the whole screaming face is visible
             screamerDuration = 2f;
-            screamerLead = 0.5f;      // its scream starts half a second before it jumps on the player
+            screamerLead = 0.15f;     // its scream starts just before it jumps on the player (small zone)
+            catchDistance = 0.8f;
         }
 
         protected override void Think()
@@ -47,7 +48,8 @@ namespace LastLight
             // real distance (height included: not through a floor), any direction, even behind it
             bool inZone = Vector3.Distance(transform.position, PlayerFeet) <= senseRadius;
             // it must be able to reach the player in a straight line: never through a wall or a door
-            bool triggered = inZone && (lamp || PlayerTracker.isRunning)
+            // only the light wakes it up (running near it does not: playtest choice)
+            bool triggered = inZone && lamp
                              && PlayerTracker.Head != null && HasLineOfSight(Eyes, PlayerTracker.Head.position);
 
             switch (mode)
@@ -105,5 +107,8 @@ namespace LastLight
         }
 
         protected override void OnCatchEnd() => mode = Mode.Wander;
+
+        /// <summary>It only attacks while chasing (lamp on): with the light off it can pass close by without attacking.</summary>
+        protected override bool CanCatch() => mode == Mode.Chase;
     }
 }

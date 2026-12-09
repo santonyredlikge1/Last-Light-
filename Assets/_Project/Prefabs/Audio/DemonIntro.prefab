@@ -11038,7 +11038,7 @@ MonoBehaviour:
     durationIfNoClip: 3
     pauseAfter: 0.4
   - clip: {fileID: 0}
-    subtitle: Unless you find the pieces of the old pistol hidden in this manor.
+    subtitle: Unless you find every relic hidden in my manor... and escape through the EXIT door.
     durationIfNoClip: 3
     pauseAfter: 0.4
   - clip: {fileID: 0}

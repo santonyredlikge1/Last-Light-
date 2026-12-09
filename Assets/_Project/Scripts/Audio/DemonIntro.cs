@@ -67,7 +67,7 @@ namespace LastLight
         {
             new Line { subtitle = "So... another lost soul wanders into my house." },
             new Line { subtitle = "I will kill you. Slowly." },
-            new Line { subtitle = "Unless you find the pieces of the old pistol hidden in this manor." },
+            new Line { subtitle = "Unless you find every relic hidden in my manor... and escape through the EXIT door." },
             new Line { subtitle = "Take this light. When it dies... so do you." },
         };
         [Tooltip("World-space TMP text used for subtitles (e.g. on a canvas in front of the camera).")]

@@ -18,7 +18,7 @@ namespace LastLight
 
         private static float s_all = 1f;
         // default multipliers (playtest): the shadow is very slow, it must be frozen with the light, not outrun
-        private static readonly Dictionary<string, float> s_each = new Dictionary<string, float> { { "Shadow", 0.2f } };
+        private static readonly Dictionary<string, float> s_each = new Dictionary<string, float> { { "Shadow", 0.35f } };
 
         public static float All
         {

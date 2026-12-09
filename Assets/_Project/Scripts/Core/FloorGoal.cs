@@ -29,7 +29,7 @@ namespace LastLight
         [SerializeField] private string clearedStairsText = "All the relics of this floor are found! The stairs up are open.";
         [SerializeField] private string alreadyClearedText = "{2}: nothing left to find here.";
         [SerializeField] private string blockedText = "Something blocks the way... Find all the relics of this floor first ({0} / {1})";
-        [SerializeField] private string everythingText = "You found every relic of the manor! Go back to the locked door on the ground floor.";
+        [SerializeField] private string everythingText = "You found every relic of the manor! Escape through the EXIT door on the ground floor.";
 
         private int _total;
         private int _left;

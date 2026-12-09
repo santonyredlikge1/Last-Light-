@@ -34,6 +34,8 @@ namespace LastLight
         private bool _vr;
         private PanelSettings _screenSettings;
         private Sprint _sprint;
+        private VictoryEnding _ending;
+        private bool _endingSearched;
         private float _nextSearch;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -76,6 +78,11 @@ namespace LastLight
 
         private void LateUpdate()
         {
+            // the HUD is hidden during the end of the game (it would cover the "YOU ESCAPED!" screen)
+            if (!_endingSearched) { _ending = FindAnyObjectByType<VictoryEnding>(); _endingSearched = true; }
+            var root = _doc.rootVisualElement;
+            if (root != null && _ending != null)
+                root.style.display = _ending.IsRunning ? DisplayStyle.None : DisplayStyle.Flex;
             ShowVRStamina();
             bool vr = XRSettings.isDeviceActive || previewVR;
             if (vr != _vr) { _vr = vr; if (vr) ToVR(); else ToScreen(); }
