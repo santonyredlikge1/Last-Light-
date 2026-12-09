@@ -35,10 +35,13 @@ namespace LastLight
             if (s_restarting) { s_restarting = false; s_justRestarted = true; }
             // before the players' Start: the PC player appears where the XR Origin is
             s_floorSpawn = RunState.NextSpawn ?? "";
+            // floor played directly (no stairs taken): a restart puts the player on the floor's own arrival point
+            if (string.IsNullOrEmpty(s_floorSpawn))
+                s_floorSpawn = FindSpawn("Spawn_FromBelow") != null ? "Spawn_FromBelow" : FindSpawn("Spawn_FromAbove") != null ? "Spawn_FromAbove" : "";
             var spawn = FindSpawn(RunState.NextSpawn);
             if (spawn == null) return;
             var origin = FindFirstObjectByType<XROrigin>(FindObjectsInactive.Include);
-            if (origin != null) origin.transform.SetPositionAndRotation(spawn.position, Quaternion.Euler(0f, spawn.eulerAngles.y, 0f));
+            if (origin != null) origin.transform.SetPositionAndRotation(spawn.position, Quaternion.LookRotation(FacingStairs(spawn)));
         }
 
         private IEnumerator Start()
@@ -51,13 +54,13 @@ namespace LastLight
             var origin = FindFirstObjectByType<XROrigin>();
             if (spawn != null && origin != null && origin.Camera != null)
             {
-                origin.MatchOriginUpCameraForward(Vector3.up, spawn.forward);
+                origin.MatchOriginUpCameraForward(Vector3.up, FacingStairs(spawn));
                 Vector3 cam = origin.Camera.transform.position;
                 origin.MoveCameraToWorldLocation(new Vector3(spawn.position.x, cam.y, spawn.position.z));
             }
 
             // remember where the player started this floor (a monster that catches him sends him back here)
-            if (spawn != null) { s_startPos = spawn.position; s_startForward = spawn.forward; }
+            if (spawn != null) { s_startPos = spawn.position; s_startForward = FacingStairs(spawn); }
             else
             {
                 s_startPos = PlayerTracker.Feet;
@@ -128,6 +131,16 @@ namespace LastLight
             origin.transform.position = p;
             if (occ != null) occ.enabled = true;
             return true;
+        }
+
+        /// <summary>
+        /// The player arrives (or comes back after being caught) facing the stairs he has just taken, with the room
+        /// around: the spawn points look away from the stairs, so the player looks the other way.
+        /// </summary>
+        private static Vector3 FacingStairs(Transform spawn)
+        {
+            Vector3 f = -spawn.forward; f.y = 0f;
+            return f.sqrMagnitude > 0.001f ? f.normalized : Vector3.forward;
         }
 
         private Transform FindSpawn(string name)
