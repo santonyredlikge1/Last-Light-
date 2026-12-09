@@ -450,7 +450,12 @@ namespace LastLight.Village.EditorTools
             float len = Mathf.Sqrt((zTop - zA) * (zTop - zA) + (yTop - yB) * (yTop - yB)), ang = Mathf.Atan2(yTop - yB, zTop - zA) * Mathf.Rad2Deg;
             var rot = Quaternion.Euler(-ang, 0, 0);
             g.transform.SetPositionAndRotation(new Vector3(x, (yB + yTop) / 2, (zA + zTop) / 2) + rot * Vector3.up * 0.9f, rot);
-            g.AddComponent<BoxCollider>().size = new Vector3(0.04f, 1.6f, len);
+            // the bottom end is cut so that the tilted box does not stick out at the foot of the stairs
+            // (its top corner went ~1 m into the corridor, at head height: you had to walk around it)
+            float cut = Mathf.Min(len * 0.5f, 1.7f * Mathf.Tan(ang * Mathf.Deg2Rad));
+            var box = g.AddComponent<BoxCollider>();
+            box.size = new Vector3(0.04f, 1.6f, len - cut);
+            box.center = new Vector3(0f, 0f, cut / 2f);
         }
 
         static void Invisible(string name, float x0, float y0, float z0, float x1, float y1, float z1)

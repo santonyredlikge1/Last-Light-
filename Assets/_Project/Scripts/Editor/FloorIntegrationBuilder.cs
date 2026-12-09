@@ -33,6 +33,7 @@ namespace LastLight.EditorTools
         {
             public string Scene, Monster, Spawn;
             public int Painting;
+            public float Far = 0.75f; // where the monster stands: fraction of the longest walk from the arrival
             public bool Radio;
         }
 
@@ -41,7 +42,7 @@ namespace LastLight.EditorTools
             new Floor { Scene = "Manor_FirstFloor", Monster = "Spider", Spawn = "Spawn_FromBelow", Painting = 0 },
             new Floor { Scene = "Manor_SecondFloor", Monster = "Gollum", Spawn = "Spawn_FromBelow", Painting = 1 },
             new Floor { Scene = "Manor_Attic", Monster = "Shadow", Spawn = "Spawn_FromBelow", Painting = 2 },
-            new Floor { Scene = "Manor_Basement", Monster = "Xenomorph", Spawn = "Spawn_FromAbove", Painting = 3, Radio = true },
+            new Floor { Scene = "Manor_Basement", Monster = "Xenomorph", Spawn = "Spawn_FromAbove", Painting = 3, Radio = true, Far = 1f },
         };
 
         private class Painting
@@ -113,6 +114,53 @@ namespace LastLight.EditorTools
             EditorUtility.DisplayDialog("Intégration des étages", report.ToString(), "OK");
         }
 
+        /// <summary>
+        /// Moves only the Xenomorph of the basement to the farthest spot from the arrival (walking distance),
+        /// without rebuilding anything else (monsters / paintings moved by hand stay where they are).
+        /// </summary>
+        [MenuItem("Last Light/Intégration/Éloigner le Xénomorphe (sous-sol)")]
+        public static void MoveXenoFarther()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            var floor = Floors.First(f => f.Monster == "Xenomorph");
+            var scene = EditorSceneManager.OpenScene(ScenesDir + floor.Scene + ".unity", OpenSceneMode.Single);
+            string msg;
+            var root = scene.GetRootGameObjects().FirstOrDefault(g => g.name == RootName);
+            var baked = root != null ? root.GetComponent<BakedNavMesh>() : null;
+            var xeno = root != null ? root.GetComponentsInChildren<MonsterBase>(true).FirstOrDefault(m => m.name.Contains("Xeno")) : null;
+            var spawn = FindInScene(scene, floor.Spawn) ?? FindInScene(scene, "Spawn_FromAbove");
+            if (baked == null || baked.Data == null || xeno == null || spawn == null)
+                msg = "ÉCHEC : il faut d'abord lancer « Placer monstres, radio et tableaux dans les étages » (Xénomorphe, NavMesh ou point d'arrivée introuvable).";
+            else
+            {
+                var instance = NavMesh.AddNavMeshData(baked.Data);
+                try
+                {
+                    if (!NavMesh.SamplePosition(spawn.position, out var start, 2f, NavMesh.AllAreas)) msg = "ÉCHEC : pas de NavMesh au point d'arrivée.";
+                    else
+                    {
+                        var points = ReachablePoints(baked.Data.sourceBounds, start.position);
+                        var far = points.Where(p => p.Clearance >= 0.6f).OrderByDescending(p => p.Length).FirstOrDefault()
+                                  ?? points.OrderByDescending(p => p.Length).FirstOrDefault();
+                        if (far == null) msg = "ÉCHEC : aucun point accessible.";
+                        else
+                        {
+                            Undo.RecordObject(xeno.transform, "Éloigner le Xénomorphe");
+                            float before = Vector3.Distance(xeno.transform.position, start.position);
+                            xeno.transform.SetPositionAndRotation(far.Pos, Quaternion.LookRotation(Flat(start.position - far.Pos)));
+                            EditorSceneManager.MarkSceneDirty(scene);
+                            EditorSceneManager.SaveScene(scene);
+                            msg = $"OK : Xénomorphe déplacé à {far.Pos:F1}, {far.Length:0} m de marche depuis l'arrivée " +
+                                  $"(avant : {before:0.0} m à vol d'oiseau, maintenant : {Vector3.Distance(far.Pos, start.position):0.0} m).";
+                        }
+                    }
+                }
+                finally { instance.Remove(); }
+            }
+            Debug.Log("[Intégration] " + msg);
+            EditorUtility.DisplayDialog("Xénomorphe", msg, "OK");
+        }
+
         // ---------------- one floor ----------------
 
         private static void BuildFloor(Floor floor, StringBuilder report)
@@ -144,9 +192,9 @@ namespace LastLight.EditorTools
                 if (points.Count < 10) { report.AppendLine($"ÉCHEC {floor.Scene} : trop peu de sol accessible ({points.Count} points)."); return; }
                 float max = points.Max(p => p.Length);
 
-                // monster: far from the arrival (about 3/4 of the longest walk), with room around it
-                var monsterSpot = Best(points.Where(p => p.Clearance >= 0.6f), p => Mathf.Abs(p.Length - 0.75f * max))
-                                  ?? Best(points, p => Mathf.Abs(p.Length - 0.75f * max));
+                // monster: far from the arrival (about 3/4 of the longest walk; the Xenomorph: as far as possible), with room around it
+                var monsterSpot = Best(points.Where(p => p.Clearance >= 0.6f), p => Mathf.Abs(p.Length - floor.Far * max))
+                                  ?? Best(points, p => Mathf.Abs(p.Length - floor.Far * max));
                 Vector3 look = Flat(start.position - monsterSpot.Pos);
                 var monster = MonsterTestSceneBuilder.BuildMonsterFor(floor.Monster, monsterSpot.Pos, Quaternion.LookRotation(look));
                 if (monster != null)

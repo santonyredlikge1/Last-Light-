@@ -127,6 +127,9 @@ namespace LastLight.EditorTools
             copy.transform.localPosition = Vector3.zero;
             copy.transform.localRotation = Quaternion.identity;
             copy.transform.localScale = model.localScale;
+            // no wings in the final party
+            foreach (var w in copy.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith("Wing")).ToArray())
+                Object.DestroyImmediate(w.gameObject);
 
             // feet on the floor (meshes only, not the smoke)
             var rends = copy.GetComponentsInChildren<Renderer>().Where(r => r is SkinnedMeshRenderer || r is MeshRenderer).ToArray();

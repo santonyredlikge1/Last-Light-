@@ -33,12 +33,52 @@ namespace LastLight
         public float Bpm { get => bpm; set => bpm = value; }
         public bool AutoFaceForward { get => autoFaceForward; set => autoFaceForward = value; }
 
+        // materials of every renderer, saved when the dancer is built and put back on start
+        // (protection against lost material overrides = pink monster)
+        [SerializeField, HideInInspector] private Renderer[] savedRenderers;
+        [SerializeField, HideInInspector] private Material[] savedMaterials;
+        [SerializeField, HideInInspector] private int[] savedCounts;
+
+        /// <summary>Editor: remembers the current materials of the model (called by the dancer builder).</summary>
+        public void KeepMaterials()
+        {
+            var rends = GetComponentsInChildren<Renderer>(true);
+            var mats = new List<Material>();
+            var counts = new int[rends.Length];
+            for (int i = 0; i < rends.Length; i++)
+            {
+                counts[i] = rends[i].sharedMaterials.Length;
+                mats.AddRange(rends[i].sharedMaterials);
+            }
+            savedRenderers = rends;
+            savedMaterials = mats.ToArray();
+            savedCounts = counts;
+        }
+
+        private void RestoreMaterials()
+        {
+            if (savedRenderers == null || savedMaterials == null || savedCounts == null) return;
+            int k = 0;
+            for (int i = 0; i < savedRenderers.Length && i < savedCounts.Length; i++)
+            {
+                int n = savedCounts[i];
+                if (savedRenderers[i] != null && k + n <= savedMaterials.Length)
+                {
+                    var m = new Material[n];
+                    System.Array.Copy(savedMaterials, k, m, 0, n);
+                    if (m.All(x => x != null)) savedRenderers[i].sharedMaterials = m;
+                }
+                k += n;
+            }
+        }
+
         private Transform _hips, _chest, _neck, _head;
         private readonly List<Transform> _spine = new List<Transform>();
         private readonly List<Transform> _tail = new List<Transform>();
         private Transform _armL, _armR, _foreL, _foreR, _thighL, _thighR, _shinL, _shinR;
         private readonly List<Transform> _legs = new List<Transform>(); // spider: all the thighs
         private readonly List<Transform> _wings = new List<Transform>(); // demon
+        private Transform _handL, _handR;
         private readonly List<(Transform t, Vector3 pos, Quaternion rot)> _rest = new List<(Transform, Vector3, Quaternion)>();
         private Vector3 _bodyRest;
         private Quaternion _bodyRestRot;
@@ -50,6 +90,7 @@ namespace LastLight
         {
             if (body == null && transform.childCount > 0) body = transform.GetChild(0);
             if (body == null) body = transform;
+            RestoreMaterials();
             foreach (var a in GetComponentsInChildren<Animator>(true)) a.enabled = false; // only this script moves the bones
             foreach (var smr in GetComponentsInChildren<SkinnedMeshRenderer>(true)) smr.updateWhenOffscreen = true;
             FindBones();
@@ -114,6 +155,8 @@ namespace LastLight
             (_thighL, _thighR) = Pair(new[] { "thigh", "leg_hip", "upleg", "upperleg" });
             (_shinL, _shinR) = Pair(new[] { "leg_stretch", "shin", "leg_knee1", "calf", "lowerleg", "leg." }, "upleg", "foot");
             _legs.AddRange(All("thigh").OrderBy(Depth));
+            _handL = _foreL != null ? RigUtil.NextInLimb(_foreL) : null;
+            _handR = _foreR != null ? RigUtil.NextInLimb(_foreR) : null;
             _wings.AddRange(body.GetComponentsInChildren<Transform>(true).Where(t => t.name.ToLowerInvariant().StartsWith("wing")));
 
             var moved = new List<Transform> { _hips, _chest, _neck, _head, _armL, _armR, _foreL, _foreR, _thighL, _thighR, _shinL, _shinR };
@@ -235,11 +278,19 @@ namespace LastLight
             float roll = (phrase < 1.25f ? phrase : 1.25f) * 4f * Mathf.PI * 2f; // 4 rolls per beat -> 5 rolls
             float rollAmount = 1f - up;
 
-            ArmRoll(_armL, _foreL, roll, rollAmount, e);
-            ArmRoll(_armR, _foreR, roll + Mathf.PI, rollAmount * (1f - up), e);
+            if (_handL != null && _handR != null)
+            {
+                // hands placed where they must be (works whatever the rest pose of the arms: T, A or down)
+                LogobiArmsIK(roll, rollAmount, up);
+            }
+            else
+            {
+                ArmRoll(_armL, _foreL, roll, rollAmount, e);
+                ArmRoll(_armR, _foreR, roll + Mathf.PI, rollAmount * (1f - up), e);
+            }
 
             // right arm: up to the side, forearm folded so the hand comes to the shoulder
-            if (up > 0f && _armR != null)
+            if (up > 0f && _armR != null && _handR == null)
             {
                 Out(_armR, 80f * up * e);
                 Rot(_armR, R, 30f * up * e); // cancel part of the "in front of the chest" pose
@@ -251,18 +302,68 @@ namespace LastLight
             Rot(_head, F, -away * 22f * up * e);
         }
 
-        // one arm rolling in front of the belly: elbows in, forearms crossing, the hand draws a circle that goes
-        // DOWN at the front (forward -> down -> back -> up). The other arm is half a turn behind, so the hands
-        // roll around each other.
+        // Logobi arms by target: the two forearms crossed in front of the chest, the hands rolling around each other
+        // (circle going down at the front), then the right hand on the right shoulder.
+        private void LogobiArmsIK(float roll, float rollAmount, float up)
+        {
+            Vector3 shL = _armL.position, shR = _armR.position;
+            float len = Vector3.Distance(_armL.position, _foreL.position) + Vector3.Distance(_foreL.position, _handL.position);
+            Vector3 mid = (shL + shR) * 0.5f;
+
+            // centre of the roll: in front of the bottom of the chest
+            Vector3 centre = mid + F * (0.5f * len) - U * (0.3f * len);
+            float r = 0.09f * len * rollAmount, cross = 0.08f * len;
+            Vector3 Circle(float a) => F * (r * Mathf.Cos(a)) - U * (r * Mathf.Sin(a)); // down at the front
+            Vector3 sideL = Vector3.Project(shL - mid, R).normalized, sideR = -sideL;
+
+            // crossed: the left hand goes a little to the right, the right hand a little to the left
+            Vector3 targetL = centre - sideL * cross + Circle(roll);
+            Vector3 targetR = centre - sideR * cross + Circle(roll + Mathf.PI);
+            Vector3 hintL = shL + sideL * (0.5f * len) - U * (0.5f * len);
+            Vector3 hintR = shR + sideR * (0.5f * len) - U * (0.5f * len);
+
+            // right hand to the right shoulder: elbow out to the side and forward
+            Vector3 shoulderSpot = shR + F * (0.12f * len) + U * (0.04f * len);
+            Vector3 shoulderHint = shR + sideR * (0.45f * len) + F * (0.35f * len) - U * (0.2f * len);
+            targetR = Vector3.Lerp(targetR, shoulderSpot, up);
+            hintR = Vector3.Lerp(hintR, shoulderHint, up);
+
+            TwoBoneIK(_armL, _foreL, _handL, targetL, hintL);
+            TwoBoneIK(_armR, _foreR, _handR, targetR, hintR);
+        }
+
+        // two-bone IK: turns upper and lower so that "end" reaches "target", the elbow bending towards "hint"
+        private static void TwoBoneIK(Transform upper, Transform lower, Transform end, Vector3 target, Vector3 hint)
+        {
+            Vector3 a = upper.position;
+            float l1 = Vector3.Distance(a, lower.position), l2 = Vector3.Distance(lower.position, end.position);
+            if (l1 < 1e-4f || l2 < 1e-4f) return;
+            Vector3 toT = target - a;
+            float d = Mathf.Clamp(toT.magnitude, Mathf.Abs(l1 - l2) + 0.01f, l1 + l2 - 0.001f);
+            Vector3 dir = toT.sqrMagnitude > 1e-8f ? toT.normalized : Vector3.forward;
+            Vector3 bend = Vector3.ProjectOnPlane(hint - a, dir);
+            if (bend.sqrMagnitude < 1e-8f) bend = Vector3.ProjectOnPlane(Vector3.down, dir);
+            bend.Normalize();
+            float cosA = Mathf.Clamp((l1 * l1 + d * d - l2 * l2) / (2f * l1 * d), -1f, 1f);
+            float sinA = Mathf.Sqrt(1f - cosA * cosA);
+            Vector3 elbow = a + dir * (cosA * l1) + bend * (sinA * l1);
+
+            upper.rotation = Quaternion.FromToRotation(lower.position - a, elbow - a) * upper.rotation;
+            lower.rotation = Quaternion.FromToRotation(end.position - lower.position, a + dir * d - lower.position) * lower.rotation;
+        }
+
+        // one arm of the "moulinet" (rolling): forearm horizontal across the chest, pointing to the other side,
+        // the two forearms crossed and rolling around each other (one above, then below): the hand draws a circle
+        // that goes DOWN at the front (forward -> down -> back -> up). The other arm is half a turn behind.
         private void ArmRoll(Transform arm, Transform fore, float angle, float amount, float e)
         {
             if (arm == null) return;
             float c = Mathf.Cos(angle) * amount, sn = Mathf.Sin(angle) * amount;
-            Rot(arm, R, -(28f + 12f * c) * e);              // elbow forward at the front of the circle
-            Out(arm, 6f * e);
-            Rot(arm, U, -Side(arm) * 35f * e);              // elbows in: the hands meet in front of the belly
-            Rot(fore, R, -(65f - 30f * sn) * e);            // hand lower when sin > 0: down at the front
-            Rot(fore, U, -Side(fore) * 15f * e);            // forearms crossing a little
+            Rot(arm, R, -(30f + 15f * c) * e);              // elbow forward / back with the circle
+            Out(arm, 12f * e);
+            Rot(arm, U, -Side(arm) * 15f * e);
+            Rot(fore, R, -(60f - 28f * sn) * e);            // forearm horizontal; hand lower when sin > 0 (down at the front)
+            Rot(fore, U, -Side(fore) * 70f * e);            // forearm turned across the body: the hands cross in front
         }
 
         // Kuduro (Angola): fast stomps one leg after the other, stiff arms pumping out to the sides, chest pops
