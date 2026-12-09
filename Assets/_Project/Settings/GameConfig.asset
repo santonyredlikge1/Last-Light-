@@ -19,3 +19,4 @@ MonoBehaviour:
   moveSpeed: 1.5
   entranceScene: VillageAbandonne
   basementScene: Manor_GroundFloor
+  devMode: 1

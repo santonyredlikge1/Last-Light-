@@ -229,18 +229,63 @@ namespace LastLight
         {
             if (held != null) return held.GetComponent<Flashlight>() != null ? "F: light on/off   E: drop" : "E: drop";
             if (cameraTransform == null) return null;
-            if (!Physics.Raycast(cameraTransform.position, cameraTransform.forward, out var hit, interactDistance, ~0, QueryTriggerInteraction.Ignore)) return null;
-            var usable = hit.collider.GetComponentInParent<IDesktopInteractable>();
+            var hit = AimTarget();
+            if (hit == null) return null;
+            var usable = hit.GetComponentInParent<IDesktopInteractable>();
             if (usable != null) return usable.DesktopHint;
-            var door = hit.collider.GetComponentInParent<Door>();
+            var door = hit.GetComponentInParent<Door>();
             if (door != null) return door.IsLocked ? "E: locked" : door.IsOpen ? "E: close" : "E: open";
-            var openable = hit.collider.GetComponentInParent<Openable>();
+            var openable = hit.GetComponentInParent<Openable>();
             if (openable != null) return openable.IsOpen ? "E: close" : "E: open";
-            if (hit.collider.GetComponentInParent<KeyItem>() != null) return "E: take";
-            var grab = hit.collider.GetComponentInParent<XRGrabInteractable>();
+            if (hit.GetComponentInParent<KeyItem>() != null) return "E: take";
+            var grab = hit.GetComponentInParent<XRGrabInteractable>();
             if (grab != null && grab.GetComponent<Rigidbody>() != null) return "E: take";
             return null;
         }
+
+        [Tooltip("Aim assist: small objects to take (flashlight, relics, keys) are found up to this angle around the crosshair.")]
+        [SerializeField] private float aimAssistAngle = 12f;
+
+        // what E / click acts on: the exact object under the crosshair, else (aim assist) the nearest object to take
+        // that is close to the crosshair and visible (the flashlight is small: hard to hit exactly with the ray)
+        private Collider AimTarget()
+        {
+            Vector3 eye = cameraTransform.position, fwd = cameraTransform.forward;
+            Collider direct = null;
+            if (Physics.Raycast(eye, fwd, out var hit, interactDistance, ~0, QueryTriggerInteraction.Ignore))
+            {
+                direct = hit.collider;
+                if (IsUsable(direct)) return direct;
+            }
+
+            Collider best = null;
+            float bestAngle = aimAssistAngle;
+            foreach (var c in Physics.OverlapSphere(eye, interactDistance, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (!IsTakeable(c)) continue;
+                Vector3 to = c.bounds.center - eye;
+                float angle = Vector3.Angle(fwd, to);
+                if (angle >= bestAngle) continue;
+                // visible: nothing (other than the object itself) between the eyes and it
+                if (Physics.Raycast(eye, to.normalized, out var block, to.magnitude, ~0, QueryTriggerInteraction.Ignore)
+                    && block.collider != c && !block.collider.transform.IsChildOf(c.attachedRigidbody != null ? c.attachedRigidbody.transform : c.transform))
+                    continue;
+                best = c;
+                bestAngle = angle;
+            }
+            return best != null ? best : direct;
+        }
+
+        private static bool IsTakeable(Collider c)
+        {
+            if (c.GetComponentInParent<KeyItem>() != null) return true;
+            var grab = c.GetComponentInParent<XRGrabInteractable>();
+            return grab != null && grab.GetComponent<Rigidbody>() != null && grab.gameObject.activeInHierarchy;
+        }
+
+        private static bool IsUsable(Collider c) =>
+            c.GetComponentInParent<IDesktopInteractable>() != null || c.GetComponentInParent<Door>() != null ||
+            c.GetComponentInParent<Openable>() != null || c.GetComponentInParent<RadioInteractive>() != null || IsTakeable(c);
 
         // E : lâcher l'objet tenu, sinon porte visée, sinon ramasser l'objet visé
         private void Interact()
@@ -248,23 +293,24 @@ namespace LastLight
             if (held != null) { Drop(); return; }
             if (cameraTransform == null) return;
             if (RadioInteractive.EssayerInteraction(cameraTransform)) return; // fenêtre d'aide affichée = E agit sur la radio
-            if (!Physics.Raycast(cameraTransform.position, cameraTransform.forward, out var hit, interactDistance, ~0, QueryTriggerInteraction.Ignore)) return;
+            var hit = AimTarget();
+            if (hit == null) return;
 
-            var usable = hit.collider.GetComponentInParent<IDesktopInteractable>();
+            var usable = hit.GetComponentInParent<IDesktopInteractable>();
             if (usable != null) { usable.DesktopInteract(); return; }
 
-            var door = hit.collider.GetComponentInParent<Door>();
+            var door = hit.GetComponentInParent<Door>();
             if (door != null) { door.Toggle(transform.position); return; }
-            var openable = hit.collider.GetComponentInParent<Openable>();
+            var openable = hit.GetComponentInParent<Openable>();
             if (openable != null) { openable.Toggle(); return; }
 
-            var key = hit.collider.GetComponentInParent<KeyItem>();
+            var key = hit.GetComponentInParent<KeyItem>();
             if (key != null) { key.PickUp(); return; }
 
-            var radio = hit.collider.GetComponentInParent<RadioInteractive>();
+            var radio = hit.GetComponentInParent<RadioInteractive>();
             if (radio != null) { radio.Appuyer(); return; }
 
-            var grab = hit.collider.GetComponentInParent<XRGrabInteractable>();
+            var grab = hit.GetComponentInParent<XRGrabInteractable>();
             if (grab != null && grab.TryGetComponent(out Rigidbody rb)) PickUp(rb);
         }
 
