@@ -120,7 +120,16 @@ namespace LastLight
             agent.acceleration = 20f;
             agent.autoBraking = true;
             agent.stoppingDistance = 0.3f;
-            if (appearDistance > 0f) StartCoroutine(AppearNearPlayer());
+            // the monster now always starts at its own place (farthest room / far corner), also after a restart:
+            // it is no longer moved next to the arriving player (appearDistance is not used any more)
+            StartCoroutine(ShowHintLater());
+        }
+
+        private IEnumerator ShowHintLater()
+        {
+            if (string.IsNullOrEmpty(Hint)) yield break;
+            yield return new WaitForSeconds(4.3f);
+            Messages.Show(Hint);
         }
 
         /// <summary>

@@ -33,7 +33,8 @@ namespace LastLight.EditorTools
         {
             public string Scene, Monster, Spawn;
             public int Painting;
-            public float Far = 0.75f; // where the monster stands: fraction of the longest walk from the arrival
+            public float Far = 1f;    // where the monster stands: fraction of the longest walk from the arrival (1 = farthest room)
+            public bool Corner;       // open floor (no rooms): in a far corner instead
             public bool Radio;
         }
 
@@ -41,8 +42,8 @@ namespace LastLight.EditorTools
         {
             new Floor { Scene = "Manor_FirstFloor", Monster = "Spider", Spawn = "Spawn_FromBelow", Painting = 0 },
             new Floor { Scene = "Manor_SecondFloor", Monster = "Gollum", Spawn = "Spawn_FromBelow", Painting = 1 },
-            new Floor { Scene = "Manor_Attic", Monster = "Shadow", Spawn = "Spawn_FromBelow", Painting = 2 },
-            new Floor { Scene = "Manor_Basement", Monster = "Xenomorph", Spawn = "Spawn_FromAbove", Painting = 3, Radio = true, Far = 1f },
+            new Floor { Scene = "Manor_Attic", Monster = "Shadow", Spawn = "Spawn_FromBelow", Painting = 2, Corner = true },
+            new Floor { Scene = "Manor_Basement", Monster = "Xenomorph", Spawn = "Spawn_FromAbove", Painting = 3, Radio = true, Corner = true },
         };
 
         private class Painting
@@ -204,6 +205,61 @@ namespace LastLight.EditorTools
             EditorUtility.DisplayDialog("Tableaux", report.ToString(), "OK");
         }
 
+        /// <summary>
+        /// Where the monster waits: the farthest walk from the arrival (so: the farthest room), with room around it.
+        /// Open floors (attic, basement): among the farthest spots, the one closest to the walls (a far corner).
+        /// </summary>
+        private static Spot MonsterSpot(List<Spot> points, float max, Floor floor)
+        {
+            var roomy = points.Where(p => p.Clearance >= 0.6f).ToList();
+            if (floor.Corner)
+            {
+                var far = points.Where(p => p.Length >= 0.85f * max && p.Clearance >= 0.15f).ToList();
+                var corner = far.OrderBy(p => p.Clearance).ThenByDescending(p => p.Length).FirstOrDefault();
+                if (corner != null) return corner;
+            }
+            return Best(roomy, p => Mathf.Abs(p.Length - floor.Far * max)) ?? Best(points, p => Mathf.Abs(p.Length - floor.Far * max));
+        }
+
+        /// <summary>
+        /// Moves only the monster of each floor to its far spot (farthest room; far corner in the attic and the basement),
+        /// with the NavMesh already in the scene. Nothing else changes (paintings, radio, objects moved by hand).
+        /// </summary>
+        [MenuItem("Last Light/Intégration/Éloigner les monstres (tous les étages)")]
+        public static void MoveAllMonstersFarther()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            var report = new StringBuilder();
+            foreach (var floor in Floors) report.AppendLine(MoveMonster(floor));
+            Debug.Log("[Intégration]\n" + report);
+            EditorUtility.DisplayDialog("Monstres", report.ToString(), "OK");
+        }
+
+        private static string MoveMonster(Floor floor)
+        {
+            var scene = EditorSceneManager.OpenScene(ScenesDir + floor.Scene + ".unity", OpenSceneMode.Single);
+            var root = scene.GetRootGameObjects().FirstOrDefault(g => g.name == RootName);
+            var baked = root != null ? root.GetComponent<BakedNavMesh>() : null;
+            var monster = root != null ? root.GetComponentsInChildren<MonsterBase>(true).FirstOrDefault() : null;
+            var spawn = FindInScene(scene, floor.Spawn) ?? FindInScene(scene, "Spawn_FromBelow") ?? FindInScene(scene, "Spawn_FromAbove");
+            if (baked == null || baked.Data == null || monster == null || spawn == null)
+                return $"ÉCHEC {floor.Scene} : monstre, NavMesh ou point d'arrivée introuvable (lancer d'abord « Placer monstres, radio et tableaux »).";
+            var instance = NavMesh.AddNavMeshData(baked.Data);
+            try
+            {
+                if (!NavMesh.SamplePosition(spawn.position, out var start, 2f, NavMesh.AllAreas)) return $"ÉCHEC {floor.Scene} : pas de NavMesh au point d'arrivée.";
+                var points = ReachablePoints(baked.Data.sourceBounds, start.position);
+                if (points.Count == 0) return $"ÉCHEC {floor.Scene} : aucun point accessible.";
+                var spot = MonsterSpot(points, points.Max(p => p.Length), floor);
+                Undo.RecordObject(monster.transform, "Éloigner le monstre");
+                monster.transform.SetPositionAndRotation(spot.Pos, Quaternion.LookRotation(Flat(start.position - spot.Pos)));
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene);
+                return $"OK {floor.Scene} : {monster.name} à {spot.Length:0} m de marche de l'arrivée{(floor.Corner ? " (coin)" : "")}.";
+            }
+            finally { instance.Remove(); }
+        }
+
         // ---------------- one floor ----------------
 
         private static void BuildFloor(Floor floor, StringBuilder report)
@@ -236,8 +292,7 @@ namespace LastLight.EditorTools
                 float max = points.Max(p => p.Length);
 
                 // monster: far from the arrival (about 3/4 of the longest walk; the Xenomorph: as far as possible), with room around it
-                var monsterSpot = Best(points.Where(p => p.Clearance >= 0.6f), p => Mathf.Abs(p.Length - floor.Far * max))
-                                  ?? Best(points, p => Mathf.Abs(p.Length - floor.Far * max));
+                var monsterSpot = MonsterSpot(points, max, floor);
                 Vector3 look = Flat(start.position - monsterSpot.Pos);
                 var monster = MonsterTestSceneBuilder.BuildMonsterFor(floor.Monster, monsterSpot.Pos, Quaternion.LookRotation(look));
                 if (monster != null)
