@@ -1061,7 +1061,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8ee64cc9b3ea540428b6fbae8b3f8649, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LastLight.PlayerHeightOffset
-  extraHeight: 0.15
+  extraHeight: 0
 --- !u!114 &7885765826352503309
 MonoBehaviour:
   m_ObjectHideFlags: 0
