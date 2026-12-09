@@ -39,6 +39,12 @@ namespace LastLight
             if (hand != null && !_attached) SnapTo(hand);
         }
 
+        /// <summary>Puts the object straight in this hand (e.g. when arriving on a new floor).</summary>
+        public void AttachTo(XRBaseInputInteractor hand)
+        {
+            if (!_attached && hand != null) SnapTo(hand);
+        }
+
         private void SnapTo(XRBaseInputInteractor hand)
         {
             _hand = hand;
@@ -73,12 +79,23 @@ namespace LastLight
             transform.position += handT.position - grip.position;
         }
 
+        private bool TogglePressed()
+        {
+            if (_hand.handedness == InteractorHandedness.Left)
+            {
+                var left = UnityEngine.InputSystem.XR.XRController.leftHand;
+                return left != null && left.TryGetChildControl<UnityEngine.InputSystem.Controls.ButtonControl>("primaryButton") is UnityEngine.InputSystem.Controls.ButtonControl x && x.wasPressedThisFrame;
+            }
+            return _hand.activateInput.ReadWasPerformedThisFrame();
+        }
+
         private void Update()
         {
             if (_attached)
             {
                 // trigger of the hand holding it = light on/off
-                if (_hand != null && _hand.activateInput.ReadWasPerformedThisFrame())
+                // IF the lamp is in the left hand THEN X turns it on/off (the left trigger is used to sprint), ELSE the trigger
+                if (_hand != null && TogglePressed())
                     SendMessage("ToggleLight", SendMessageOptions.DontRequireReceiver);
                 return;
             }

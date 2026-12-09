@@ -910,6 +910,7 @@ GameObject:
   - component: {fileID: 5033801203051696737}
   - component: {fileID: 1149886722141283564}
   - component: {fileID: 7885765826352503309}
+  - component: {fileID: 4020965471771895547}
   m_Layer: 2
   m_Name: XR Origin (XR Rig)
   m_TagString: Untagged
@@ -1074,6 +1075,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LastLight.NearInteractionOnly
   maxDistance: 0.8
+--- !u!114 &4020965471771895547
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1717954561962503725}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d2d28017808f48bd8903c7afa14e8a5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LastLight.Sprint
+  moveProvider: {fileID: 0}
+  speedMultiplier: 2
+  triggerThreshold: 0.5
 --- !u!1 &1787516059220952802
 GameObject:
   m_ObjectHideFlags: 0

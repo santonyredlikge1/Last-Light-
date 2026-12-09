@@ -209,6 +209,12 @@ namespace LastLight
             if (grab != null && grab.TryGetComponent(out Rigidbody rb)) PickUp(rb);
         }
 
+        /// <summary>Holds an object directly (e.g. the flashlight when arriving on a new floor).</summary>
+        public void Hold(Rigidbody rb)
+        {
+            if (rb != null && held == null) PickUp(rb);
+        }
+
         private void PickUp(Rigidbody rb)
         {
             // Lets objects react like a VR grab (flashlight starts draining, collectibles are collected...).

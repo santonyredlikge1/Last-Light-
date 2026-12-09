@@ -696,6 +696,75 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4171076710219625631, guid: e87d2eb8a4d8b7048a52cfab4498d0eb, type: 3}
   m_PrefabInstance: {fileID: 88428262}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &94052540
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 94052541}
+  - component: {fileID: 94052543}
+  - component: {fileID: 94052542}
+  m_Layer: 2
+  m_Name: Vers_1erEtage
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &94052541
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 94052540}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.5, y: 2.95, z: 13.2}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1143482450}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &94052542
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 94052540}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f57418c7d48b44b2a6a194c20a8bfa9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LastLight.FloorTransition
+  targetScene: Manor_FirstFloor
+  targetSpawn: Spawn_FromBelow
+  sceneLoader: {fileID: 1992667082}
+--- !u!65 &94052543
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 94052540}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.2, y: 3.3, z: 0.7}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &106037747
 GameObject:
   m_ObjectHideFlags: 0
@@ -1939,6 +2008,8 @@ Transform:
   - {fileID: 2023970168}
   - {fileID: 956196732}
   - {fileID: 413892600}
+  - {fileID: 1143482450}
+  - {fileID: 792458478}
   m_Father: {fileID: 1440456730}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &239946621
@@ -9755,6 +9826,96 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.32793173, y: 0.045733683, z: 0.32272512}
   m_Center: {x: -0.00048317015, y: 0.00022143126, z: 0.000008881092}
+--- !u!1 &792458474
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 792458478}
+  - component: {fileID: 792458477}
+  - component: {fileID: 792458476}
+  - component: {fileID: 792458475}
+  m_Layer: 2
+  m_Name: Verrou_Escalier
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &792458475
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 792458474}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 71250da9f789f485db74754dd06f83bd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LastLight.StairsLock
+  barrier: {fileID: 792458477}
+  messageZone: {fileID: 792458476}
+--- !u!65 &792458476
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 792458474}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.25, y: 2.2, z: 0.7}
+  m_Center: {x: 0, y: 1.1, z: 10.95}
+--- !u!65 &792458477
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 792458474}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.25, y: 2.6, z: 0.3}
+  m_Center: {x: 0, y: 1.3, z: 11.15}
+--- !u!4 &792458478
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 792458474}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.495, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 222572710}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &793275414
 GameObject:
   m_ObjectHideFlags: 0
@@ -13003,6 +13164,39 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 87b22e69c315f46438e232ddc9cc6544, type: 3}
+--- !u!1 &1143482449
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1143482450}
+  m_Layer: 0
+  m_Name: Transitions
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1143482450
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1143482449}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 94052541}
+  - {fileID: 1664091932}
+  m_Father: {fileID: 222572710}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1156717412
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -15920,6 +16114,10 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6486988318061600085, guid: ca86e23e615f74d4e82870fc12049c48, type: 3}
+      propertyPath: config
+      value: 
+      objectReference: {fileID: 11400000, guid: e0867c3be4d684e89b455b168fa5e4e3, type: 2}
+    - target: {fileID: 6486988318061600085, guid: ca86e23e615f74d4e82870fc12049c48, type: 3}
       propertyPath: startOn
       value: 1
       objectReference: {fileID: 0}
@@ -16993,6 +17191,9 @@ GameObject:
   - component: {fileID: 1486805352}
   - component: {fileID: 1486805351}
   - component: {fileID: 1486805350}
+  - component: {fileID: 1486805354}
+  - component: {fileID: 1486805353}
+  - component: {fileID: 1486805355}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -17014,7 +17215,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LastLight.ScoreManager
   config: {fileID: 11400000, guid: e0867c3be4d684e89b455b168fa5e4e3, type: 2}
   requiredScore: 5
-  resetOnLoad: 1
+  resetOnLoad: 0
 --- !u!4 &1486805349
 Transform:
   m_ObjectHideFlags: 0
@@ -17043,8 +17244,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LastLight.ManorGoal
   exitDoor: {fileID: 2086155211}
-  missingMessage: This door is locked... Find all the relics first ({0} / {1})
-  allFoundMessage: All relics found! You can now enter the locked door.
+  missingMessage: This door is locked... Find all the relics of the manor first ({0}
+    / {1})
+  allFoundMessage: You found every relic of the manor! The locked door is open.
   winTitle: ALL RELICS FOUND
   winDetails: 'Relics: {0} / {1}
 
@@ -17068,16 +17270,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LastLight.GameHUD
   startObjective: Take the lamp to light up the house while you walk
   startObjectiveSeconds: 0
-  afterLampObjective: Find the 5 relics before your battery dies!
+  afterLampObjective: Find the 5 relics of this floor to open the stairs up!
   afterLampSeconds: 8
-  showRelics: 1
+  showRelics: 0
   relicsFormat: Relics  {0} / {1}
-  showBattery: 1
+  showBattery: 0
   batteryFormat: Battery  {0}:{1:00}
   warningSeconds: 30
   distance: 1.2
-  mapArea: {fileID: 1646417924}
-  relicsRoot: {fileID: 1105500813}
+  mapArea: {fileID: 0}
+  relicsRoot: {fileID: 0}
   mapCellSize: 0.15
   mapPixels: 250
 --- !u!114 &1486805352
@@ -17107,6 +17309,60 @@ MonoBehaviour:
   onWin:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &1486805353
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1486805347}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c66274a6d68d429985873905ef33321, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LastLight.QuestPerformance
+  viewDistance: 60
+  foveation: 1
+  noPostProcessingOnHeadset: 0
+--- !u!114 &1486805354
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1486805347}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e555f6926f8e34a528af12d3e6a54b85, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LastLight.FloorArrival
+  spawns: {fileID: 576352551}
+--- !u!114 &1486805355
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1486805347}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a9ddcccde0ab240248092bcd6652a048, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LastLight.FloorGoal
+  floorName: Ground floor
+  relicsRoot: {fileID: 1105500813}
+  stairsUp: {fileID: 792458475}
+  announceOnArrival: 1
+  arrivalText: '{2}: find the {1} relics hidden here'
+  arrivalLockedText: '{2}: find the {1} relics hidden here to open the stairs up'
+  foundText: Relic found! {0} / {1} on this floor
+  clearedText: All the relics of this floor are found!
+  clearedStairsText: All the relics of this floor are found! The stairs up are open.
+  alreadyClearedText: '{2}: nothing left to find here.'
+  blockedText: Something blocks the way... Find all the relics of this floor first
+    ({0} / {1})
+  everythingText: You found every relic of the manor! Now open the locked door on
+    the ground floor.
 --- !u!1 &1489229692 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 1999466808679822561, guid: b35f708ab5be044f39ef5d4bde97a904, type: 3}
@@ -18620,6 +18876,75 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.26235282, y: 0.40085715, z: 0.09821974}
   m_Center: {x: -0.00024156272, y: -0.0044313073, z: -0.000008448958}
+--- !u!1 &1664091931
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1664091932}
+  - component: {fileID: 1664091934}
+  - component: {fileID: 1664091933}
+  m_Layer: 2
+  m_Name: Vers_Cave
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1664091932
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1664091931}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.5, y: -1.75, z: 12.55}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1143482450}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1664091933
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1664091931}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f57418c7d48b44b2a6a194c20a8bfa9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LastLight.FloorTransition
+  targetScene: Manor_Basement
+  targetSpawn: Spawn_FromAbove
+  sceneLoader: {fileID: 1992667082}
+--- !u!65 &1664091934
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1664091931}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.2, y: 1.9, z: 0.7}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &1676856379
 GameObject:
   m_ObjectHideFlags: 0
