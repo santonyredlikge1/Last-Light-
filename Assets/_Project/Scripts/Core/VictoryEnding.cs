@@ -106,6 +106,10 @@ namespace LastLight
             BuildVictoryScreen(eye, look, details);
             if (GameState.Instance != null) GameState.Instance.Win();
 
+            // party: the player can walk among the dancers (an invisible wall closes the door side)
+            CloseDoorSide();
+            PlayerLock.Set(false);
+
             yield return new WaitForSeconds(0.6f);
             if (victoryMusic != null)
             {
@@ -114,7 +118,7 @@ namespace LastLight
                 _audio.Play();
             }
 
-            // 4. then a new game
+            // 4. then a new game (the player is free to move during the party)
             yield return new WaitForSecondsRealtime(partySeconds);
             PlayerLock.Set(false);
             if (!string.IsNullOrEmpty(sceneAfter)) UnityEngine.SceneManagement.SceneManager.LoadScene(sceneAfter);
@@ -149,6 +153,16 @@ namespace LastLight
                 r.enabled = false;
                 _hiddenOutside.Add(r);
             }
+        }
+
+        // invisible wall on the door side, so the player can't walk back into the (hidden) manor
+        private void CloseDoorSide()
+        {
+            if (_room == null) return;
+            var go = new GameObject("Mur invisible (porte)") { layer = endingLayer };
+            go.transform.SetParent(_room, false);
+            go.transform.localPosition = new Vector3(0f, roomSize.y / 2f, -roomSize.z / 2f - 0.1f);
+            go.AddComponent<BoxCollider>().size = new Vector3(roomSize.x, roomSize.y, 0.2f);
         }
 
         private void Slab(string n, Vector3 localPos, Vector3 size, bool collider)

@@ -7,7 +7,7 @@ namespace LastLight
     /// <summary>
     /// Victory party: makes a monster dance, on the beat of the victory music (procedural, from its own skeleton).
     /// Four African dances, one per monster:
-    ///  - Logobi (Ivory Coast): chest pops on the beat, bent arms swinging one after the other, bouncy knees;
+    ///  - Logobi (Ivory Coast): 5 fast hand rolls, right arm to the shoulder and down, knees bent swaying left / right;
     ///  - Ndombolo (Congo): hips turning in circles, arms out waving, body low;
     ///  - Azonto (Ghana): knees lifted one after the other, arms "miming" forward and up, swinging tail;
     ///  - Gwara Gwara (South Africa): one leg swung out and back, body rocking and hopping.
@@ -188,30 +188,60 @@ namespace LastLight
             }
         }
 
-        // Logobi: shoulders / chest pumping on every beat, arms bent and swinging in turn, small knee bounces
+        // Logobi (the "moulinet"): 5 fast hand rolls in front of the chest, then the right arm goes up
+        // to the shoulder and comes back down, and again. Knees slightly bent, swaying left / right.
+        // One phrase = 4 beats: 0-2.5 rolls (2 per beat), 2.5-3.25 right arm up, 3.25-4 back down.
         private void Logobi(float beat, float s, float hit, float bounce, float e)
         {
-            body.localPosition = _bodyRest + transform.InverseTransformVector(U) * (-0.07f * hit * e);
-            body.localRotation = Quaternion.AngleAxis(12f * s * e, Vector3.up) * _bodyRestRot;
+            float phrase = Mathf.Repeat(beat, 4f);
+            float sway = Mathf.Sin(beat * Mathf.PI); // knees: left on one beat, right on the next
 
-            Rot(_hips, R, -4f * hit * e);
-            foreach (var sp in _spine) Rot(sp, R, 14f * hit * e / Mathf.Max(1, _spine.Count));
-            Rot(_chest, U, 10f * s * e);
-            Rot(_chest, F, 6f * Mathf.Sin(beat * Mathf.PI * 2f) * e); // shoulder pops
-            Rot(_head, R, 12f * hit * e);
+            // body: low, swaying from side to side with the knees, small bounce on each beat
+            body.localPosition = _bodyRest + transform.InverseTransformVector(R * (0.06f * sway) + U * (-0.06f - 0.03f * hit)) * e;
+            body.localRotation = Quaternion.AngleAxis(-5f * sway * e, Vector3.forward) * _bodyRestRot;
 
-            float l = 0.5f + 0.5f * Mathf.Sin(beat * Mathf.PI), r = 1f - l;
-            Rot(_armL, R, -(25f + 55f * l) * e);
-            Rot(_armR, R, -(25f + 55f * r) * e);
-            Out(_armL, 25f * e);
-            Out(_armR, 25f * e);
-            Rot(_foreL, R, -70f * e);
-            Rot(_foreR, R, -70f * e);
+            // knees slightly bent, pointing left then right
+            Rot(_thighL, R, -16f * e);
+            Rot(_thighR, R, -16f * e);
+            Rot(_thighL, U, 14f * sway * e);
+            Rot(_thighR, U, 14f * sway * e);
+            Rot(_shinL, R, 30f * e);
+            Rot(_shinR, R, 30f * e);
+            Rot(_hips, F, 6f * sway * e);
+            if (_spine.Count > 0) Rot(_spine[0], F, -5f * sway * e);
+            Rot(_chest, R, 6f * e); // leaning a little over the hands
+            Rot(_head, R, 6f * hit * e);
+            Rot(_head, F, -5f * sway * e);
 
-            Rot(_thighL, R, -14f * hit * e);
-            Rot(_thighR, R, -14f * hit * e);
-            Rot(_shinL, R, 26f * hit * e);
-            Rot(_shinR, R, 26f * hit * e);
+            // weight of the "right arm to the shoulder" move (0 = rolling, 1 = hand on the shoulder)
+            float up = phrase < 2.5f ? 0f
+                     : phrase < 3.25f ? Mathf.SmoothStep(0f, 1f, (phrase - 2.5f) / 0.4f)
+                     : Mathf.SmoothStep(1f, 0f, (phrase - 3.25f) / 0.4f);
+            // the rolls slow down (and stop) while the right arm is up
+            float roll = (phrase < 2.5f ? phrase : 2.5f) * 2f * Mathf.PI * 2f; // 2 rolls per beat -> 5 rolls
+            float rollAmount = 1f - up;
+
+            ArmRoll(_armL, _foreL, roll, rollAmount, e);
+            ArmRoll(_armR, _foreR, roll + Mathf.PI, rollAmount * (1f - up), e);
+
+            // right arm: up to the side, forearm folded so the hand comes to the shoulder
+            if (up > 0f && _armR != null)
+            {
+                Out(_armR, 80f * up * e);
+                Rot(_armR, R, 30f * up * e); // cancel part of the "in front of the chest" pose
+                Rot(_foreR, U, -Side(_foreR) * 120f * up * e);
+            }
+        }
+
+        // one arm rolling in front of the chest: elbow bent, the hand draws a circle (the other arm is opposite)
+        private void ArmRoll(Transform arm, Transform fore, float angle, float amount, float e)
+        {
+            if (arm == null) return;
+            Rot(arm, R, -(50f + 12f * Mathf.Sin(angle) * amount) * e);   // upper arm forward
+            Out(arm, (12f + 8f * Mathf.Cos(angle) * amount) * e);
+            Rot(arm, U, -Side(arm) * 25f * e);                          // elbows a little inwards
+            Rot(fore, R, -(75f + 28f * Mathf.Cos(angle) * amount) * e);  // elbow bent, hand going round
+            Rot(fore, U, -Side(fore) * 18f * Mathf.Sin(angle) * amount * e);
         }
 
         // Ndombolo: hips drawing circles, arms open and waving, low knees
