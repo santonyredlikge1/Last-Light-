@@ -22,9 +22,17 @@ namespace LastLight
         private static bool s_hasStart;
         private static string s_floorSpawn = "";   // spawn used to enter this floor (to come back to it on a restart)
         private static bool s_restarting;
+        private static bool s_justRestarted;   // shows "Caught!" once the reloaded floor has started
+        private static float s_restartTime = -100f;
+
+        // a new play session (domain reload off) or a new scene never keeps an old "restarting" flag
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() { s_restarting = false; s_justRestarted = false; s_restartTime = -100f; }
 
         private void Awake()
         {
+            // the floor is (re)loaded: a restart is over, the next catch can restart again
+            if (s_restarting) { s_restarting = false; s_justRestarted = true; }
             // before the players' Start: the PC player appears where the XR Origin is
             s_floorSpawn = RunState.NextSpawn ?? "";
             var spawn = FindSpawn(RunState.NextSpawn);
@@ -62,9 +70,9 @@ namespace LastLight
 
             if (RunState.HasLamp) GiveLampBack(origin);
 
-            if (s_restarting)
+            if (s_justRestarted)
             {
-                s_restarting = false;
+                s_justRestarted = false;
                 GameHUD.Flash("Caught! Back to the start", new Color(1f, 0.25f, 0.2f), 3.5f);
             }
         }
@@ -76,12 +84,17 @@ namespace LastLight
         /// </summary>
         public static void RestartFloor()
         {
-            if (s_restarting) return;
+            // IF a restart is already loading (less than 5 s ago) THEN do nothing, ELSE reload
+            // (never stays blocked: an old flag is ignored after 5 s)
+            if (s_restarting && Time.unscaledTime - s_restartTime < 5f) return;
             s_restarting = true;
-            FloorTransition.SaveLamp();
+            s_restartTime = Time.unscaledTime;
+            try { FloorTransition.SaveLamp(); }
+            catch (System.Exception e) { Debug.LogWarning("[FloorArrival] lamp not saved: " + e.Message); }
             RunState.NextSpawn = s_floorSpawn;
             PlayerLock.Set(false); // static: must not stay locked in the reloaded scene
             string scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+            Debug.Log("[FloorArrival] caught: reloading " + scene + " (spawn " + s_floorSpawn + ")");
             if (ScreenFader.Instance != null) ScreenFader.Instance.LoadScene(scene, 0.05f, 1.2f);
             else UnityEngine.SceneManagement.SceneManager.LoadScene(scene);
         }
