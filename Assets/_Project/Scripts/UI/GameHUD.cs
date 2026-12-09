@@ -93,7 +93,9 @@ namespace LastLight
                 _score.ScoreChanged += OnScore;
                 OnScore(_score.Score, _score.RequiredScore);
             }
-            if (!string.IsNullOrEmpty(startObjective)) SetObjective(startObjective, startObjectiveSeconds);
+            // IF the player arrives from another floor with the lamp THEN no "take the lamp" text, ELSE normal start text
+            if (_lamp != null && _lamp.PickedUp) _lampWasPicked = true;
+            else if (!string.IsNullOrEmpty(startObjective)) SetObjective(startObjective, startObjectiveSeconds);
             if (mapArea != null) BuildMap(_root.transform);
         }
 

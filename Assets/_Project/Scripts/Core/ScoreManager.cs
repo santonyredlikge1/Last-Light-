@@ -38,7 +38,7 @@ namespace LastLight
             }
             Instance = this;
             if (config != null) requiredScore = config.requiredScore;
-            if (resetOnLoad) s_score = 0;
+            if (resetOnLoad) { s_score = 0; RunState.Reset(); } // new game
         }
 
         private void Start() => ScoreChanged?.Invoke(s_score, requiredScore);

@@ -1445,7 +1445,7 @@ MonoBehaviour:
   spotLight: {fileID: 416065638179574316}
   clickSound: {fileID: 7790789041996413447}
   deadSound: {fileID: 4665691448799447332}
-  config: {fileID: 0}
+  config: {fileID: 11400000, guid: e0867c3be4d684e89b455b168fa5e4e3, type: 2}
   batterySeconds: 120
   lowBatteryThreshold: 0.15
   startOn: 0
@@ -1752,6 +1752,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: eb0d18160fd7a4681bb2f11c27eb7700, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LastLight.StickToHand
+  easyPickupRadius: 0.45
 --- !u!1 &8400869344140043360
 GameObject:
   m_ObjectHideFlags: 0
