@@ -34,5 +34,9 @@ namespace LastLight
         public string entranceScene = "VillageAbandonne";
         [Tooltip("Manor scene (field kept as \"basement\" for compatibility).")]
         public string basementScene = "Manor_GroundFloor";
+
+        [Header("Tests")]
+        [Tooltip("Test menu (left controller Menu button / F1 on PC) to jump to any floor. Untick it for the final version.")]
+        public bool devMode = true;
     }
 }
