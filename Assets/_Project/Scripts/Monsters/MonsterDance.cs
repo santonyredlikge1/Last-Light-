@@ -33,6 +33,45 @@ namespace LastLight
         public float Bpm { get => bpm; set => bpm = value; }
         public bool AutoFaceForward { get => autoFaceForward; set => autoFaceForward = value; }
 
+        // materials of every renderer, saved when the dancer is built and put back on start
+        // (protection against lost material overrides = pink monster)
+        [SerializeField, HideInInspector] private Renderer[] savedRenderers;
+        [SerializeField, HideInInspector] private Material[] savedMaterials;
+        [SerializeField, HideInInspector] private int[] savedCounts;
+
+        /// <summary>Editor: remembers the current materials of the model (called by the dancer builder).</summary>
+        public void KeepMaterials()
+        {
+            var rends = GetComponentsInChildren<Renderer>(true);
+            var mats = new List<Material>();
+            var counts = new int[rends.Length];
+            for (int i = 0; i < rends.Length; i++)
+            {
+                counts[i] = rends[i].sharedMaterials.Length;
+                mats.AddRange(rends[i].sharedMaterials);
+            }
+            savedRenderers = rends;
+            savedMaterials = mats.ToArray();
+            savedCounts = counts;
+        }
+
+        private void RestoreMaterials()
+        {
+            if (savedRenderers == null || savedMaterials == null || savedCounts == null) return;
+            int k = 0;
+            for (int i = 0; i < savedRenderers.Length && i < savedCounts.Length; i++)
+            {
+                int n = savedCounts[i];
+                if (savedRenderers[i] != null && k + n <= savedMaterials.Length)
+                {
+                    var m = new Material[n];
+                    System.Array.Copy(savedMaterials, k, m, 0, n);
+                    if (m.All(x => x != null)) savedRenderers[i].sharedMaterials = m;
+                }
+                k += n;
+            }
+        }
+
         private Transform _hips, _chest, _neck, _head;
         private readonly List<Transform> _spine = new List<Transform>();
         private readonly List<Transform> _tail = new List<Transform>();
@@ -51,6 +90,7 @@ namespace LastLight
         {
             if (body == null && transform.childCount > 0) body = transform.GetChild(0);
             if (body == null) body = transform;
+            RestoreMaterials();
             foreach (var a in GetComponentsInChildren<Animator>(true)) a.enabled = false; // only this script moves the bones
             foreach (var smr in GetComponentsInChildren<SkinnedMeshRenderer>(true)) smr.updateWhenOffscreen = true;
             FindBones();

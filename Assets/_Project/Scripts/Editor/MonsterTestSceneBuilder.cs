@@ -413,9 +413,15 @@ namespace LastLight.EditorTools
             var spec = Specs.FirstOrDefault(s => s.Folder == folder);
             if (spec == null) { Debug.LogError("[Fin] Monstre inconnu : " + folder); return null; }
             var root = new GameObject("Danseur_" + spec.Name);
-            BuildVisual(spec, root.transform, out _);
+            BuildVisual(spec, root.transform, out var model);
+            // the dancer prefab must hold its own copy of the model: as a nested FBX prefab, the material
+            // overrides were lost and the FBX's own materials (built-in shader) showed pink in URP
+            if (model != null && PrefabUtility.IsPartOfPrefabInstance(model.gameObject))
+                PrefabUtility.UnpackPrefabInstance(PrefabUtility.GetOutermostPrefabInstanceRoot(model.gameObject),
+                    PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
             var dance = root.AddComponent<MonsterDance>();
             dance.DanceStyle = style;
+            dance.KeepMaterials();
             return root;
         }
 
